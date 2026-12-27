@@ -9,7 +9,7 @@ import { eventOn, upcoming } from '../rules/events.js';
 import { INCIDENTS, resolve } from '../rules/incidents.js';
 import { LEGACY, inLastCity } from '../rules/legacy.js';
 import { MISSIONS } from '../rules/missions.js';
-import { CITIES, MOVE_REP, WEATHER, cityOf } from '../rules/places.js';
+import { CITIES, WEATHER, cityOf } from '../rules/places.js';
 import { span } from './career.js';
 import { $, clock, icon, neededItems, rp } from './dom.js';
 import { art } from './icons.js';
@@ -190,6 +190,6 @@ export const hudMethods = {
     this.state.won = true;
     this.save();
     this.popup('Juragan pasar malam!', [`Target ${city.name} tercapai.`,
-      this.state.city < CITIES.length - 1 ? `Buka panel Kota untuk pindah (perlu reputasi ${MOVE_REP} bintang).` : 'Ini kota terakhir. Buka panel Kota untuk membangun warisan dan menggelar Festival Akbar.']);
+      this.state.city < CITIES.length - 1 ? 'Buka panel Kota untuk melihat syarat pindah.' : 'Ini kota terakhir. Buka panel Kota untuk membangun warisan dan menggelar Festival Akbar.']);
   },
 };

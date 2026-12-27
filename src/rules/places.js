@@ -2,32 +2,34 @@
 
 // ---------- kota ----------
 export const CITIES = [
-  { name: 'Sidomulyo', kind: 'Kampung, Jawa', blocks: 4, crowd: 1, target: 8000000, demand: {} },
-  { name: 'Teluk Biru', kind: 'Kota pesisir', blocks: 6, crowd: 1.5, target: 60000000, demand: { esteh: 1.6, pancing: 1.4 } },
-  { name: 'Kota Raya', kind: 'Alun-alun kota besar', blocks: 8, crowd: 2, target: 200000000, demand: { nasgor: 1.4, bianglala: 1.4 } },
-  { name: 'Kuala Lumpur', kind: 'Pasar malam Malaysia', blocks: 10, crowd: 2.4, target: 450000000, demand: { nasgor: 1.6, gulali: 1.3 } },
-  { name: 'Bangkok', kind: 'Pasar malam Thailand', blocks: 10, crowd: 2.8, target: 900000000, demand: { esteh: 1.8, mainan: 1.3, sate: 1.3 } },
-  { name: 'Taipei', kind: 'Gang jajanan Taiwan', blocks: 12, crowd: 3.3, target: 1500000000, demand: { martabak: 1.5, bakso: 1.5, gelang: 1.4 } },
-  { name: 'Hong Kong', kind: 'Pasar malam pelabuhan', blocks: 12, crowd: 3.8, target: 2500000000, demand: { sate: 1.6, hantu: 1.5, korakora: 1.3 } },
+  { name: 'Sidomulyo', kind: 'Kampung, Jawa', blocks: 4, crowd: 1, target: 150000000, demand: {} },
+  { name: 'Teluk Biru', kind: 'Kota pesisir', blocks: 6, crowd: 1.5, target: 1200000000, demand: { esteh: 1.6, pancing: 1.4 } },
+  { name: 'Kota Raya', kind: 'Alun-alun kota besar', blocks: 8, crowd: 2, target: 4000000000, demand: { nasgor: 1.4, bianglala: 1.4 } },
+  { name: 'Kuala Lumpur', kind: 'Pasar malam Malaysia', blocks: 10, crowd: 2.4, target: 9000000000, demand: { nasgor: 1.6, gulali: 1.3 } },
+  { name: 'Bangkok', kind: 'Pasar malam Thailand', blocks: 10, crowd: 2.8, target: 18000000000, demand: { esteh: 1.8, mainan: 1.3, sate: 1.3 } },
+  { name: 'Taipei', kind: 'Gang jajanan Taiwan', blocks: 12, crowd: 3.3, target: 30000000000, demand: { martabak: 1.5, bakso: 1.5, gelang: 1.4 } },
+  { name: 'Hong Kong', kind: 'Pasar malam pelabuhan', blocks: 12, crowd: 3.8, target: 50000000000, demand: { sate: 1.6, hantu: 1.5, korakora: 1.3 } },
 ];
 
 export const MOVE_REP = 4;
+// Balai minimal untuk pindah dari kota ke-n.
+export const MOVE_BALAI = [4, 5, 6, 7, 8, 9, 10];
 
 export const cityOf = s => CITIES[s.city];
 
 export const BLOCKS = [
   { name: 'Lapangan Kampung', price: 0, lot: 30000 },
-  { name: 'Pelataran Pasar', price: 300000, lot: 60000 },
-  { name: 'Tepi Sungai', price: 900000, lot: 100000 },
-  { name: 'Alun-Alun', price: 2200000, lot: 150000 },
-  { name: 'Dermaga Timur', price: 4000000, lot: 200000 },
-  { name: 'Taman Lampion', price: 6000000, lot: 250000 },
-  { name: 'Gang Kuliner', price: 9000000, lot: 300000 },
-  { name: 'Plaza Utama', price: 13000000, lot: 400000 },
-  { name: 'Pelataran Stasiun', price: 18000000, lot: 500000 },
-  { name: 'Arena Wahana', price: 25000000, lot: 550000 },
-  { name: 'Promenade Lampu', price: 34000000, lot: 600000 },
-  { name: 'Taman Budaya', price: 45000000, lot: 700000 },
+  { name: 'Pelataran Pasar', price: 5000000, lot: 60000 },
+  { name: 'Tepi Sungai', price: 40000000, lot: 100000 },
+  { name: 'Alun-Alun', price: 250000000, lot: 150000 },
+  { name: 'Dermaga Timur', price: 600000000, lot: 200000 },
+  { name: 'Taman Lampion', price: 1200000000, lot: 250000 },
+  { name: 'Gang Kuliner', price: 2000000000, lot: 300000 },
+  { name: 'Plaza Utama', price: 3000000000, lot: 400000 },
+  { name: 'Pelataran Stasiun', price: 4500000000, lot: 500000 },
+  { name: 'Arena Wahana', price: 6000000000, lot: 550000 },
+  { name: 'Promenade Lampu', price: 8000000000, lot: 600000 },
+  { name: 'Taman Budaya', price: 10000000000, lot: 700000 },
 ];
 
 // Posisi petak di dalam blok (kolom, baris, sisi). Sengaja beda ukuran dan berjarak.

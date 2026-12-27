@@ -188,13 +188,15 @@ test('kejadian mendadak bisa dijawab atau kedaluwarsa', () => {
 test('pindah kota: cabang tetap menyetor, resep terbawa, save lama diperluas', () => {
   const s = r.newState();
   assert(!r.moveCity(s));
-  s.money = 1e7;
+  s.money = 2e8;
   s.rep = 5;
+  assert(!r.moveCity(s), 'semua komplek harus dibuka dulu');
+  s.blocks.fill(true, 0, 4);
   s.profits = [100000, 200000];
   s.recipes = { esteh: 2 };
   assert(r.moveCity(s));
   assert.equal(s.city, 1);
-  assert.equal(s.money, 3000000);
+  assert.equal(s.money, 20000000);
   assert.equal(s.branches[0].income, 60000);
   r.build(s, 0, 'esteh');
   r.finishWork(s);
@@ -444,11 +446,11 @@ test('karyawan lelah pulih sendiri dan hanya diberi tahu sekali', () => {
 test('modal bawaan ke kota baru dibatasi', () => {
   const s = r.newState();
   s.money = 1e9;
-  assert.equal(r.carryOver(s), 3000000);
+  assert.equal(r.carryOver(s), 20000000);
 });
 
 test('akhir permainan: tiga warisan, Festival Akbar, lalu tamat yang tersimpan', () => {
-  const s = dayOfStalls(Object.keys(r.GOODS).filter(t => !r.GOODS[t].facility).concat('sampah'), { city: r.CITIES.length - 1, rep: 5, warga: 60, money: 9e9 });
+  const s = dayOfStalls(Object.keys(r.GOODS).filter(t => !r.GOODS[t].facility).concat('sampah'), { city: r.CITIES.length - 1, rep: 5, warga: 60, money: 1e11 });
   assert(!r.fundLegacy(s), 'warga belum 70');
   s.warga = 90;
   for (let d = 1; d <= 4; d++) {
@@ -703,4 +705,33 @@ test('bangunan pemasukan dibayar dari pengunjung, salinan kedua setengah', () =>
   s.stalls[0] = { type: 'atm', level: 1 };
   s.stalls[1] = { type: 'atm', level: 1 };
   assert.equal(r.incomeOf(s, 100), 60000);
+});
+
+test('komplek baru butuh Balai, komplek terisi, dan uang', () => {
+  const s = r.newState();
+  s.money = 1e9;
+  s.balai = 1;
+  assert(!r.buyBlock(s, 1), 'Balai masih Lv1');
+  s.balai = 2;
+  assert(!r.buyBlock(s, 1), 'komplek pertama belum terisi');
+  for (let k = 0; k < r.BLOCK_FILL; k++) s.stalls[k] = { type: 'esteh' };
+  assert(r.buyBlock(s, 1));
+  assert.equal(s.money, 1e9 - r.BLOCKS[1].price);
+});
+
+test('bangunan kembar makin mahal, pemasukan dibatasi seperempat laba lapak', () => {
+  const s = r.newState();
+  s.money = 1e7;
+  assert.equal(r.buildCost(s, 'esteh'), 50000);
+  assert(r.build(s, 0, 'esteh'));
+  assert.equal(r.buildCost(s, 'esteh'), 75000);
+  assert(r.build(s, 1, 'esteh'));
+  assert.equal(s.money, 1e7 - 125000);
+  r.finishWork(s);
+  s.stalls[2] = { type: 'kiossewa', level: 10, c: 0, r: 7 };
+  s.stock.teh = 500;
+  s.day = 8;
+  s.time = r.OPEN;
+  const report = r.tick(s, r.CLOSE - r.OPEN, () => 0.3).find(e => e.kind === 'close');
+  assert(report.money.other > 0 && report.money.other <= Math.round((report.revenue - report.cost) * r.INCOME_SHARE));
 });

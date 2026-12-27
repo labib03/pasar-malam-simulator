@@ -3,7 +3,7 @@ import { PARKIR, noiseOf, overload, permitDays, powerCap, powerUse } from './con
 import { CLOSE, FACILITY_MIN_STALLS, GOODS, HISTORY_DAYS, ITEMS, MORNING, clamp, isRide } from './constants.js';
 import { marketPerk, perk } from './perks.js';
 import { claimAwards, gainXp, gradeExam, nightXp, reviews, settleTarget, trainStaff } from './progress.js';
-import { bills, clockOf, deliver, incomeOf, marketPrice, pay, policyCost } from './economy.js';
+import { INCOME_SHARE, bills, clockOf, deliver, incomeOf, marketPrice, pay, policyCost } from './economy.js';
 import { EVENT_REWARD, eventOn, ready } from './events.js';
 import { INCIDENTS, resolve } from './incidents.js';
 import { grade } from './legacy.js';
@@ -42,7 +42,7 @@ export function settle(s, night, random) {
 
   if (open && s.parking) other += Math.round(night.visitors * 0.4) * PARKIR[s.tarif];
   if (open && has(s, 'banksampah')) other += night.sold * 150 * count(s, 'banksampah');
-  if (open) other += marketPerk(s, 'untung') + incomeOf(s, night.visitors);
+  if (open) other += Math.min(marketPerk(s, 'untung') + incomeOf(s, night.visitors), Math.round(Math.max(0, night.revenue - night.cost) * INCOME_SHARE));
   const cleanedBy = marketPerk(s, 'sampah') + 20 + 45 * count(s, 'sampah') + 35 * count(s, 'banksampah') + (s.libur ? 30 : 0);
   s.bersih = clamp(s.bersih + cleanedBy);
 

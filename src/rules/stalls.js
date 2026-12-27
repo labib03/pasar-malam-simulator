@@ -75,12 +75,15 @@ export const stallName = st => (st.level >= DELUXE_LEVEL && GOODS[st.type].delux
 
 export const upgradeCost = st => GOODS[st.type].build * UPGRADE_FACTOR[st.level - 1];
 
+// Tiap bangunan sejenis yang sudah ada di kota itu menambah harga 50%.
+export const buildCost = (s, type) => GOODS[type].build * (1 + 0.5 * s.stalls.filter(st => st?.type === type).length);
+
 // at = { c, r } pilihan pemain; tanpa itu dipakai ruang kosong pertama.
 export function build(s, i, type, at) {
   const b = blockOf(i);
   if (!s.blocks[b] || s.stalls[i] || buildBlock(s, type)) return false;
   const spot = at ?? spotFor(s, i, type);
-  if (!spot || placeBlock(s, b, type, spot.c, spot.r) || !pay(s, GOODS[type].build)) return false;
+  if (!spot || placeBlock(s, b, type, spot.c, spot.r) || !pay(s, buildCost(s, type))) return false;
   const level = GOODS[type].facility ? 1 : Math.min(s.balai, s.recipes[type] ?? 1);
   const work = buildTime(type);
   s.stalls[i] = { type, level, price: GOODS[type].facility ? 0 : fairPrice({ type, level }), kondisi: 100, work, total: work, c: spot.c, r: spot.r };

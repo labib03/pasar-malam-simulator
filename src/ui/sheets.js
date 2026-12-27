@@ -4,12 +4,12 @@ import { queueInfo, serveMinutes } from '../rules/staff.js';
 import { AWAY_HOURS } from '../rules/offline.js';
 import { GATE_PULL, NOISE_BY_BLOCK, PARKIR, care, careCost } from '../rules/conditions.js';
 import { DELIVERY_FEE, DELIVERY_MARKUP, DELIVERY_MINUTES, GOODS, ITEMS, MAX_LEVEL, OPEN, VENDORS } from '../rules/constants.js';
-import { buyBlock, buyMarket, buyParking, deliveryPrice, marketOpen, marketPrice, orderDelivery, saleValue, wholesale } from '../rules/economy.js';
+import { blockNeeds, buyBlock, buyMarket, buyParking, deliveryPrice, marketOpen, marketPrice, orderDelivery, saleValue, wholesale } from '../rules/economy.js';
 import { PLANS, planPrice, subscribe, subscriptionDays } from '../rules/offline.js';
 import { BH, BLOCKS, BLOCK_SIZE, BW, blockOf, cityOf } from '../rules/places.js';
 import { placeBlock, spotFor } from '../rules/land.js';
 import { TRAITS, assign } from '../rules/staff.js';
-import { build, buildTime, demolish, fairPrice, moveStall, setPrice, stallName, upgrade, upgradeCost, upgradeTime } from '../rules/stalls.js';
+import { build, buildCost, buildTime, demolish, fairPrice, moveStall, setPrice, stallName, upgrade, upgradeCost, upgradeTime } from '../rules/stalls.js';
 import { $, CATEGORIES, categoryOf, goodFrame, icon, neededItems, rp } from './dom.js';
 import { agendaView } from './views/agenda.js';
 import { buildBlock, rushCost, upgradeBlock } from '../rules/balai.js';
@@ -70,7 +70,7 @@ export const sheetsMethods = {
     box.append(bar);
     Object.entries(GOODS).filter(([type]) => current === 'all' || categoryOf(type) === current).forEach(([type, g]) => {
       const reason = buildBlock(s, type);
-      const b = this.button(box, `${g.name} (${g.size}x${g.size}) ${rp(g.build)}, ${buildTime(type)} mnt`,
+      const b = this.button(box, `${g.name} (${g.size}x${g.size}) ${rp(buildCost(s, type))}, ${buildTime(type)} mnt`,
         () => this.startPlacing(type, block, sel.c, sel.r), '', goodFrame(type));
       b.disabled = !!reason;
       if (reason || g.income) b.append(el('small', '', reason || `±${rp(g.income * 100)} per 100 pengunjung`));
@@ -87,13 +87,13 @@ export const sheetsMethods = {
     $('note').classList.toggle('bad', !!reason);
     note(reason || 'Posisi ini bisa. Geser bangunannya di peta, atau ketuk tempat tujuan.');
     const done = () => { this.placing = null; this.selected = { kind: 'plot', id: slot }; };
-    const ok = this.button(box, moving ? 'Pindahkan ke sini' : `Bangun di sini ${rp(g.build)}`, () => {
+    const ok = this.button(box, moving ? 'Pindahkan ke sini' : `Bangun di sini ${rp(buildCost(s, type))}`, () => {
       if (moving) {
         const moved = moveStall(s, slot, c, r);
         if (moved) done();
         return this.act(moved, `${g.name} dipindahkan.`, 'Tidak bisa dipindahkan ke situ.');
       }
-      this.ask(`Bangun ${g.name}?`, g.build, () => {
+      this.ask(`Bangun ${g.name}?`, buildCost(s, type), () => {
         const built = build(s, slot, type, { c, r });
         if (built) done();
         this.act(built, g.facility ? `Tukang mulai membangun ${g.name}.` : `Tukang mulai membangun ${g.name}. Siapkan ${ITEMS[g.item].name}.`, 'Tidak bisa dibangun di situ.');
@@ -217,11 +217,14 @@ export const sheetsMethods = {
       if (!s.blocks[sel.id - 1]) return note(`Beli ${BLOCKS[sel.id - 1].name} dulu.`);
       note(`Lahan ${BW}×${BH} ubin, bebas ditata, sampai ${BLOCK_SIZE} bangunan.`);
       if (sel.id >= cityOf(s).blocks) return;
-      this.button(box, `Beli blok ${rp(b.price)}`, () => this.ask(`Beli ${b.name}?`, b.price, () => {
+      const needs = blockNeeds(s, sel.id);
+      box.append(el('ul', 'checklist wide', ...needs.map(n => el('li', n.ok ? 'done' : '', `${n.ok ? '✔' : '○'} ${n.text}`))));
+      const buy = this.button(box, `Beli blok ${rp(b.price)}`, () => this.ask(`Beli ${b.name}?`, b.price, () => {
         const ok = buyBlock(s, sel.id);
         if (ok) this.selected = null;
         this.act(ok, `${b.name} jadi milikmu!`);
-      }), 'primary');
+      }), 'primary wide');
+      buy.disabled = needs.some(n => !n.ok);
       return;
     }
 

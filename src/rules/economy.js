@@ -1,6 +1,7 @@
 // Uang: tagihan, koperasi, belanja, pengiriman, dan kebijakan.
 import { DELIVERY_FEE, DELIVERY_MARKUP, DELIVERY_MINUTES, EXPRESS_FEE, EXPRESS_MARKUP, EXPRESS_MINUTES, FACILITY_WAGE, FAIR_BY_LEVEL, GOODS, ITEMS, LOAN, MARKET_CLOSE, MARKET_OPEN, DELUXE_LEVEL, PARKING_PRICE } from './constants.js';
-import { BLOCKS, cityOf } from './places.js';
+import { BLOCKS, BLOCK_SIZE, cityOf } from './places.js';
+import { need } from './events.js';
 import { wagesOf } from './staff.js';
 import { marketFactor } from './market-events.js';
 import { rankBonus } from './progress.js';
@@ -56,7 +57,15 @@ export function pay(s, amount, kind = 'invest') {
   return true;
 }
 
-export const buyBlock = (s, b) => b < cityOf(s).blocks && !s.blocks[b] && !!s.blocks[b - 1] && pay(s, BLOCKS[b].price) && (s.blocks[b] = true);
+// Komplek berikutnya: Balai cukup tinggi dan komplek sebelumnya sudah dipakai.
+export const BLOCK_BALAI = [1, 2, 3, 4, 5, 5, 6, 6, 7, 7, 8, 8], BLOCK_FILL = 8;
+
+export function blockNeeds(s, b) {
+  const used = s.stalls.slice((b - 1) * BLOCK_SIZE, b * BLOCK_SIZE).filter(Boolean).length;
+  return [need(`Balai Pasar Lv${BLOCK_BALAI[b]}`, s.balai >= BLOCK_BALAI[b]), need(`${BLOCK_FILL} bangunan di ${BLOCKS[b - 1].name} (sekarang ${used})`, used >= BLOCK_FILL)];
+}
+
+export const buyBlock = (s, b) => b < cityOf(s).blocks && !s.blocks[b] && !!s.blocks[b - 1] && blockNeeds(s, b).every(n => n.ok) && pay(s, BLOCKS[b].price) && (s.blocks[b] = true);
 
 export const buyParking = s => !s.parking && pay(s, PARKING_PRICE) && (s.parking = true);
 
@@ -121,3 +130,6 @@ export function incomeOf(s, visitors) {
     return sum + Math.round(visitors * GOODS[st.type].income * FAIR_BY_LEVEL[st.level - 1] * share);
   }, 0);
 }
+
+// Bangunan non-lapak paling banyak seperempat laba lapak: berjualan tetap inti permainan.
+export const INCOME_SHARE = 0.25;

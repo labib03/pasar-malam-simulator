@@ -5,9 +5,9 @@ import { CLOSE, GOODS, MAX_LEVEL, OPEN } from '../rules/constants.js';
 import { POLICIES, bills, borrow, repay, togglePolicy } from '../rules/economy.js';
 import { LEGACY, canFestival, fundLegacy, startFestival } from '../rules/legacy.js';
 import { warnings } from '../rules/night.js';
-import { CITIES, MOVE_REP, cityOf } from '../rules/places.js';
+import { CITIES, cityOf } from '../rules/places.js';
 import { MAX_STAFF, TRAITS, candidates, dismiss, hire, wagesOf } from '../rules/staff.js';
-import { branchIncome, branchUpgradeCost, canMove, carryOver, moveCity, upgradeBranch } from '../rules/state.js';
+import { branchIncome, branchUpgradeCost, canMove, carryOver, moveCity, moveNeeds, upgradeBranch } from '../rules/state.js';
 import { store } from '../store.js';
 import { $, meter, rp } from './dom.js';
 import { endingView, guideView } from './views/screens.js';
@@ -111,9 +111,11 @@ export const panelsMethods = {
   citySheet(box, note) {
     const s = this.state, city = cityOf(s), next = CITIES[s.city + 1];
     $('title').textContent = `${city.name}, ${city.kind}`;
-    note(next ? `Pindah ke ${next.name} (${next.kind}): uang ${rp(city.target)} dan reputasi ${MOVE_REP} bintang.` : 'Kota terakhir. Bangun tiga warisan, lalu gelar Festival Akbar.');
+    note(next ? `Syarat pindah ke ${next.name} (${next.kind}):` : 'Kota terakhir. Bangun tiga warisan, lalu gelar Festival Akbar.');
     if (!next) this.legacyPanel(box);
     if (next) {
+      box.append(Object.assign(document.createElement('ul'), { className: 'checklist wide' }));
+      moveNeeds(s).forEach(x => box.lastChild.append(Object.assign(document.createElement('li'), { className: x.ok ? 'done' : '', textContent: `${x.ok ? '✔' : '○'} ${x.text}` })));
       const move = this.button(box, `Pindah ke ${next.name}`, () => this.move(), 'primary wide');
       move.disabled = !canMove(s);
     }

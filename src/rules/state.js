@@ -4,20 +4,28 @@ import { CLOSE, DELIVERY_MINUTES, EXPRESS_MINUTES, GOODS, HISTORY_DAYS, HISTORY_
 import { POLICIES, pay } from './economy.js';
 import { MAX_BUILDERS } from './balai.js';
 import { AWARDS, DECORATIONS, xpFor } from './progress.js';
+import { need } from './events.js';
 import { INCIDENTS } from './incidents.js';
 import { GRADES } from './legacy.js';
 import { TALLY, emptyDay, emptyNight } from './night.js';
-import { BLOCKS, BLOCK_SIZE, BH, BW, CITIES, LAYOUT, MOVE_REP, OLD_SIZE, PLOTS, WEATHER, cityOf, oldLotPrice } from './places.js';
+import { BLOCKS, BLOCK_SIZE, BH, BW, CITIES, LAYOUT, MOVE_BALAI, MOVE_REP, OLD_SIZE, PLOTS, WEATHER, cityOf, oldLotPrice } from './places.js';
 import { MAX_STAFF, TRAITS } from './staff.js';
 import { isStall } from './stalls.js';
 
 // ---------- pindah kota ----------
-export const canMove = s => s.city < CITIES.length - 1 && s.money >= cityOf(s).target && s.rep >= MOVE_REP;
+// Syarat selain sekadar uang, ditampilkan sebagai ceklis di panel Kota.
+export function moveNeeds(s) {
+  const city = cityOf(s), owned = s.blocks.filter(Boolean).length;
+  return [need(`Uang Rp${city.target.toLocaleString('id-ID')}`, s.money >= city.target), need(`Reputasi ${MOVE_REP} bintang`, s.rep >= MOVE_REP),
+    need(`Semua ${city.blocks} komplek dibuka (sekarang ${owned})`, owned >= city.blocks), need(`Balai Pasar Lv${MOVE_BALAI[s.city]}`, s.balai >= MOVE_BALAI[s.city])];
+}
+
+export const canMove = s => s.city < CITIES.length - 1 && moveNeeds(s).every(n => n.ok);
 
 export const branchIncome = s => Math.round(Math.max(0, s.profits.reduce((a, b) => a + b, 0) / Math.max(1, s.profits.length)) * 0.4);
 
 // 30% uang dibawa, dibatasi supaya kota baru tidak langsung terbeli semua.
-export const carryOver = s => Math.max(500000, Math.min(Math.round(s.money * 0.3), 3000000 * (s.city + 1) ** 2));
+export const carryOver = s => Math.max(500000, Math.min(Math.round(s.money * 0.3), 20000000 * (s.city + 1) ** 2));
 
 export function moveCity(s) {
   if (!canMove(s)) return false;

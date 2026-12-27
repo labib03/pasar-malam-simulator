@@ -10,11 +10,11 @@ import { isOpen, variety } from './stalls.js';
 export const rides = s => s.stalls.filter(st => st && !st.work && isRide(st.type)).length;
 
 export const LEGACY = [
-  { id: 'yayasan', name: 'Yayasan Pedagang', cost: 600e6, text: 'Dana bersama untuk kesehatan dan pendidikan keluarga pedagang.',
+  { id: 'yayasan', name: 'Yayasan Pedagang', cost: 6e9, text: 'Dana bersama untuk kesehatan dan pendidikan keluarga pedagang.',
     needs: s => [need('Uang pernah mencapai target kota ini', s.money >= cityOf(s).target), need('Hubungan warga minimal 70', s.warga >= 70), need('Punya 4 karyawan', s.staff.length >= 4)] },
-  { id: 'museum', name: 'Museum Pasar Malam', cost: 1e9, text: 'Menyimpan cerita gerobak pertama dari Sidomulyo.',
+  { id: 'museum', name: 'Museum Pasar Malam', cost: 10e9, text: 'Menyimpan cerita gerobak pertama dari Sidomulyo.',
     needs: s => [need('Kebersihan pasar minimal 80', s.bersih >= 80), need('Jual 12 jenis jualan sekaligus', variety(s) >= 12), need('Reputasi minimal 4', s.rep >= 4)] },
-  { id: 'menara', name: 'Menara Lentera', cost: 1.5e9, text: 'Lentera raksasa yang terlihat dari seberang pelabuhan.',
+  { id: 'menara', name: 'Menara Lentera', cost: 15e9, text: 'Lentera raksasa yang terlihat dari seberang pelabuhan.',
     needs: s => [need('Miliki semua blok lahan kota ini', s.blocks.filter(Boolean).length >= cityOf(s).blocks), need('Punya 3 wahana', rides(s) >= 3), need('Hubungan warga minimal 80', s.warga >= 80)] },
 ];
 

@@ -5,7 +5,7 @@ import { buyChance, wholesale } from './economy.js';
 import { marketFactor } from './market-events.js';
 import { freeSlot, spotFor } from './land.js';
 import { crowdPerHour, stallWeights } from './simulation.js';
-import { fairPrice, has, isOpen, isStall, stallCount, upgradeCost } from './stalls.js';
+import { buildCost, fairPrice, has, isOpen, isStall, stallCount, upgradeCost } from './stalls.js';
 
 // Perkiraan pengunjung satu malam, dengan rentang ±12%.
 export function forecast(s) {
@@ -82,8 +82,8 @@ export function buildTips(s) {
     const plot = free.find(i => spotFor(s, i, type));
     if (plot === undefined) return;
     const g = GOODS[type], have = s.stalls.some(st => st?.type === type);
-    const gain = (visitors / (count + 1)) * (have ? 0.3 : 0.7) * (g.fair - ITEMS[g.item].cost);
-    tips.push({ kind: 'build', plot, type, cost: g.build, nights: Math.ceil(g.build / gain) });
+    const gain = (visitors / (count + 1)) * (have ? 0.3 : 0.7) * (g.fair - ITEMS[g.item].cost), cost = buildCost(s, type);
+    tips.push({ kind: 'build', plot, type, cost, nights: Math.ceil(cost / gain) });
   });
   return tips.sort((a, b) => a.nights - b.nights).slice(0, 3);
 }
