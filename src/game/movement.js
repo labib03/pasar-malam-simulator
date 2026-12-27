@@ -4,6 +4,9 @@ import { sfx } from '../audio.js';
 import { iso, still } from './iso.js';
 import { BLOCK_AT, COURIER_FROM, COURIER_STOP, ROAD, plotRect } from './layout.js';
 import { ITEMS } from '../rules/constants.js';
+import { MS_PER_MINUTE } from '../rules/offline.js';
+import { ui } from '../ui/core.js';
+import { $ } from '../ui/dom.js';
 
 export const movementMethods = {
   vehicle(name, from, to, duration, onComplete) {
@@ -24,7 +27,7 @@ export const movementMethods = {
     this.walker([iso(from, r), iso(to, r)], 1, p => this.leave(p));
   },
 
-  // Kurir di jalan: posisinya mengikuti sisa waktu kiriman, jadi ikut jeda dan percepatan.
+  // Kurir di jalan: dibuat dan dihapus di sini; posisinya dihitung tiap frame di moveCouriers.
   trackCouriers(s) {
     const now = s.day * 1440 + s.time;
     s.orders.forEach((order, n) => {
@@ -35,9 +38,7 @@ export const movementMethods = {
         this.couriers.set(order, courier);
       }
       const left = Math.max(0, order.at - now);
-      const progress = Phaser.Math.Clamp(1 - left / order.dur, 0, 1);
-      // Kiriman yang lebih baru antre sedikit di belakang supaya tidak menumpuk.
-      courier.to = iso(COURIER_FROM + (COURIER_STOP - COURIER_FROM) * progress - n * 2, ROAD[1] + 0.5);
+      courier.queue = n;
       courier.tag.setText(`${order.qty} ${ITEMS[order.item].name}  ${left} mnt`);
     });
     this.couriers.forEach((courier, order) => {
@@ -49,13 +50,18 @@ export const movementMethods = {
   },
 
   moveCouriers(delta) {
-    const k = still ? 1 : Math.min(1, delta / 250);
+    // Jam aturan maju bertahap (tiap 100 ms); gambar memakai jam sendiri yang jalan mulus dan pelan-pelan diselaraskan.
+    const s = ui.state, running = ui.speed && !$('popup').open && !$('confirm').open;
+    const real = s.day * 1440 + s.time + ui.carry;
+    const clock = (this.courierClock ?? real) + (running ? (delta / MS_PER_MINUTE) * ui.speed : 0), off = real - clock;
+    this.courierClock = !running || Math.abs(off) > ui.speed ? real : clock + off * Math.min(1, delta / 1000);
     let n = 0;
-    this.couriers.forEach(({ bike, tag, to }) => {
-      bike.x += (to.x - bike.x) * k;
-      bike.y += (to.y - bike.y) * k;
-      bike.setDepth(bike.y);
-      tag.setPosition(bike.x, bike.y - 92 - (n++ % 3) * 20);
+    this.couriers.forEach(({ bike, tag, queue }, order) => {
+      const progress = Phaser.Math.Clamp(1 - (order.at - this.courierClock) / order.dur, 0, 1);
+      // Kiriman yang lebih baru antre sedikit di belakang supaya tidak menumpuk.
+      const p = iso(COURIER_FROM + (COURIER_STOP - COURIER_FROM) * progress - queue * 2, ROAD[1] + 0.5);
+      bike.setPosition(p.x, p.y).setDepth(p.y);
+      tag.setPosition(p.x, p.y - 92 - (n++ % 3) * 20);
     });
   },
 
