@@ -42,6 +42,11 @@ export const INCIDENTS = {
     { id: 'kecilkan', label: 'Kecilkan suara dan minta maaf', cost: 0, rep: 0, slow: 0.7, warga: 12, text: 'Suasana mereda walau pasar agak sepi.' },
     { id: 'abaikan', label: 'Abaikan', cost: 0, rep: -0.5, warga: -12, text: 'Keluhan warga sampai ke kelurahan.', last: true },
   ] },
+  antrean: { title: 'Antrean mengular, pembeli mulai mengeluh', when: s => s.night.queued >= 6, options: s => [
+    { id: 'bantuan', label: 'Panggil tenaga dadakan', cost: 50000 * (s.city + 1), rep: 0, help: { speed: 0.6 }, text: 'Bantuan datang, layanan jauh lebih cepat selama sejam.' },
+    { id: 'nomor', label: 'Bagikan nomor antrean', cost: 0, rep: 0, help: { patience: 15 }, text: 'Pembeli mau menunggu lebih lama selama sejam.' },
+    { id: 'biar', label: 'Biarkan', cost: 0, rep: -0.5, text: 'Pembeli menggerutu lalu pergi.', last: true },
+  ] },
   razia: { title: 'Satpol PP: izin keramaian sudah habis', when: () => false, options: s => [
     { id: 'urus', label: 'Urus izin di tempat (denda dua kali lipat)', cost: permitCost(s) * 2, rep: 0, izin: true, text: 'Izin terbit, pasar lanjut.' },
     { id: 'tutup', label: 'Tutup lebih awal', cost: 0, rep: -0.5, slow: 0, until: CLOSE, warga: -5, text: 'Pasar dibubarkan lebih awal.', last: true },
@@ -60,6 +65,7 @@ export function resolve(s, id) {
   s.rep = Math.min(5, Math.max(1, s.rep + choice.rep));
   if (choice.slow !== undefined) s.slow = { until: choice.until ?? s.time + 60, factor: choice.slow };
   s.warga = clamp(s.warga + (choice.warga ?? 0));
+  if (choice.help) s.help = { until: s.time + 60, ...choice.help };
   if (choice.izin) s.izin = s.day - 1 + IZIN_DAYS;
   s.night.incident = { type: s.incident.type, text: choice.text };
   s.incident = null;

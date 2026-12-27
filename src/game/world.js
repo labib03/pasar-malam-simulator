@@ -6,6 +6,7 @@ import { TH, TW, center, corners, inRect, iso, still, tileAt } from './iso.js';
 import { BH, BLOCK_AT, BW, LOOK, PARK, RIVER, ROAD, blockRect, lightAt, plotRect } from './layout.js';
 import { GATE_HALF, gatesOf } from './routes.js';
 import { movementMethods } from './movement.js';
+import { queueMethods } from './queue.js';
 import { stallViewsMethods } from './stall-views.js';
 import { crowded } from '../rules/conditions.js';
 import { GOODS } from '../rules/constants.js';
@@ -25,7 +26,8 @@ export class World extends Base {
     this.signature = '';
     this.lamps = [];
     this.couriers = new Map();
-    this.waiting = new Map();
+    this.queues = new Map();
+    this.badges = new Map();
     this.setup();
     this.blocks = cityOf(ui.state).blocks;
     this.look = LOOK[ui.state.city];
@@ -227,8 +229,10 @@ export class World extends Base {
       const st = s.stalls[w.plot];
       if (!st || st.work || !s.blocks[blockOf(w.plot)]) return;
       const area = plotRect(w.plot), p = iso(area.c, area.r + area.h);
-      add(this.art(p.x + 10, p.y - 4, `walker${w.name.length % 8}_0`, 0.9).setDepth(p.y + 40),
-        this.label(p.x + 10, p.y - 70, w.name, '#ffffff', '#2f7d4a', 11));
+      const look = `walker${w.name.length % 8}_4`;
+      const worker = add(this.art(p.x + 10, p.y - 4, look, 0.9).setDepth(p.y + 40).setFlipX(true));
+      this.idle(worker, 1400 + (w.plot % 5) * 260, () => worker.setFlipX(Math.random() < 0.7));
+      add(this.label(p.x + 10, p.y - 70, w.name, '#ffffff', '#2f7d4a', 11));
     });
 
     // Sampah berserakan sebanding dengan kotornya pasar.
@@ -258,6 +262,7 @@ export class World extends Base {
   update(time, delta) {
     this.moveCouriers(delta);
     this.stallViews.forEach(v => { if (v.open && v.parts.length) this.spin(v, time); });
+    this.serveQueues(delta);
     this.animatePeople(time);
   }
 
@@ -282,4 +287,4 @@ export class World extends Base {
   }
 }
 
-Object.assign(World.prototype, movementMethods, effectsMethods, stallViewsMethods);
+Object.assign(World.prototype, movementMethods, effectsMethods, stallViewsMethods, queueMethods);

@@ -1,12 +1,12 @@
 // Menyambungkan tombol HTML.
 import { toggleMute } from '../audio.js';
-import { newState } from '../rules/state.js';
-import { store } from '../store.js';
 import { ui } from './index.js';
-import { $, SAVE, icon } from './dom.js';
+import { $, SAVE } from './dom.js';
+import { svg } from './icons.js';
 import { savePage } from './persistence.js';
 
-$('delivery').prepend(icon('courier', 34));
+document.querySelectorAll('[data-icon]').forEach(b => b.prepend(svg(b.dataset.icon)));
+$('agenda-line').onclick = () => ui.select({ kind: 'agenda' });
 $('agenda-btn').onclick = () => ui.select({ kind: 'agenda' });
 $('city-btn').onclick = () => ui.select({ kind: 'city' });
 $('manage-btn').onclick = () => ui.select({ kind: 'manage' });
@@ -27,10 +27,6 @@ $('next').onclick = () => ui.step(1);
 $('zoom-in').onclick = () => current().zoom(1.2);
 $('zoom-out').onclick = () => current().zoom(1 / 1.2);
 $('mute').onclick = () => { toggleMute(); ui.render(); };
-$('reset').onclick = () => {
-  if (!window.confirm(store.online ? 'Mulai permainan baru? Cadangan lama tetap ada di database.' : 'Hapus semua kemajuan?')) return;
-  ui.replace(newState());
-};
 document.addEventListener('visibilitychange', () => ui.visibility());
 window.addEventListener('storage', e => { if (e.key === SAVE && document.hidden) ui.stale = true; });
 window.addEventListener('pagehide', savePage);

@@ -23,11 +23,22 @@ export function gatesOf(b) {
     : { north: false, edge: 0, in: 4, out: 10, lane: ROAD[1] + 1.5 };
 }
 
+// Titik antre ke-k di depan lapak (koordinat lokal blok): berjajar di depan meja, lalu baris kedua.
+function localSpot(plot, k) {
+  const [c, r, n] = LAYOUT[plot % BLOCK_SIZE], perRow = 2 * n;
+  const at = Math.min(k, perRow * 2 - 1); // lebih dari dua baris menumpuk di ujung
+  return [c + n * 0.9 - (at % perRow) * 0.48, Math.min(r + n + 0.2 + Math.floor(at / perRow) * 0.4, BH - 0.3)];
+}
+export function queueSpot(plot, k) {
+  const at = BLOCK_AT[blockOf(plot)], [c, r] = localSpot(plot, k);
+  return [at.c + c, at.r + r];
+}
+
 // Rute masuk (dari jalan sampai depan lapak) dan keluar (dari depan lapak sampai jalan).
 export function routesFor(plot, slot = 0) {
   const b = blockOf(plot), at = BLOCK_AT[b], g = gatesOf(b);
   const [c, r, n] = LAYOUT[plot % BLOCK_SIZE];
-  const front = Math.min(r + n + 0.2 + slot * 0.3, BH - 0.3), col = c + n * 0.8 - slot * 0.55;
+  const [col, front] = localSpot(plot, slot);
   const low = r >= CORRIDOR; // petak baris bawah
   let inner; // dari mulut lorong tengah ke depan lapak: [mulut, ...titik]
   if (!low) inner = [[col, CORRIDOR], [col, front]];

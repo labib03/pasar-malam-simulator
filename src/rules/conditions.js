@@ -78,9 +78,11 @@ export function pull(s, plot) {
   return GATE_PULL[b] * (anchored ? 1.2 : 1);
 }
 
-export const patience = s => PATIENCE + (has(s, 'lesehan') ? 15 : 0);
+// Bantuan sementara dari kejadian antrean: nomor antrean (sabar) atau tenaga dadakan (cepat).
+const help = s => (s.help && s.time < s.help.until ? s.help : {});
+export const patience = s => PATIENCE + (has(s, 'lesehan') ? 15 : 0) + (help(s).patience ?? 0);
 
-export const slowness = s => (s.lelah > 60 ? 1.25 : 1) * (s.policy.qris ? 0.85 : 1);
+export const slowness = s => (s.lelah > 60 ? 1.25 : 1) * (s.policy.qris ? 0.85 : 1) * (help(s).speed ?? 1);
 
 // ---------- kepadatan dan bising ----------
 export const CROWD_WINDOW = 15;

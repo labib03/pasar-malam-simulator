@@ -1,14 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert';
 import { BLOCK_SIZE, PLOTS, blockOf } from './src/rules/index.js';
-import { BH, ROAD, gatesOf, plotRect, routesFor } from './src/game/routes.js';
+import { BH, ROAD, gatesOf, plotRect, queueSpot, routesFor } from './src/game/routes.js';
 
 test('rute masuk dan keluar lewat pintu, lurus, dan tidak menembus petak mana pun', () => {
   for (let plot = 0; plot < PLOTS; plot++) {
     const b = blockOf(plot), g = gatesOf(b);
-    for (let slot = 0; slot <= 4; slot++) {
+    for (let slot = 0; slot <= 16; slot++) {
       const { enter, leave } = routesFor(plot, slot);
       assert.deepEqual(enter.at(-1), leave[0], 'keluar mulai dari tempat membeli');
+      assert.deepEqual(enter.at(-1), queueSpot(plot, slot));
       assert.equal(enter[0][1], g.lane, 'datang dari jalan');
       assert.equal(leave.at(-1)[1], g.lane, 'pulang ke jalan');
       for (const path of [enter, leave]) {

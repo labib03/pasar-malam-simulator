@@ -1,5 +1,4 @@
 // Cuaca, acara, kejadian, dan kembang api.
-import { pose } from './base.js';
 import * as Phaser from 'phaser';
 import { iso, still } from './iso.js';
 import { RIVER, ROAD } from './layout.js';
@@ -65,27 +64,67 @@ export const effectsMethods = {
     this.incidentType = incident?.type ?? null;
     this.incidentMarks?.forEach(o => { this.tweens.killTweensOf(o); o.destroy(); });
     this.incidentMarks = [];
-    const OTHER = { kebakaran: ['api', '!  Kebakaran'], korsleting: [null, '⚡ Kabel panas'], preman: ['npc_preman', '!  Preman'], razia: ['npc_satpol', '!  Razia izin'], warga: ['npc_warga', '!  Warga protes'] };
-    if (OTHER[this.incidentType]) {
-      const [frame, text] = OTHER[this.incidentType];
-      // Api muncul di lapak berkompor; yang lain menunggu di depan gerbang.
-      const stall = this.stallViews.find(v => GOODS[v.type].fire);
-      const at = frame === 'api' && stall ? { x: stall.p.x, y: stall.p.y - 40 } : iso(14.5, 11.4);
-      const mark = this.label(at.x, at.y - 76, text, '#ffffff', '#c4402f', 15);
-      this.incidentMarks = [mark];
-      if (frame) this.incidentMarks.push(this.art(at.x, at.y, frame, frame === 'api' ? 1.3 : 1).setDepth(9450));
-      if (!still) this.tweens.add({ targets: this.incidentMarks, y: '-=6', duration: 320, yoyo: true, repeat: -1 });
-      return;
+    this.dismissActor();
+    const SCENES = {
+      kebakaran: [null, '!  Kebakaran'], korsleting: [null, '⚡ Kabel panas'], antrean: [null, '!  Antrean mengular'],
+      anak: ['walker3_', '?  Anak terpisah'], copet: ['walker2_', '!  Copet'],
+      preman: ['npc_preman', '!  Preman'], razia: ['npc_satpol', '!  Razia izin'], warga: ['npc_warga', '!  Warga protes'],
+    };
+    if (!SCENES[this.incidentType]) return;
+    const [who, text] = SCENES[this.incidentType];
+    const stall = this.stallViews.find(v => GOODS[v.type].fire);
+    const fire = this.incidentType === 'kebakaran' && stall;
+    const at = fire ? { x: stall.p.x, y: stall.p.y - 40 } : iso(9, 10.5); // di lorong depan blok pertama, tidak tertutup gapura
+    const mark = this.label(at.x, at.y - 76, text, '#ffffff', '#c4402f', 15);
+    this.incidentMarks = [mark];
+    if (!still) this.tweens.add({ targets: mark, y: mark.y - 6, duration: 360, yoyo: true, repeat: -1 });
+    if (fire) {
+      const flame = this.art(at.x, at.y, 'api', 1.3).setDepth(9450);
+      this.incidentMarks.push(flame);
+      if (!still) this.tweens.add({ targets: flame, scaleX: 0.55, scaleY: 0.78, duration: 140, yoyo: true, repeat: -1 });
     }
-    if (!['anak', 'copet'].includes(this.incidentType)) return;
-    const p = iso(14.5, 11.4);
-    const who = this.art(p.x, p.y, this.incidentType === 'anak' ? 'walker3_0' : 'walker2_0', this.incidentType === 'anak' ? 0.7 : 0.95).setDepth(9450);
-    const mark = this.label(p.x, p.y - 66, this.incidentType === 'anak' ? '?  Anak terpisah' : '!  Copet', '#ffffff', '#c4402f', 15);
-    if (!still) this.tweens.add({ targets: mark, y: mark.y - 6, duration: 400, yoyo: true, repeat: -1 });
-    if (this.incidentType === 'copet' && !still) this.tweens.add({
-      targets: who, x: p.x + 120, y: p.y + 60, duration: 1100, yoyo: true, repeat: -1,
-      onYoyo: () => pose(who, 'walker2_up_4').setFlipX(true), onRepeat: () => pose(who, 'walker2_4').setFlipX(false),
+    if (who) this.actor = this.stage(who, at);
+  },
+
+  // Pelaku kejadian datang dari trotoar. walker* punya empat arah; npc_* hanya bisa dicerminkan.
+  stage(who, at) {
+    // lewat pintu keluar blok pertama (kolom 11)
+    const from = iso(14, ROAD[0] - 0.4), corner = iso(11, ROAD[0] - 0.4), door = iso(11, 10.5);
+    if (who.startsWith('npc_')) {
+      const sprite = this.art(from.x, from.y, who).setDepth(from.y);
+      this.tweens.chain({ targets: sprite, tweens: [corner, door, at].map(p => ({ x: p.x, y: p.y, duration: 800, onUpdate: () => sprite.setFlipX(true).setDepth(sprite.y) })) });
+      this.idle(sprite, 900, () => sprite.setFlipX(!sprite.flipX));
+      return { sprite };
+    }
+    const person = this.walk(who, still ? [at, at] : [from, corner, door, at], 1.2, p => {
+      if (who === 'walker2_') return this.dash(p, at); // copet mondar-mandir
+      let turn = 0;
+      this.idle(p.sprite, 650, () => { // anak celingukan mencari orang tuanya
+        turn++;
+        this.face(p, turn % 2 ? -1 : 1, turn % 4 < 2 ? 1 : -1);
+      });
     });
-    this.incidentMarks = [who, mark];
+    person.sprite.setScale(who === 'walker3_' ? 0.4 : 0.475);
+    person.courier = true; // tidak ikut dibersihkan bersama pembeli
+    return { person, sprite: person.sprite };
+  },
+
+  dash(person, at) {
+    if (still || !person.sprite.active) return;
+    const to = person.sprite.x > at.x + 50 ? at : { x: at.x + 120, y: at.y + 60 };
+    this.move(person, [{ x: person.sprite.x, y: person.sprite.y }, to], 2.4, p => this.dash(p, at));
+  },
+
+  // Kejadian selesai: pelakunya berjalan pergi, bukan menghilang.
+  dismissActor() {
+    const actor = this.actor;
+    this.actor = null;
+    if (!actor?.sprite.active) return;
+    const { sprite, person } = actor, way = [iso(11, 10.5), iso(11, ROAD[0] - 0.4), iso(18, ROAD[0] - 0.4)];
+    this.tweens.killTweensOf(sprite);
+    if (person) {
+      sprite.idleTimer?.remove(); // jangan menoleh-noleh sambil berjalan pergi
+      this.move(person, [{ x: sprite.x, y: sprite.y }, ...way], 1.4, p => this.leave(p));
+    } else this.tweens.chain({ targets: sprite.setFlipX(false), tweens: way.map(p => ({ x: p.x, y: p.y, duration: 700, onUpdate: () => sprite.setDepth(sprite.y) })), onComplete: () => sprite.destroy() });
   },
 };

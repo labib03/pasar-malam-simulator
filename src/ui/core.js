@@ -8,6 +8,7 @@ import { PLOTS, blockOf } from '../rules/places.js';
 import { tick } from '../rules/simulation.js';
 import { load } from '../rules/state.js';
 import { $, SAVE, icon, neededItems, rp } from './dom.js';
+import { svg } from './icons.js';
 import { reportView } from './views/report.js';
 import { endingView } from './views/screens.js';
 
@@ -35,7 +36,11 @@ export const ui = {
     setInterval(() => this.beat(100), 100);
   },
 
-  say(text) { $('message').textContent = text; },
+  say(text) {
+    $('message').textContent = text;
+    clearTimeout(this.sayTimer);
+    this.sayTimer = setTimeout(() => { $('message').textContent = ''; }, 6000);
+  },
 
   // Jam berhenti saat dijeda, laporan terbuka, atau tab disembunyikan.
   beat(ms) {
@@ -116,10 +121,11 @@ export const ui = {
   },
 
   render() {
-    $('mute').textContent = isMuted() ? '🔇' : '🔊';
+    $('mute').replaceChildren(svg(isMuted() ? 'mute' : 'sound'));
+    $('mute').setAttribute('aria-pressed', isMuted());
     document.querySelectorAll('[data-speed]').forEach(b => b.setAttribute('aria-pressed', Number(b.dataset.speed) === this.speed));
     const home = this.place === 'world';
-    $('travel').replaceChildren(icon(home ? 'rider' : 'house0', 34), home ? 'Pergi ke pasar' : 'Pulang');
+    $('travel').replaceChildren(svg(home ? 'basket' : 'home'), home ? 'Pasar induk' : 'Pulang');
     this.sheet();
     this.sync();
   },

@@ -23,7 +23,7 @@ export function moveCity(s) {
   const fresh = newState();
   Object.assign(s, {
     city: s.city + 1, money: carryOver(s), blocks: fresh.blocks, lots: fresh.lots, stalls: fresh.stalls,
-    stock: fresh.stock, orders: [], night: fresh.night, lines: {}, traffic: {}, staff: [], profits: [], parking: false, won: false, incident: null, slow: null, rep: 3, time: MORNING,
+    stock: fresh.stock, orders: [], night: fresh.night, lines: {}, traffic: {}, staff: [], help: null, profits: [], parking: false, won: false, incident: null, slow: null, rep: 3, time: MORNING,
     bersih: 100, warga: 70, lelah: 0, libur: false, izin: s.day + IZIN_DAYS - 1,
   });
   s.today = emptyDay(s.money);
@@ -45,7 +45,7 @@ export const newState = () => ({
   v: 2, run: 0, savedAt: 0, antar: 0, money: 250000, day: 1, time: MORNING, rep: 3, weather: 'cerah', mission: 0, won: false, parking: false,
   blocks: BLOCKS.map((_, b) => b === 0), lots: Array.from({ length: PLOTS }, (_, i) => i === 0 || i === 2),
   stalls: Array(PLOTS).fill(null), stock: Object.fromEntries(Object.keys(ITEMS).map(k => [k, 0])),
-  orders: [], night: emptyNight(), queue: 0, group: 1, lines: {}, traffic: {}, staff: [], legacy: 0, festival: false, ending: null,
+  orders: [], night: emptyNight(), queue: 0, group: 1, lines: {}, traffic: {}, staff: [], help: null, legacy: 0, festival: false, ending: null,
   bersih: 100, warga: 70, lelah: 0, libur: false, izin: IZIN_DAYS, tarif: 'resmi', policy: Object.fromEntries(Object.keys(POLICIES).map(k => [k, false])),
   city: 0, branches: [], recipes: {}, profits: [], debt: 0, incident: null, slow: null, history: [], today: emptyDay(250000), last: null,
 });
@@ -97,6 +97,7 @@ export function load(json) {
       policy: Object.fromEntries(Object.keys(POLICIES).map(k => [k, s.policy?.[k] === true])),
       legacy: [1, 2, 3].includes(s.legacy) ? s.legacy : 0, festival: s.festival === true,
       ending: s.ending && ['day', 'score', 'visitors', 'sold', 'revenue'].every(k => num(s.ending[k])) && GRADES.some(([, t]) => t === s.ending.title) ? s.ending : null,
+      help: num(s.help?.until) ? { until: s.help.until, ...(num(s.help.speed) ? { speed: clamp(s.help.speed, 0.3, 1) } : {}), ...(num(s.help.patience) ? { patience: clamp(s.help.patience, 0, 60) } : {}) } : null,
       staff: (Array.isArray(s.staff) ? s.staff : []).filter(p => typeof p?.id === 'string' && typeof p.name === 'string' && Object.hasOwn(TRAITS, p.trait) &&
         [1, 2, 3].includes(p.skill) && num(p.wage) && num(p.stamina)).slice(0, MAX_STAFF)
         .map(p => ({ id: p.id, name: p.name, trait: p.trait, skill: p.skill, wage: p.wage, stamina: clamp(p.stamina), plot: isStall(stalls[p.plot]) || stalls[p.plot]?.work ? p.plot : null })),

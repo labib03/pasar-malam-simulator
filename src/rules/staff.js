@@ -1,6 +1,7 @@
 // Karyawan.
+import { slowness } from './conditions.js';
 import { pay } from './economy.js';
-import { isStall } from './stalls.js';
+import { isStall, serveTime, servers } from './stalls.js'
 
 // ---------- karyawan ----------
 export const TRAITS = {
@@ -53,5 +54,16 @@ export const serveSpeed = (s, plot) => {
   const p = s.staff.find(p => p.plot === plot);
   return !p || p.stamina < TIRED ? 1 : 1 - (p.trait === 'cepat' ? 0.12 : 0.04) * p.skill;
 };
+
+// Menit nyata untuk melayani satu pembeli di petak itu, sudah termasuk kebijakan dan karyawan.
+export const serveMinutes = (s, plot, st = s.stalls[plot]) => Math.max(1, Math.round(serveTime(st) * slowness(s) * serveSpeed(s, plot)));
+
+// Perkiraan keadaan antrean sekarang, untuk lembar lapak.
+export function queueInfo(s, plot) {
+  const st = s.stalls[plot], each = serveMinutes(s, plot), count = servers(st);
+  const busy = (s.lines[plot] ?? []).map(free => Math.max(0, free - s.time));
+  while (busy.length < count) busy.push(0);
+  return { each, servers: count, perHour: Math.round((60 / each) * count), wait: Math.min(...busy), people: Math.round(busy.reduce((a, b) => a + b, 0) / each) };
+}
 
 export const wagesOf = s => s.staff.reduce((sum, p) => sum + p.wage, 0);

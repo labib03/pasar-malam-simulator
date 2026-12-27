@@ -1,6 +1,6 @@
 // Panel atas: angka, peringatan, dan pelacak kiriman.
 import { payday, permitCost, permitDays, powerCap, powerUse, renewPermit } from '../rules/conditions.js';
-import { GOODS, ITEMS, OPEN } from '../rules/constants.js';
+import { CLOSE, GOODS, ITEMS, MORNING, OPEN } from '../rules/constants.js';
 import { deliveryPrice } from '../rules/economy.js';
 import { eventOn, upcoming } from '../rules/events.js';
 import { INCIDENTS, resolve } from '../rules/incidents.js';
@@ -8,50 +8,84 @@ import { LEGACY, inLastCity } from '../rules/legacy.js';
 import { MISSIONS } from '../rules/missions.js';
 import { CITIES, MOVE_REP, WEATHER, cityOf } from '../rules/places.js';
 import { $, clock, icon, neededItems, rp } from './dom.js';
+import { svg } from './icons.js';
 
 export const hudMethods = {
   // Bagian panel yang berubah tiap detik; tombol tidak dibuat ulang di sini.
   hud() {
     const s = this.state, w = WEATHER[s.weather];
-    $('clock').textContent = `${s.time < 660 ? '🌅' : s.time < 1020 ? '☀️' : s.time < 1110 ? '🌇' : '🌙'} ${clock(s.time)}`;
+    $('clock').textContent = clock(s.time);
     $('day').textContent = `Hari ${s.day}, ${cityOf(s).name}`;
+    $('now').style.left = `${((s.time - MORNING) / (CLOSE - MORNING)) * 100}%`;
+    const pay = payday(s.day);
+    $('weather').textContent = `${w.name}${pay ? `, tanggal ${pay}` : ''}. ${w.tip}`;
     $('money').textContent = rp(s.money);
     $('stars').textContent = '★'.repeat(Math.floor(s.rep)) + (s.rep % 1 ? '½' : '') + '☆'.repeat(5 - Math.ceil(s.rep));
     $('stars').setAttribute('aria-label', `Reputasi ${s.rep} dari 5`);
-    const pay = payday(s.day);
-    $('weather').textContent = `${w.icon} ${w.name}: ${w.tip}${pay ? ` Tanggal ${pay}.` : ''}`;
-    const days = permitDays(s);
-    $('vitals').textContent = `🧹 ${Math.round(s.bersih)}  🏘️ ${Math.round(s.warga)}  ⚡ ${powerUse(s)}/${powerCap(s)}  📜 ${days > 0 ? `${days} mlm` : 'habis'}`;
-    $('vitals').setAttribute('aria-label', `Kebersihan ${Math.round(s.bersih)}, warga ${Math.round(s.warga)}, listrik ${powerUse(s)} dari ${powerCap(s)}, izin ${Math.max(0, days)} malam`);
+    this.vitals();
     const goal = cityOf(s).target;
     $('goal').value = Math.min(1, s.money / goal);
     const legacy = inLastCity(s) ? (s.ending ? `Tamat: ${s.ending.title}. ` : `Warisan ${s.legacy}/${LEGACY.length}. `) : '';
     $('goal-text').textContent = `${legacy}Target ${rp(goal)}${s.debt ? `, utang ${rp(s.debt)}` : ''}`;
     const now = eventOn(s.day), next = upcoming(s.day);
-    $('agenda-line').textContent = now ? `Hari ini: ${now.name}` : next ? `${next.event.name} ${next.ahead} hari lagi` : '';
+    $('agenda-line').hidden = !now && !next;
+    $('agenda-line').textContent = now ? `Acara hari ini: ${now.name}` : next ? `${next.event.name} ${next.ahead} hari lagi` : '';
     const m = MISSIONS[s.mission];
-    $('mission').textContent = m ? `Misi: ${m.text} (+${rp(m.reward)})` : 'Semua misi selesai!';
-    const used = new Set(neededItems(s));
-    const chips = Object.entries(ITEMS).filter(([k]) => used.has(k) || s.stock[k]);
-    const shown = chips.map(([k]) => `${k}:${s.stock[k]}`).join();
-    if (shown !== this.shownStock) {
-      this.shownStock = shown;
-      $('stock').replaceChildren(...chips.map(([k, item]) => {
-        const chip = document.createElement('span');
-        chip.className = 'chip';
-        chip.title = item.name;
-        chip.append(icon(`icon_${k}`, 22), String(s.stock[k]));
-        chip.setAttribute('aria-label', `${item.name}: ${s.stock[k]}`);
-        return chip;
-      }));
-      if (!chips.length) $('stock').textContent = 'Gudang kosong';
-    }
+    $('mission').replaceChildren(m ? m.text : 'Semua misi selesai', Object.assign(document.createElement('strong'), { textContent: m ? `Hadiah ${rp(m.reward)}` : '' }));
+    this.stockList();
+    const night = s.time >= OPEN;
+    // Alasan pembeli pergi malam ini, supaya bisa langsung ditindak.
+    const lost = [['queued', 'antre'], ['soldOut', 'stok habis'], ['pricey', 'kemahalan']].filter(([key]) => s.night[key]);
+    $('lost').hidden = !night || !lost.length;
+    $('lost').replaceChildren('Pergi tanpa beli', ...lost.map(([key, label]) => Object.assign(document.createElement('strong'), { textContent: `${s.night[key]} ${label}` })));
     $('skip').hidden = this.place !== 'world' || s.time >= 990;
     $('open-now').hidden = this.place !== 'world' || s.time >= OPEN;
     this.tracker();
     this.alerts();
-    const night = s.time >= OPEN;
-    $('tonight').textContent = night ? `Malam ini: ${s.night.sold} terjual, ${rp(s.night.revenue)}` : '';
+    if (this.live?.stats.isConnected) this.live.fill();
+    $('tonight').textContent = night ? `+${rp(s.night.revenue)} dari ${s.night.sold} terjual` : '';
+  },
+
+  // Empat angka kondisi; warnanya berubah sebelum jadi masalah, ketuk untuk mengelola.
+  vitals() {
+    const s = this.state, box = $('vitals'), days = permitDays(s), use = powerUse(s), cap = powerCap(s);
+    const items = [
+      ['broom', 'Kebersihan', Math.round(s.bersih), s.bersih < 50 ? 'bad' : s.bersih < 70 ? 'warn' : ''],
+      ['people', 'Hubungan warga', Math.round(s.warga), s.warga < 30 ? 'bad' : s.warga < 50 ? 'warn' : ''],
+      ['bolt', 'Listrik terpakai', `${use}/${cap}`, use > cap ? 'bad' : use > cap * 0.85 ? 'warn' : ''],
+      ['permit', 'Izin keramaian', days > 0 ? `${days} mlm` : 'habis', days <= 0 ? 'bad' : days <= 2 ? 'warn' : ''],
+    ];
+    if (!box.children.length) items.forEach(([name]) => {
+      const b = document.createElement('button');
+      b.append(svg(name, 16), document.createElement('span'));
+      b.onclick = () => this.select({ kind: 'manage' });
+      box.append(b);
+    });
+    items.forEach(([, label, value, level], n) => {
+      const b = box.children[n];
+      b.lastChild.textContent = value;
+      b.className = level;
+      b.title = `${label}: ${value}`;
+      b.setAttribute('aria-label', b.title);
+    });
+  },
+
+  stockList() {
+    const s = this.state, used = new Set(neededItems(s));
+    const rows = Object.entries(ITEMS).filter(([k]) => used.has(k) || s.stock[k]);
+    const shown = rows.map(([k]) => `${k}:${s.stock[k]}:${used.has(k)}`).join();
+    if (shown === this.shownStock) return;
+    this.shownStock = shown;
+    $('stock').replaceChildren(...rows.map(([k, item]) => {
+      const row = document.createElement('button');
+      row.className = used.has(k) && s.stock[k] < 10 ? 'low' : '';
+      row.title = item.name;
+      row.setAttribute('aria-label', `${item.name}: ${s.stock[k]}. Pesan lewat jasa antar`);
+      row.append(icon(`icon_${k}`, 24), String(s.stock[k]));
+      row.onclick = () => this.select({ kind: 'delivery' });
+      return row;
+    }));
+    if (!rows.length) $('stock').textContent = 'Gudang kosong';
   },
 
   // Saat pasar buka dan ada bahan habis: tombol kurir kilat.
@@ -66,7 +100,7 @@ export const hudMethods = {
     $('alerts').replaceChildren();
     if (s.incident) {
       const info = INCIDENTS[s.incident.type], card = document.createElement('div');
-      card.className = 'card incident';
+      card.className = 'incident';
       const head = document.createElement('strong');
       head.textContent = info.title;
       card.append(head);

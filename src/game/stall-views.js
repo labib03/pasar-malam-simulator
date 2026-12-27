@@ -1,7 +1,7 @@
 // Gambar lapak, wahana, fasilitas, dan proyek.
 import { pose } from './base.js';
 import * as Phaser from 'phaser';
-import { center, still } from './iso.js';
+import { center, iso, still } from './iso.js';
 import { plotRect } from './layout.js';
 import { GOODS, MAX_LEVEL } from '../rules/constants.js';
 import { sizeOf } from '../rules/places.js';
@@ -135,8 +135,17 @@ export const stallViewsMethods = {
     if (type !== 'panggung' || !open) return;
     // Penyanyi dan penonton bergoyang di depan panggung.
     [-30, 0, 30].forEach((dx, n) => {
-      const singer = add(this.art(p.x + dx, p.y + 6 + Math.abs(dx) / 4, `walker${(i + n * 3) % 8}_0`, 0.95).setDepth(p.y + 2));
+      const singer = add(this.art(p.x + dx, p.y + 6 + Math.abs(dx) / 4, `walker${(i + n * 3) % 8}_4`, 0.95).setDepth(p.y + 2));
+      let beat = n;
+      this.idle(singer, 260 + n * 30, () => pose(singer, `walker${(i + n * 3) % 8}_${[1, 4, 3, 4][beat++ % 4]}`).setFlipX(beat % 8 < 4 && n !== 1));
       if (!still) this.tweens.add({ targets: singer, y: singer.y - 7, angle: n % 2 ? 7 : -7, duration: 300 + n * 40, yoyo: true, repeat: -1 });
+    });
+    const area = plotRect(i);
+    [0, 1, 2, 3, 4].forEach(n => {
+      const spot = iso(area.c + 0.5 + n * 0.55, area.r + area.h + 0.05 + (n % 2) * 0.4), name = `walker${(i + n * 5) % 8}_up_4`;
+      const fan = add(this.art(spot.x, spot.y, name, 0.9).setDepth(spot.y));
+      if (!still) this.tweens.add({ targets: fan, y: spot.y - 4, duration: 380 + n * 45, yoyo: true, repeat: -1 });
+      this.idle(fan, 1500 + n * 370, () => fan.setFlipX(Math.random() < 0.3));
     });
     if (!still) ['♪', '♫'].forEach((note, n) => {
       const float = add(this.label(p.x - 40 + n * 80, p.y - 110, note, '#fff1d0', undefined, 22).setBackgroundColor(null));

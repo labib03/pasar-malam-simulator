@@ -9,55 +9,69 @@
 <body>
   <div id="game" role="img" aria-label="Peta pasar malam"></div>
 
-  <header class="card">
-    <p class="row"><strong id="clock"></strong><span id="day"></span><span id="stars"></span></p>
-    <p class="row"><strong id="money"></strong><span id="tonight" class="small"></span></p>
-    <progress id="goal" max="1" aria-labelledby="goal-text"></progress>
-    <div class="more">
-      <p id="goal-text" class="small"></p>
-      <p id="weather" class="small"></p>
+  <header id="topbar">
+    <div class="tb-time">
+      <p class="tb-when"><strong id="clock"></strong><span id="day"></span></p>
+      <div id="timeline" aria-hidden="true"><i class="market"></i><i id="now"></i></div>
+      <p id="weather" class="sub"></p>
     </div>
-    <p id="agenda-line" class="small agenda-title"></p>
-    <p id="stock" class="small"></p>
-    <p id="vitals" class="small"></p>
-    <div id="tracker"></div>
-    <p id="mission" class="mission"></p>
     <div class="speeds" role="group" aria-label="Kecepatan waktu">
-      <button data-speed="0" aria-label="Jeda">⏸</button>
+      <button data-speed="0" aria-label="Jeda" data-icon="pause"></button>
       <button data-speed="1">1×</button>
       <button data-speed="4">4×</button>
       <button data-speed="12">12×</button>
       <button id="skip">Ke sore</button>
     </div>
+    <div class="tb-money">
+      <p class="tb-cash"><strong id="money"></strong><span id="tonight" class="sub"></span></p>
+      <progress id="goal" max="1" aria-labelledby="goal-text"></progress>
+      <p id="goal-text" class="sub"></p>
+    </div>
+    <div class="tb-state">
+      <p id="stars"></p>
+      <div id="vitals" role="group" aria-label="Kondisi pasar"></div>
+    </div>
   </header>
 
+  <aside id="side" aria-label="Ringkasan">
+    <button id="agenda-line" class="note-line" hidden></button>
+    <p id="mission" class="panel-side"></p>
+    <p id="lost" class="panel-side" hidden></p>
+    <section class="panel-side">
+      <h2>Gudang</h2>
+      <div id="stock"></div>
+    </section>
+    <div id="tracker"></div>
+  </aside>
+
   <nav class="tools" aria-label="Alat peta">
-    <button id="zoom-in" aria-label="Perbesar">＋</button>
-    <button id="zoom-out" aria-label="Perkecil">－</button>
-    <button id="prev" aria-label="Petak sebelumnya">‹</button>
-    <button id="next" aria-label="Petak berikutnya">›</button>
+    <button id="zoom-in" aria-label="Perbesar" data-icon="plus"></button>
+    <button id="zoom-out" aria-label="Perkecil" data-icon="minus"></button>
+    <button id="prev" aria-label="Petak sebelumnya" data-icon="left"></button>
+    <button id="next" aria-label="Petak berikutnya" data-icon="right"></button>
     <button id="mute" aria-label="Suara hidup atau mati"></button>
-    <button id="reset" aria-label="Mulai ulang">↺</button>
   </nav>
 
-  <footer>
-    <div id="alerts" role="alert"></div>
+  <div id="toasts">
     <p id="message" aria-live="polite"></p>
-    <section id="sheet" class="card" hidden>
-      <div class="row"><h2 id="title"></h2><button id="close" aria-label="Tutup">✕</button></div>
-      <p id="note" class="small"></p>
-      <div id="actions"></div>
-    </section>
-    <div class="bar">
-      <button id="travel" class="primary"></button>
-      <button id="delivery">Jasa antar</button>
-      <button id="agenda-btn">Agenda</button>
-      <button id="manage-btn">Kelola</button>
-      <button id="city-btn">Kota</button>
-      <button id="history-btn">Riwayat</button>
-      <button id="open-now" class="gold">Buka pasar malam</button>
-    </div>
-  </footer>
+    <div id="alerts" role="alert"></div>
+  </div>
+
+  <section id="sheet" hidden>
+    <div class="sheet-head"><h2 id="title"></h2><button id="close" aria-label="Tutup" data-icon="close"></button></div>
+    <p id="note" class="small"></p>
+    <div id="actions"></div>
+  </section>
+
+  <nav id="dock" aria-label="Menu utama">
+    <button id="travel"></button>
+    <button id="delivery" data-icon="truck">Jasa antar</button>
+    <button id="manage-btn" data-icon="sliders">Kelola</button>
+    <button id="agenda-btn" data-icon="calendar">Agenda</button>
+    <button id="city-btn" data-icon="city">Kota</button>
+    <button id="history-btn" data-icon="chart">Riwayat</button>
+    <button id="open-now" data-icon="lantern">Buka pasar malam</button>
+  </nav>
 
   <dialog id="popup" class="card">
     <h2 id="popup-title"></h2>

@@ -1,0 +1,120 @@
+// Antrean yang terlihat: pembeli berbaris, dilayani selama waktu layanan yang sama dengan simulasi,
+// lalu pulang. Karena itu upgrade dan karyawan cepat langsung terlihat memendekkan barisan.
+import { iso, still } from './iso.js';
+import { pose } from './base.js';
+import { queueSpot, routesFor } from './routes.js';
+import { MS_PER_MINUTE } from '../rules/offline.js';
+import { ui } from '../ui/core.js';
+import { $ } from '../ui/dom.js';
+
+const MAX_PEOPLE = 90;
+const toWorld = list => list.map(([c, r]) => iso(c, r));
+const GIVE_UP = { habis: 'habis', mahal: 'kemahalan', antre: 'antre lama' };
+
+export const queueMethods = {
+  visit(event, speed) {
+    const view = this.stallViews.find(v => v.i === event.plot);
+    if (!view || this.people.length >= MAX_PEOPLE) return;
+    const line = this.queueAt(event.plot), place = line.length;
+    const route = routesFor(event.plot, place), enter = toWorld(route.enter);
+    const [gate, lane] = route.enter[0];
+    enter.unshift(iso(gate + (Math.random() < 0.5 ? -6 : 5), lane)); // datang dari arah mana saja di trotoar
+    const pace = Math.sqrt(speed);
+    const person = this.walker(enter, pace, () => this.arrive_(entry));
+    const entry = { person, plot: event.plot, event, pace, place, arrived: false, left: event.serve ?? 0 };
+    if (event.price) line.push(entry);
+  },
+
+  queueAt(plot) {
+    if (!this.queues.has(plot)) this.queues.set(plot, []);
+    return this.queues.get(plot);
+  },
+
+  // Sampai di ujung barisan.
+  arrive_(entry) {
+    const { person, event } = entry;
+    if (!person.sprite.active) return;
+    this.face(person, 1, -1); // menghadap meja lapak
+    if (event.price) {
+      entry.arrived = true;
+      this.lineUp(entry.plot);
+      return;
+    }
+    // Batal beli: lihat sebentar, lalu pergi dengan alasannya.
+    this.time.delayedCall(700 / entry.pace, () => {
+      if (!person.sprite.active) return;
+      if (event.reason !== 'lihat') this.pop(person.sprite.x, person.sprite.y - 52, GIVE_UP[event.reason], '#ffb4a2');
+      this.goHome(entry, entry.place);
+    });
+  },
+
+  goHome(entry, place) {
+    const leave = toWorld(routesFor(entry.plot, place).leave);
+    const [gate, lane] = routesFor(entry.plot, place).leave.at(-1);
+    leave.push(iso(gate + (Math.random() < 0.5 ? -6 : 7), lane));
+    leave[0] = { x: entry.person.sprite.x, y: entry.person.sprite.y };
+    this.move(entry.person, leave, entry.pace * 0.85, p => this.leave(p));
+  },
+
+  // Yang di belakang maju mengisi tempat kosong.
+  lineUp(plot) {
+    this.queueAt(plot).forEach((entry, k) => {
+      const { person } = entry;
+      if (!entry.arrived || person.moving || entry.place === k) return;
+      entry.place = k;
+      const to = iso(...queueSpot(plot, k));
+      this.move(person, [{ x: person.sprite.x, y: person.sprite.y }, to], entry.pace, p => {
+        this.face(p, 1, -1);
+        this.lineUp(plot);
+      });
+    });
+  },
+
+  // Dipanggil tiap frame: pelayan bekerja sesuai jam game, jadi ikut jeda dan percepatan.
+  serveQueues(delta) {
+    const minutes = $('popup').open ? 0 : (delta / MS_PER_MINUTE) * ui.speed;
+    this.queues.forEach((line, plot) => {
+      const view = this.stallViews.find(v => v.i === plot);
+      for (let k = Math.min(line.length, line[0]?.event.servers ?? 1) - 1; k >= 0; k--) {
+        const entry = line[k];
+        if (!entry.arrived || entry.person.moving) continue;
+        entry.left -= minutes;
+        if (entry.left > 0 && view) continue;
+        line.splice(k, 1);
+        this.served(entry, view);
+        this.lineUp(plot);
+      }
+      this.queueBadge(plot, line.filter(e => e.arrived).length, view);
+    });
+  },
+
+  served(entry, view) {
+    const { person, event } = entry;
+    this.pop(person.sprite.x, person.sprite.y - 52, `+${event.price / 1000}rb`, '#ffe9a8');
+    if (view?.seller?.active) {
+      pose(view.seller, `${view.sellerName}_1`);
+      if (!still) this.tweens.add({ targets: view.seller, scaleY: 0.47, duration: 60, yoyo: true });
+      this.time.delayedCall(500, () => view.seller.active && pose(view.seller, `${view.sellerName}_0`));
+    }
+    this.goHome(entry, entry.place);
+  },
+
+  // Angka antrean di atas lapak; merah kalau sudah panjang.
+  queueBadge(plot, waiting, view) {
+    let badge = this.badges.get(plot);
+    if (waiting < 2 || !view) {
+      badge?.destroy();
+      this.badges.delete(plot);
+      return;
+    }
+    if (!badge) this.badges.set(plot, (badge = this.label(view.p.x, view.p.y + 22, '', '#ffffff', '#241b3a', 13)));
+    badge.setText(`${waiting} antre`).setBackgroundColor(waiting >= 5 ? '#c4402f' : '#241b3a');
+  },
+
+  clearPeople() {
+    this.queues.clear();
+    this.badges.forEach(badge => badge.destroy());
+    this.badges.clear();
+    this.people.filter(p => !p.courier).forEach(p => this.leave(p));
+  },
+};

@@ -107,8 +107,18 @@ export class Base extends Phaser.Scene {
     pose(person.sprite, `${person.frames}${person.up ? 'up_' : ''}${person.moving ? person.step : person.idle ?? 4}`);
   }
 
+  // Gerak-gerik berkala milik sebuah sprite; berhenti sendiri saat spritenya dihapus.
+  idle(sprite, delay, act) {
+    if (still) return;
+    const timer = this.time.addEvent({ delay, loop: true, callback: act });
+    sprite.idleTimer = timer;
+    sprite.once('destroy', () => timer.remove());
+  }
+
   leave(person) {
-    this.people.splice(this.people.indexOf(person), 1);
+    const at = this.people.indexOf(person);
+    if (at < 0) return;
+    this.people.splice(at, 1);
     this.tweens.killTweensOf(person.sprite);
     person.sprite.destroy();
   }

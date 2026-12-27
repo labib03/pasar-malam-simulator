@@ -1,13 +1,13 @@
 // Jalannya waktu dan kunjungan pembeli. Waktu dihitung dalam menit sejak 00.00.
-import { CROWD_WINDOW, RAZIA_AT, crowded, factors, patience, permitDays, pull, slowness } from './conditions.js';
+import { CROWD_WINDOW, RAZIA_AT, crowded, factors, patience, permitDays, pull } from './conditions.js';
 import { CLOSE, GOODS, MAX_LEVEL, OPEN, clamp } from './constants.js';
 import { buyChance, clockOf, deliver, marketPrice } from './economy.js';
 import { INCIDENTS, INCIDENT_MINUTES, resolve } from './incidents.js';
 import { closeNight, tally } from './night.js';
 import { restock } from './offline.js';
 import { HOUR_WEIGHT, WEATHER, blockOf, cityOf } from './places.js';
-import { serveSpeed, skillAt } from './staff.js';
-import { advanceWork, fairPrice, has, isOpen, serveTime, servers, stallCount } from './stalls.js';
+import { serveMinutes, skillAt } from './staff.js';
+import { advanceWork, fairPrice, has, isOpen, servers, stallCount } from './stalls.js';
 
 export function visit(s, random) {
   const weather = WEATHER[s.weather];
@@ -30,6 +30,7 @@ export function visit(s, random) {
   while (line.length < servers(st)) line.push(0);
   const next = line.indexOf(Math.min(...line)), wait = Math.max(0, line[next] - s.time);
   event.wait = wait;
+  event.servers = servers(st);
   count('visitors');
   const block = blockOf(plot), stuck = crowded(s, block);
   if (stuck) s.night.sesak++;
@@ -38,7 +39,9 @@ export function visit(s, random) {
   if (!s.stock[item]) { count('soldOut'); event.reason = 'habis'; }
   else if (wait > patience(s) - (stuck ? 10 : 0)) { count('queued'); event.reason = 'antre'; }
   else if (random() < buyChance(st.price, fairPrice(st))) {
-    line[next] = Math.max(s.time, line[next]) + Math.round(serveTime(st) * slowness(s) * serveSpeed(s, plot));
+    event.serve = serveMinutes(s, plot);
+    line[next] = Math.max(s.time, line[next]) + event.serve;
+    count('waited', wait);
     s.bersih = clamp(s.bersih - (GOODS[st.type].food ? 0.4 : 0.15));
     if (GOODS[st.type].food) st.kondisi = clamp(st.kondisi - 0.25 * (has(s, 'wastafel') ? 0.5 : 1) * (s.policy.latih ? 0.6 : 1) * (s.lelah > 60 ? 1.5 : 1) * (1 - 0.2 * skillAt(s, plot, 'rapi')));
     s.stock[item]--;

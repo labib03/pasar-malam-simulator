@@ -523,3 +523,23 @@ test('langganan jasa antar: durasi menumpuk dan stok dibeli otomatis hanya saat 
   r.catchUp(poor, 60, () => 0);
   assert(poor.money >= 0, 'tidak pernah membeli melebihi uang');
 });
+
+test('antrean: waktu layanan turun karena level dan karyawan, bantuan dadakan berlaku sejam', () => {
+  const s = dayOfStalls(['nasgor']);
+  const i = s.stalls.findIndex(Boolean);
+  const base = r.serveMinutes(s, i);
+  assert(r.serveMinutes(s, i, { ...s.stalls[i], level: 2 }) < base);
+  s.staff = [{ id: 'x', name: 'Uji', trait: 'cepat', skill: 3, wage: 1, stamina: 100, plot: i }];
+  assert(r.serveMinutes(s, i) < base);
+  s.staff = [];
+  s.time = r.OPEN;
+  s.lines = { [i]: [r.OPEN + 3 * base] };
+  assert.deepEqual(r.queueInfo(s, i), { each: base, servers: 1, perHour: Math.round(60 / base), wait: 3 * base, people: 3 });
+  s.incident = { type: 'antrean', until: s.time + 60 };
+  assert(r.resolve(s, 'bantuan'));
+  assert(r.serveMinutes(s, i) < base);
+  assert.deepEqual(r.load(JSON.stringify(s)).help, s.help);
+  s.time += 61;
+  assert.equal(r.serveMinutes(s, i), base);
+  assert(!r.INCIDENTS.antrean.when(r.newState()));
+});

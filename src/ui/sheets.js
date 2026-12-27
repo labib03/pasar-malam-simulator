@@ -1,4 +1,6 @@
 // Lembar bawah: lapak, petak, kios, dan jasa antar.
+import { PATIENCE } from '../rules/constants.js';
+import { queueInfo, serveMinutes } from '../rules/staff.js';
 import { AWAY_HOURS } from '../rules/offline.js';
 import { GATE_PULL, NOISE_BY_BLOCK, PARKIR, care, careCost } from '../rules/conditions.js';
 import { DELIVERY_MINUTES, GOODS, ITEMS, MAX_LEVEL, VENDORS } from '../rules/constants.js';
@@ -6,9 +8,16 @@ import { buyBlock, buyLot, buyMarket, buyParking, deliveryPrice, marketOpen, mar
 import { PLANS, planPrice, subscribe, subscriptionDays } from '../rules/offline.js';
 import { BLOCKS, BLOCK_SIZE, blockOf, cityOf, lotPrice, sizeOf } from '../rules/places.js';
 import { TRAITS, assign } from '../rules/staff.js';
-import { build, buildTime, demolish, fairPrice, fits, serveTime, servers, setPrice, stallName, upgrade, upgradeCost, upgradeTime } from '../rules/stalls.js';
+import { build, buildTime, demolish, fairPrice, fits, setPrice, stallName, upgrade, upgradeCost, upgradeTime } from '../rules/stalls.js';
 import { $, CATEGORIES, categoryOf, goodFrame, icon, neededItems, rp } from './dom.js';
 import { agendaView } from './views/agenda.js';
+
+const el = (tag, className, ...children) => {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  node.append(...children);
+  return node;
+};
 
 export const sheetsMethods = {
   // Satu baris bahan: pintasan jumlah, kolom isian bebas, dan harga yang ikut berubah.
@@ -159,21 +168,52 @@ export const sheetsMethods = {
     } else {
       const g = GOODS[st.type], item = ITEMS[g.item];
       title(`${stallName(st)} ${'★'.repeat(st.level)}`);
-      const perks = ['', 'Level 2: layani lebih cepat, harga wajar naik, lampu hias.', 'Level 3: tambah karyawan, menu baru, pengunjung pasar bertambah.'];
-      note(`${g.food ? `Kebersihan lapak ${Math.round(st.kondisi)}/100. ` : size === 4 ? `Kelaikan ${Math.round(st.kondisi)}/100${st.kondisi <= 0 ? ', DISEGEL' : ''}. ` : ''}Pakai ${item.name}, di gudang ${s.stock[g.item]}. Harga wajar ${rp(fairPrice(st))}. Melayani ${servers(st)} orang tiap ${serveTime(st)} menit.${st.level < MAX_LEVEL ? '\n' + perks[st.level] : ''}`);
-      if ((g.food || g.size === 4) && st.kondisi < 100) this.button(box, `${g.food ? 'Bersihkan lapak' : 'Servis wahana'} ${rp(careCost(st))}`,
-        () => this.act(care(s, i), g.food ? 'Lapak kinclong lagi.' : 'Wahana lolos pemeriksaan.'), 'primary wide');
-      if (!s.stock[g.item]) this.button(box, `Kirim kilat 20 ${item.name} ${rp(deliveryPrice(g.item, s.day, 20, true))}`, () => this.express(g.item), 'gold wide', `icon_${g.item}`);
+      const perks = ['', 'Level 2: layanan lebih cepat, harga wajar naik, lampu hias.', 'Level 3: tambah satu pelayan, menu baru, pengunjung pasar bertambah.'];
+      note(perks[st.level] ?? 'Sudah level tertinggi.');
+      const queue = queueInfo(s, i);
+      const stats = el('dl', 'stats wide');
+      const fill = () => {
+        const now = queueInfo(s, i), row = s.night.stalls[i];
+        // Yang dihitung adalah barisan yang terlihat di peta.
+        const people = this.world?.queues.get(i)?.filter(e => e.arrived).length ?? 0, wait = Math.ceil((people * now.each) / now.servers);
+        const list = [
+          ['Antrean sekarang', people ? `${people} orang, ${wait} mnt` : 'Kosong', wait > PATIENCE ? 'bad' : wait > PATIENCE / 2 ? 'warn' : ''],
+          ['Layanan', `${now.each} mnt per orang`],
+          ['Kapasitas', `${now.perHour} orang per jam`],
+          ['Pergi karena antre', `${row?.queued ?? 0} malam ini`, row?.queued ? 'bad' : ''],
+          [item.name, `${s.stock[g.item]} di gudang`, s.stock[g.item] < 10 ? 'bad' : ''],
+          ...(g.food ? [['Kebersihan lapak', `${Math.round(st.kondisi)}/100`, st.kondisi < 45 ? 'bad' : '']] : []),
+          ...(size === 4 ? [['Kelaikan', st.kondisi <= 0 ? 'Disegel' : `${Math.round(st.kondisi)}/100`, st.kondisi < 40 ? 'bad' : '']] : []),
+        ];
+        stats.replaceChildren(...list.map(([name, value, level = '']) => el('div', level, el('dt', '', name), el('dd', '', value))));
+      };
+      fill();
+      this.live = { stats, fill };
+      box.append(stats);
+
       const price = delta => () => { setPrice(s, i, delta); this.act(true, `Harga ${g.name}: ${rp(st.price)}`); };
-      this.button(box, '− Harga', price(-500));
-      this.button(box, `+ Harga (${rp(st.price)})`, price(500));
-      if (st.level < MAX_LEVEL) this.button(box, `Tingkatkan ${rp(upgradeCost(st))}, ${upgradeTime(st)} mnt`,
-        () => this.act(upgrade(s, i), `Tukang mulai meningkatkan ${g.name}.`), 'primary');
+      const stepper = el('div', 'stepper wide');
+      this.button(stepper, '−', price(-500)).setAttribute('aria-label', 'Turunkan harga');
+      stepper.append(el('p', '', el('strong', '', rp(st.price)), el('small', st.price > fairPrice(st) ? 'bad' : '', `harga wajar ${rp(fairPrice(st))}`)));
+      this.button(stepper, '+', price(500)).setAttribute('aria-label', 'Naikkan harga');
+      box.append(stepper);
+
+      if (!s.stock[g.item]) this.button(box, `Kirim kilat 20 ${item.name} ${rp(deliveryPrice(g.item, s.day, 20, true))}`, () => this.express(g.item), 'gold wide', `icon_${g.item}`);
+      if ((g.food || size === 4) && st.kondisi < 100) this.button(box, `${g.food ? 'Bersihkan lapak' : 'Servis wahana'} ${rp(careCost(st))}`,
+        () => this.act(care(s, i), g.food ? 'Lapak kinclong lagi.' : 'Wahana lolos pemeriksaan.'), 'wide');
+      if (st.level < MAX_LEVEL) {
+        const after = serveMinutes(s, i, { ...st, level: st.level + 1 });
+        this.button(box, `Tingkatkan ${rp(upgradeCost(st))}`, () => this.act(upgrade(s, i), `Tukang mulai meningkatkan ${g.name}.`), 'primary wide')
+          .append(el('small', '', `Layanan ${queue.each} jadi ${after} menit, pengerjaan ${upgradeTime(st)} menit`));
+      }
       const worker = s.staff.find(p => p.plot === i);
       if (worker) this.button(box, `Tarik ${worker.name} (${TRAITS[worker.trait].name} ${'★'.repeat(worker.skill)}, tenaga ${Math.round(worker.stamina)})`,
         () => this.act(assign(s, worker.id, null), `${worker.name} ditarik.`), 'wide');
-      else s.staff.filter(p => p.plot === null).slice(0, 4).forEach(p => this.button(box, `Tugaskan ${p.name}: ${TRAITS[p.trait].name} ${'★'.repeat(p.skill)}`,
-        () => this.act(assign(s, p.id, i), `${p.name} bertugas di ${g.name}.`)));
+      else s.staff.filter(p => p.plot === null).slice(0, 4).forEach(p => {
+        const after = serveMinutes({ ...s, staff: [{ ...p, plot: i }] }, i);
+        this.button(box, `Tugaskan ${p.name}: ${TRAITS[p.trait].name} ${'★'.repeat(p.skill)}`, () => this.act(assign(s, p.id, i), `${p.name} bertugas di ${g.name}.`), 'wide')
+          .append(el('small', '', after < queue.each ? `Layanan ${queue.each} jadi ${after} menit` : TRAITS[p.trait].effect));
+      });
       if (!s.staff.length) this.button(box, 'Cari karyawan', () => this.select({ kind: 'staff' }), 'wide');
       this.button(box, `Bongkar (+${rp(g.build / 2)})`, () => {
         if (window.confirm(`Bongkar ${g.name}? Uang kembali setengah.`)) this.act(demolish(s, i), 'Lapak dibongkar.');

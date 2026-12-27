@@ -63,7 +63,7 @@ export function settle(s, night, random) {
   return { notes, fine, rep, other };
 }
 
-export const TALLY = ['visitors', 'sold', 'revenue', 'soldOut', 'pricey', 'browsing', 'queued', 'cost'];
+export const TALLY = ['visitors', 'sold', 'revenue', 'soldOut', 'pricey', 'browsing', 'queued', 'cost', 'waited'];
 
 export const tally = () => Object.fromEntries(TALLY.map(k => [k, 0]));
 
@@ -80,7 +80,7 @@ export function advice(report) {
     tips.push({ lost: r.soldOut, text: `${GOODS[r.type].name}: ${r.soldOut} pembeli kecewa karena ${item.name} habis. Siapkan minimal ${r.visitors} untuk besok.` });
   });
   rows.filter(r => r.queued).forEach(r => tips.push({
-    lost: r.queued, text: `${GOODS[r.type].name}: ${r.queued} pergi karena antre terlalu lama. Tingkatkan lapak atau tambah satu lagi.`,
+    lost: r.queued, text: `${GOODS[r.type].name}: ${r.queued} pergi karena antre terlalu lama. Tingkatkan lapak, tugaskan karyawan Cekatan, atau tambah lapak serupa.`,
   }));
   rows.filter(r => r.pricey && r.price > r.fair).forEach(r => tips.push({
     lost: r.pricey, text: `${GOODS[r.type].name}: ${r.pricey} batal karena harga Rp${r.price.toLocaleString('id-ID')} di atas wajar Rp${r.fair.toLocaleString('id-ID')}.`,
@@ -205,6 +205,7 @@ export function closeNight(s, random, events) {
   s.queue = 0;
   s.group = 1;
   s.lines = {};
+  s.help = null;
   s.traffic = {};
   s.slow = null;
   s.libur = false;

@@ -1,4 +1,5 @@
 // Lembar Kelola, Karyawan, dan Kota.
+import { newState } from '../rules/state.js';
 import { factors, permitCost, powerCap, powerUse, renewPermit, rest } from '../rules/conditions.js';
 import { CLOSE, GOODS, MAX_LEVEL, OPEN } from '../rules/constants.js';
 import { POLICIES, bills, borrow, repay, togglePolicy } from '../rules/economy.js';
@@ -52,6 +53,9 @@ export const panelsMethods = {
     });
     libur.disabled = s.time >= OPEN || this.place !== 'world';
     this.button(box, 'Panduan juragan (hasil riset)', () => this.popup('Panduan juragan', guideView()), 'wide');
+    this.button(box, 'Mulai permainan baru', () => {
+      if (window.confirm(store.online ? 'Mulai permainan baru? Cadangan lama tetap ada di database.' : 'Hapus semua kemajuan?')) this.replace(newState());
+    }, 'wide danger').id = 'reset';
     const where = Object.assign(document.createElement('p'), { className: 'wide small', textContent: store.online
       ? 'Penyimpanan: database PostgreSQL dan browser ini.' : 'Penyimpanan: hanya browser ini. Jalankan "npm start" supaya tersimpan di database.' });
     box.append(where);
