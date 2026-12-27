@@ -84,11 +84,8 @@ export const sheetsMethods = {
     const slot = moving ? from : this.placingSlot();
     const reason = slot < 0 ? 'Komplek ini sudah penuh' : placeBlock(s, block, type, c, r, from);
     title(`${moving ? 'Pindahkan' : 'Taruh'} ${g.name}`);
-    note(reason || 'Posisi ini bisa. Ketuk peta atau pakai tombol panah untuk menggeser.');
-    const pad = el('div', 'pad wide');
-    [['←', 'kiri', -1, 0], ['↑', 'atas', 0, -1], ['↓', 'bawah', 0, 1], ['→', 'kanan', 1, 0]].forEach(([arrow, name, dc, dr]) =>
-      this.button(pad, arrow, () => this.movePlacing(block, c + dc, r + dr)).setAttribute('aria-label', `Geser ke ${name}`));
-    box.append(pad);
+    $('note').classList.toggle('bad', !!reason);
+    note(reason || 'Posisi ini bisa. Geser bangunannya di peta, atau ketuk tempat tujuan.');
     const done = () => { this.placing = null; this.selected = { kind: 'plot', id: slot }; };
     const ok = this.button(box, moving ? 'Pindahkan ke sini' : `Bangun di sini ${rp(g.build)}`, () => {
       if (moving) {
@@ -101,7 +98,7 @@ export const sheetsMethods = {
         if (built) done();
         this.act(built, g.facility ? `Tukang mulai membangun ${g.name}.` : `Tukang mulai membangun ${g.name}. Siapkan ${ITEMS[g.item].name}.`, 'Tidak bisa dibangun di situ.');
       });
-    }, 'primary wide');
+    }, 'primary wide place-ok');
     ok.disabled = !!reason;
     this.button(box, 'Batal', () => this.select(moving ? { kind: 'plot', id: from } : null), 'wide');
   },
@@ -157,6 +154,7 @@ export const sheetsMethods = {
   sheet() {
     const sheet = $('sheet'), box = $('actions'), sel = this.selected, s = this.state;
     sheet.hidden = !sel;
+    $('note').classList.remove('bad');
     box.replaceChildren();
     if (!sel) return;
     const title = text => { $('title').textContent = text; };

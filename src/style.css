@@ -241,8 +241,7 @@ td.bad { color: #a52a22; font-weight: 800; }
 #popup-body { background: linear-gradient(var(--paper) 30%, transparent) top / 100% 36px no-repeat local, linear-gradient(transparent, var(--paper) 70%) bottom / 100% 36px no-repeat local,
   radial-gradient(farthest-side at 50% 0, rgb(91 52 36 / .22), transparent) top / 100% 10px no-repeat scroll, radial-gradient(farthest-side at 50% 100%, rgb(91 52 36 / .22), transparent) bottom / 100% 10px no-repeat scroll; }
 .sheet-tail { position: sticky; bottom: -14px; height: 14px; margin: 0 -12px -14px; pointer-events: none; background: linear-gradient(transparent, var(--paper)); }
-.pad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
-.pad button { font-size: 1.2rem; }
+#note.bad { color: #a52a22; font-weight: 700; }
 .art.contain { object-fit: contain; }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -282,10 +281,10 @@ td.bad { color: #a52a22; font-weight: 800; }
   body:has(#sheet:not([hidden])) :is(#toasts, .tools) { display: none; }
   #sheet { top: auto; right: 8px; left: 8px; bottom: 140px; width: auto; max-height: 50dvh; }
   /* saat menaruh bangunan, peta harus terlihat */
-  body:has(#sheet:not([hidden]) .pad) #side { display: none; }
-  body:has(#sheet .pad) #note { display: none; }
-  body:has(#sheet .pad) #actions > button.wide { grid-column: span 1; }
-  body:has(#sheet .pad) #actions { margin-top: 4px; }
+  body:has(#sheet:not([hidden]) .place-ok) #side { display: none; }
+  body:has(#sheet .place-ok) #note:not(.bad) { display: none; }
+  body:has(#sheet .place-ok) #actions > button.wide { grid-column: span 1; }
+  body:has(#sheet .place-ok) #actions { margin-top: 4px; }
   .stars-only { display: none; }
 }
 @media (max-width: 640px) {

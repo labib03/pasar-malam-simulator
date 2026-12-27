@@ -316,6 +316,32 @@ export class World extends Base {
     cam.pan(p.x, p.y + lift, still ? 0 : 300, 'Sine.easeInOut');
   }
 
+  // Memegang bayangan bangunan: simpan jarak jari ke sudut bangunan supaya tidak meloncat.
+  grab(x, y) {
+    if (!ui.placing) return null;
+    const { type, block, c, r } = ui.placing, n = GOODS[type].size;
+    const left = BLOCK_AT[block].c + c, top = BLOCK_AT[block].r + r, p = center({ c: left, r: top, w: n, h: n });
+    const t = tileAt(x, y);
+    const onFloor = inRect(t, { c: left - 0.5, r: top - 0.5, w: n + 1, h: n + 1 });
+    const onImage = Math.abs(x - p.x) < n * 26 && y > p.y - 130 && y < p.y + n * 12;
+    return onFloor || onImage ? { c: t.c - left, r: t.r - top } : null;
+  }
+
+  dragTo(x, y, held) {
+    if (!ui.placing) return;
+    const t = tileAt(x, y), { block, c, r, type } = ui.placing, n = GOODS[type].size;
+    const toC = Math.round(t.c - held.c - BLOCK_AT[block].c), toR = Math.round(t.r - held.r - BLOCK_AT[block].r);
+    if (toC !== c || toR !== r) ui.movePlacing(block, Math.min(BW - n, Math.max(0, toC)), toR);
+  }
+
+  // Tombol panah papan ketik menggeser bayangan satu ubin.
+  nudgePlacing(key) {
+    const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[key];
+    if (!ui.placing || !step) return false;
+    ui.movePlacing(ui.placing.block, ui.placing.c + step[0], ui.placing.r + step[1]);
+    return true;
+  }
+
   tap(x, y) {
     const t = tileAt(x, y), s = ui.state;
     const block = BLOCK_AT.slice(0, this.blocks).findIndex((b, n) => inRect(t, blockRect(n)));

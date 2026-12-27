@@ -219,7 +219,7 @@ export class Base extends Phaser.Scene {
     const cam = this.cameras.main;
     this.input.addPointer(1);
     let drag = null, pinch = 0;
-    this.input.on('pointerdown', p => { drag = { x: p.x, y: p.y, moved: 0 }; });
+    this.input.on('pointerdown', p => { drag = { x: p.x, y: p.y, moved: 0, held: this.grab?.(p.worldX, p.worldY) }; });
     this.input.on('pointermove', p => {
       const a = this.input.pointer1, b = this.input.pointer2;
       if (a.isDown && b.isDown) {
@@ -233,19 +233,21 @@ export class Base extends Phaser.Scene {
       if (!drag || !p.isDown) return;
       const dx = p.x - drag.x, dy = p.y - drag.y;
       drag.moved += Math.abs(dx) + Math.abs(dy);
+      if (drag.held) return this.dragTo(p.worldX, p.worldY, drag.held); // menggeser bangunan, bukan peta
       cam.scrollX -= dx / cam.zoom;
       cam.scrollY -= dy / cam.zoom;
       drag.x = p.x;
       drag.y = p.y;
     });
     this.input.on('pointerup', p => {
-      if (drag && drag.moved < 10) this.tap(p.worldX, p.worldY);
+      if (drag && !drag.held && drag.moved < 10) this.tap(p.worldX, p.worldY);
       drag = null;
       pinch = 0;
     });
     this.input.on('wheel', (p, objects, dx, dy) => this.zoom(dy > 0 ? 0.9 : 1.1));
     this.input.keyboard.on('keydown', e => {
       if (e.target.tagName === 'INPUT') return;
+      if (this.nudgePlacing?.(e.key)) return e.preventDefault();
       const move = { ArrowLeft: [-60, 0], ArrowRight: [60, 0], ArrowUp: [0, -60], ArrowDown: [0, 60] }[e.key];
       if (move) { cam.scrollX += move[0]; cam.scrollY += move[1]; }
     });
