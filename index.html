@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lentera Malam</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="game" role="img" aria-label="Peta pasar malam"></div>
+
+  <header class="card">
+    <h1>Lentera Malam</h1>
+    <p class="row"><strong id="money"></strong><span id="day"></span><span id="stars"></span></p>
+    <progress id="goal" max="1" aria-labelledby="goal-text"></progress>
+    <p id="goal-text" class="small"></p>
+    <p id="weather" class="small"></p>
+    <p id="mission" class="mission"></p>
+  </header>
+
+  <nav class="tools" aria-label="Alat peta">
+    <button id="zoom-in" aria-label="Perbesar">＋</button>
+    <button id="zoom-out" aria-label="Perkecil">－</button>
+    <button id="prev" aria-label="Petak sebelumnya">‹</button>
+    <button id="next" aria-label="Petak berikutnya">›</button>
+    <button id="mute" aria-label="Suara hidup atau mati"></button>
+    <button id="reset" aria-label="Mulai ulang">↺</button>
+  </nav>
+
+  <footer>
+    <p id="message" aria-live="polite"></p>
+    <section id="sheet" class="card" hidden>
+      <div class="row"><h2 id="title"></h2><button id="close" aria-label="Tutup">✕</button></div>
+      <p id="note" class="small"></p>
+      <div id="actions"></div>
+    </section>
+    <div class="bar">
+      <button id="restock">Isi semua stok</button>
+      <button id="open" class="primary">Buka pasar malam</button>
+      <button id="skip">Lewati</button>
+    </div>
+  </footer>
+
+  <dialog id="popup" class="card">
+    <h2 id="popup-title"></h2>
+    <p id="popup-body"></p>
+    <form method="dialog"><button class="primary">Lanjut</button></form>
+  </dialog>
+
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.3.0/dist/phaser.min.js"></script>
+  <script src="assets.js"></script>
+  <script src="rules.js"></script>
+  <script src="audio.js"></script>
+  <script src="ui.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

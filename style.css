@@ -1,0 +1,37 @@
+:root { --paper: #fff4da; --ink: #2b2150; --red: #c8442f; --gold: #ffd35c; }
+html, body { margin: 0; height: 100%; overflow: hidden; }
+body { font-family: "Baloo 2", sans-serif; color: var(--ink); }
+#game { position: fixed; inset: 0; touch-action: none; }
+h1, h2, p { margin: 0; }
+h1 { font-size: 1.15rem; line-height: 1.2; }
+h2 { font-size: 1.05rem; }
+.card { background: var(--paper); border: 3px solid var(--ink); border-radius: 14px; box-shadow: 0 4px 0 rgb(20 16 60 / .45); }
+header { position: fixed; top: 10px; left: 10px; width: min(300px, calc(100% - 84px)); padding: 8px 12px; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#money { font-size: 1.35rem; }
+#stars { color: #b7791f; }
+.small { font-size: .82rem; line-height: 1.3; }
+progress { width: 100%; height: 8px; accent-color: var(--red); }
+.mission { margin-top: 4px; padding: 3px 8px; border-radius: 8px; background: var(--gold); font-size: .82rem; font-weight: 700; }
+button { font: 700 .9rem "Baloo 2", sans-serif; min-height: 42px; padding: 6px 12px; color: var(--ink); background: #fff;
+  border: 2px solid var(--ink); border-radius: 10px; box-shadow: 0 3px 0 var(--ink); cursor: pointer; }
+button:active { translate: 0 2px; box-shadow: 0 1px 0 var(--ink); }
+button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+button.primary { background: var(--red); color: #fff; }
+.tools { position: fixed; top: 10px; right: 10px; display: grid; gap: 8px; }
+.tools button { width: 46px; padding: 0; font-size: 1.15rem; }
+footer { position: fixed; left: 0; right: 0; bottom: 10px; display: grid; justify-items: center; gap: 8px; padding: 0 10px; pointer-events: none; }
+footer > * { pointer-events: auto; }
+#message { padding: 2px 12px; border-radius: 99px; background: rgb(20 16 60 / .8); color: #fff4da; font-size: .88rem; text-align: center; }
+#sheet { box-sizing: border-box; width: min(440px, 100%); padding: 8px 12px 12px; max-height: 40vh; overflow: auto; }
+#sheet[hidden] { display: none; }
+#actions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 8px; }
+#actions button:only-child { grid-column: 1 / -1; }
+.bar { display: flex; gap: 8px; }
+.bar button { min-height: 50px; }
+#open { font-size: 1.1rem; }
+#skip, .night #open, .night #restock, .night #sheet, .night .tools button:is(#prev, #next, #reset) { display: none; }
+.night #skip { display: block; }
+dialog { width: min(340px, calc(100% - 40px)); padding: 18px; text-align: center; color: var(--ink); }
+dialog::backdrop { background: rgb(14 16 48 / .7); }
+#popup-body { white-space: pre-line; margin: 10px 0 16px; }
