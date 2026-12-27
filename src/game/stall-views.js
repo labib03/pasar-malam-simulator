@@ -3,13 +3,25 @@ import { pose } from './base.js';
 import * as Phaser from 'phaser';
 import { center, iso, still } from './iso.js';
 import { plotRect } from './layout.js';
-import { GOODS, MAX_LEVEL } from '../rules/constants.js';
+import { DELUXE_LEVEL, GOODS } from '../rules/constants.js';
+import { tierFrame, tierOf } from './tier-frames.js';
 import { sizeOf } from '../rules/places.js';
 import { stallName } from '../rules/stalls.js';
 
 export const stallViewsMethods = {
+  // Lantai, tiang, dan atap tambahan sesuai level, di belakang dan di depan lapak.
+  tier(st, i, p, add) {
+    const stage = tierOf(st.level), g = GOODS[st.type], n = sizeOf(i);
+    if (stage === 1) return;
+    const kind = g.facility ? 'fac' : g.size === 4 ? 'ride' : g.food ? 'food' : 'fun';
+    const size = kind === 'ride' ? 4 : Math.min(3, Math.max(2, g.size));
+    add(this.plate(p.x, p.y, `tier${stage}_${kind}${size}`, tierFrame(size)).setDepth(p.y - 1));
+    add(this.plate(p.x, p.y, `tier${stage}_${kind}${size}_front`, tierFrame(size)).setDepth(p.y + 6));
+  },
+
   stallView(s, st, i, p, open, add) {
     if (st.work) return this.siteView(st, i, p, add);
+    this.tier(st, i, p, add);
     if (GOODS[st.type].facility) return this.facilityView(st.type, i, p, open, add);
     const type = st.type, ride = GOODS[type].size === 4, stocked = !!s.stock[GOODS[type].item], sealed = ride && st.kondisi <= 0;
     const view = { i, type, p, open: open && stocked && !sealed, parts: [] };
@@ -53,20 +65,20 @@ export const stallViewsMethods = {
       }
     }
     this.spin(view, 0);
-    if (st.level >= 2) {
+    if (st.level >= 2 && tierOf(st.level) === 1) {
       const reach = GOODS[type].size * 24;
       [-1, 1].forEach(side => {
         this.sway(add(this.art(p.x + side * reach, p.y - 62, `lantern${side > 0 ? 1 : 0}`, 1.3).setDepth(p.y + 4)), 8, 1400 + side * 150);
         add(this.add.rectangle(p.x + side * reach, p.y - 64, 3, 66, 0x8a5a3c).setOrigin(0.5, 0).setDepth(p.y - 1));
       });
     }
-    if (st.level === MAX_LEVEL) {
+    if (st.level >= DELUXE_LEVEL) {
       if (open && !ride) add(this.art(p.x + GOODS[type].size * 17, p.y - 4, `seller${(i + 2) % 4}_0`).setDepth(p.y + 4));
       add(this.label(p.x, p.y + GOODS[type].size * 13 + 8, stallName(st), '#3a2a10', '#ffd35c', 12));
     }
     const top = { bianglala: 252, komidi: 176, korakora: 190, hantu: 188 }[type] ?? (GOODS[type].size === 3 ? 134 : 122);
     const trouble = sealed ? 'disegel' : !stocked ? 'stok habis' : GOODS[type].food && st.kondisi < 45 ? 'kotor' : ride && st.kondisi < 40 ? 'perlu servis' : '';
-    const tag = add(this.label(p.x + 9, p.y - top, trouble || '★'.repeat(st.level), trouble ? '#ffffff' : '#8a4b00', trouble ? '#c4402f' : '#fff1d0'));
+    const tag = add(this.label(p.x + 9, p.y - top, trouble || (st.level > 3 ? `Lv ${st.level}` : '★'.repeat(st.level)), trouble ? '#ffffff' : '#8a4b00', trouble ? '#c4402f' : '#fff1d0'));
     add(this.art(tag.x - tag.width / 2 - 8, tag.y, `icon_${GOODS[type].item}`, 0.62).setDepth(9501));
   },
 

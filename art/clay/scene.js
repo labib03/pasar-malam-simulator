@@ -7,6 +7,8 @@ import { scene, mat, gold, glass, glow, add, box, ball, cyl, pill, torus, puck, 
 import { PPU, STALLS, RIDES } from './pack2.js';
 import { FACILITIES, KIOSKS, VEHICLES } from './pack3.js';
 import { DECOR } from './pack4.js';
+import { UI_ICONS } from './ui.js';
+import { TIER_SETS } from './tiers.js';
 
 const query = new URLSearchParams(location.search);
 const SET = query.get('set'), SAMPLES = Number(query.get('samples'));
@@ -167,7 +169,7 @@ function banyan() {
 
 // ---------- daftar frame ----------
 const items = [];
-const item = (name, build, shadow) => items.push({ name, build, shadow });
+const item = (name, build, shadow, frame) => items.push({ name, build, shadow, frame });
 if (SET === 'people') {
   // Dua arah jalan: serong bawah (+x) dan serong atas (-z). Kiri dicerminkan oleh game. Langkah 4 = diam.
   const poses = [['', Math.PI / 2 - 0.12], ['up_', Math.PI + 0.12]], STEPS = [0, 1, 2, 3, 4];
@@ -213,6 +215,10 @@ if (SET === 'people') {
   });
 } else if (SET === 'vehicles') {
   Object.entries(VEHICLES).forEach(([name, make]) => item(name, () => { const g = make(); scene.add(g); return g; }, [30, 11]));
+} else if (TIER_SETS[SET]) {
+  TIER_SETS[SET].forEach(t => item(t.name, () => { const g = t.make(); scene.add(g); return g; }, null, t.frame));
+} else if (SET === 'ui') {
+  Object.entries(UI_ICONS).forEach(([name, make]) => item(name, () => { const g = make(); scene.add(g); return g; }, null));
 } else if (SET === 'decor') {
   Object.entries(DECOR).forEach(([name, [make, shadow, scale]]) => item(name, () => { const g = make(); g.scale.setScalar(scale); scene.add(g); return g; }, shadow));
 } else {
@@ -230,7 +236,7 @@ if (SET === 'people') {
 const SHEET_W = 720, PAD = 6;
 let cx = 0, cy = 0, row = 0;
 const layout = items.map(it => {
-  const [, , w, h, ax, ay] = FRAMES[it.name];
+  const [, , w, h, ax, ay] = it.frame ? [0, 0, ...it.frame] : FRAMES[it.name] ?? [0, 0, 64, 64, 32, 32]; // ikon dan tahapan tidak masuk lembar peta
   if (cx + w > SHEET_W) { cx = 0; cy += row + PAD; row = 0; }
   const cell = { ...it, x: cx, y: cy, w, h, ax, ay };
   cx += w + PAD;

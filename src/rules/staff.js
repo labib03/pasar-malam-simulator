@@ -26,7 +26,7 @@ export function candidates(day) {
 export function hire(s, id) {
   const c = candidates(s.day).find(c => c.id === id);
   if (!c || s.staff.length >= MAX_STAFF || s.staff.some(p => p.id === id) || !pay(s, c.wage, 'bills')) return false;
-  s.staff.push({ ...c, stamina: 100, plot: null });
+  s.staff.push({ ...c, xp: 0, stamina: 100, plot: null });
   return true;
 }
 

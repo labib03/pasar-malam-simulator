@@ -1,5 +1,7 @@
 // Lapak: bangun, tingkatkan, bongkar, dan hitungannya.
-import { FAIR_BY_LEVEL, GOODS, MAX_LEVEL, SPEED_BY_LEVEL, isRide } from './constants.js';
+import { WORK_MINUTES, buildBlock, upgradeBlock } from './balai.js';
+import { DELUXE_LEVEL, FAIR_BY_LEVEL, GOODS, SPEED_BY_LEVEL, UPGRADE_FACTOR, isRide } from './constants.js';
+import { perk } from './perks.js';
 import { pay } from './economy.js';
 import { claim } from './missions.js';
 import { sizeOf } from './places.js';
@@ -17,12 +19,12 @@ export const variety = s => new Set(s.stalls.filter(isStall).map(st => st.type))
 // ---------- biaya harian dan koperasi ----------
 export const isStall = st => !!st && !st.work && !GOODS[st.type].facility;
 
-// Lama pengerjaan (menit game) menurut ukuran; peningkatan ke level 3 dua kali lebih lama.
+// Lama pembangunan (menit game) menurut ukuran; lama peningkatan menurut level (lihat balai.js).
 export const BUILD_MINUTES = { 2: 60, 3: 120, 4: 180 };
 
 export const buildTime = type => BUILD_MINUTES[GOODS[type].size];
 
-export const upgradeTime = st => buildTime(st.type) * st.level;
+export const upgradeTime = st => WORK_MINUTES[st.level - 1];
 
 export const working = st => !!st && st.work > 0;
 
@@ -30,16 +32,22 @@ export function complete(s, st) {
   delete st.work;
   delete st.total;
   if (!st.next) return;
-  const fair = fairPrice(st);
+  const fair = GOODS[st.type].facility ? 0 : fairPrice(st);
   st.level = st.next;
   delete st.next;
   s.recipes[st.type] = Math.max(st.level, s.recipes[st.type] ?? 1);
+  if (!fair) return;
   // Harga jual ikut naik sebanding, dibulatkan ke 500.
   st.price = Math.round((st.price * fairPrice(st)) / fair / 500) * 500;
 }
 
 // Memajukan semua pekerjaan; mengembalikan petak yang baru selesai.
 export function advanceWork(s, minutes, events = []) {
+  if (s.balaiWork && (s.balaiWork.work -= minutes) <= 0) {
+    s.balaiWork = null;
+    s.balai++;
+    events.push({ kind: 'balai', level: s.balai });
+  }
   s.stalls.forEach((st, plot) => {
     if (!working(st)) return;
     st.work -= minutes;
@@ -55,22 +63,22 @@ export const finishWork = s => advanceWork(s, Infinity);
 
 export const stallCount = s => s.stalls.filter(isStall).length;
 
-export const fairPrice = st => Math.round(GOODS[st.type].fair * FAIR_BY_LEVEL[st.level - 1]);
+export const fairPrice = st => Math.round(GOODS[st.type].fair * FAIR_BY_LEVEL[st.level - 1] * (1 + perk(st, 'harga')));
 
-export const serveTime = st => Math.round(GOODS[st.type].serve * SPEED_BY_LEVEL[st.level - 1]);
+export const serveTime = st => Math.round(GOODS[st.type].serve * SPEED_BY_LEVEL[st.level - 1] * (1 - perk(st, 'cepat')));
 
-// Level 3 menambah satu karyawan.
-export const servers = st => (GOODS[st.type].seats ?? 1) + (st.level === MAX_LEVEL ? 1 : 0);
+// Level 3, 6, dan 9 menambah satu pelayan.
+export const servers = st => (GOODS[st.type].seats ?? 1) + Math.floor(st.level / 3) + perk(st, 'kursi');
 
-export const stallName = st => (st.level === MAX_LEVEL ? GOODS[st.type].deluxe : GOODS[st.type].name);
+export const stallName = st => (st.level >= DELUXE_LEVEL && GOODS[st.type].deluxe) || GOODS[st.type].name;
 
-export const upgradeCost = st => GOODS[st.type].build * st.level;
+export const upgradeCost = st => GOODS[st.type].build * UPGRADE_FACTOR[st.level - 1];
 
 export const fits = (type, i) => GOODS[type].size <= sizeOf(i);
 
 export function build(s, i, type) {
-  if (!s.lots[i] || s.stalls[i] || !fits(type, i) || !pay(s, GOODS[type].build)) return false;
-  const level = GOODS[type].facility ? 1 : s.recipes[type] ?? 1;
+  if (!s.lots[i] || s.stalls[i] || !fits(type, i) || buildBlock(s, type) || !pay(s, GOODS[type].build)) return false;
+  const level = GOODS[type].facility ? 1 : Math.min(s.balai, s.recipes[type] ?? 1);
   const work = buildTime(type);
   s.stalls[i] = { type, level, price: GOODS[type].facility ? 0 : fairPrice({ type, level }), kondisi: 100, work, total: work };
   return true;
@@ -78,7 +86,7 @@ export function build(s, i, type) {
 
 export function upgrade(s, i) {
   const st = s.stalls[i];
-  if (GOODS[st.type].facility || st.work || st.level >= MAX_LEVEL || !pay(s, upgradeCost(st))) return false;
+  if (!st || st.work || upgradeBlock(s, st) || !pay(s, upgradeCost(st))) return false;
   st.work = st.total = upgradeTime(st);
   st.next = st.level + 1;
   return true;

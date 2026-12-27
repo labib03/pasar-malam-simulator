@@ -5,25 +5,28 @@ export const MORNING = 6 * 60, OPEN = 17 * 60, CLOSE = 23 * 60;
 
 export const HISTORY_DAYS = 90, HISTORY_KEYS = ['day', 'city', 'visitors', 'sold', 'revenue', 'cost', 'spent', 'soldOut', 'pricey', 'queued', 'rep', 'money'];
 
-export const MARKET_OPEN = 5 * 60, MARKET_CLOSE = 15 * 60, TRIP = 30, DELIVERY_MINUTES = 60, DELIVERY_FEE = 10000;
+export const MARKET_OPEN = 5 * 60, MARKET_CLOSE = 15 * 60, TRIP = 30, DELIVERY_MINUTES = 60, DELIVERY_FEE = 3000, DELIVERY_MARKUP = 1.05;
 
-export const EXPRESS_MINUTES = 15, EXPRESS_FEE = 25000, PATIENCE = 25; // menit pembeli mau antre
+export const EXPRESS_MINUTES = 15, EXPRESS_FEE = 5000, EXPRESS_MARKUP = 1.15, PATIENCE = 25; // menit pembeli mau antre
 
-// Efek level: waktu layanan, harga wajar, dan nama menu di level 3.
-export const SPEED_BY_LEVEL = [1, 0.6, 0.36], FAIR_BY_LEVEL = [1, 1.15, 1.45];
+// Efek level: waktu layanan, harga wajar, dan nama menu spesial di level 3.
+export const SPEED_BY_LEVEL = [1, 0.6, 0.36, 0.33, 0.3, 0.27, 0.25, 0.23, 0.21, 0.19];
+export const FAIR_BY_LEVEL = [1, 1.15, 1.45, 1.65, 1.85, 2.1, 2.35, 2.6, 2.9, 3.3];
+// Biaya naik dari level n = harga bangun x faktor ke-n.
+export const UPGRADE_FACTOR = [1, 2, 5, 10, 20, 40, 75, 140, 260];
 
-export const TARGET = 8000000, MAX_LEVEL = 3, PARKING_PRICE = 400000;
+export const TARGET = 8000000, MAX_LEVEL = 10, DELUXE_LEVEL = 3, BRANCH_MAX = 3, PARKING_PRICE = 400000;
 
 // Bahan jualan. spoil = bagian sisa yang basi semalam.
 export const ITEMS = {
-  teh:    { name: 'Teh & es batu', icon: '🫖', cost: 1500, vendor: 0 },
-  gula:   { name: 'Gula gulali', icon: '🍬', cost: 2000, vendor: 0 },
-  cilok:  { name: 'Adonan cilok', icon: '🥟', cost: 3000, vendor: 1, spoil: 0.3 },
+  teh:    { name: 'Teh & es batu', icon: '🫖', cost: 800, vendor: 0 },
+  gula:   { name: 'Gula gulali', icon: '🍬', cost: 1100, vendor: 0 },
+  cilok:  { name: 'Adonan cilok', icon: '🥟', cost: 1700, vendor: 1, spoil: 0.3 },
   beras:  { name: 'Beras & telur', icon: '🍚', cost: 6000, vendor: 1, spoil: 0.2 },
   boneka: { name: 'Mainan', icon: '🧸', cost: 8000, vendor: 2 },
-  hadiah: { name: 'Hadiah pancingan', icon: '🎁', cost: 3000, vendor: 2 },
+  hadiah: { name: 'Hadiah pancingan', icon: '🎁', cost: 2000, vendor: 2 },
   solar:  { name: 'Solar genset', icon: '⛽', cost: 2000, vendor: 3 },
-  jagung: { name: 'Jagung muda', icon: '🌽', cost: 2500, vendor: 1, spoil: 0.25 },
+  jagung: { name: 'Jagung muda', icon: '🌽', cost: 1300, vendor: 1, spoil: 0.25 },
   terigu: { name: 'Adonan martabak', icon: '🥞', cost: 9000, vendor: 1, spoil: 0.15 },
   daging: { name: 'Bakso & daging', icon: '🥩', cost: 5000, vendor: 4, spoil: 0.35 },
   ayam:   { name: 'Daging sate', icon: '🍗', cost: 8000, vendor: 4, spoil: 0.35 },

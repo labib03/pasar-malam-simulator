@@ -5,6 +5,7 @@ import { cityOf } from '../../rules/places.js';
 import { ui } from '../core.js';
 import { goodFrame, icon, meter, rp } from '../dom.js';
 import { agendaView } from './agenda.js';
+import { RANKS, levelOf } from '../../rules/progress.js';
 
 export function reportView(e) {
   const el = (tag, className, ...children) => {
@@ -29,7 +30,8 @@ export function reportView(e) {
   const tiles = el('div', 'tiles',
     tile('Omzet', rp(e.revenue), delta(e.revenue, e.last?.revenue)),
     tile('Laba kotor', rp(e.revenue - e.cost), el('small', '', 'omzet dikurangi modal')),
-    tile('Pembeli', `${e.sold} dari ${e.visitors}`, delta(e.sold, e.last?.sold)),
+    tile('Pembeli', `${e.sold} dari ${e.visitors}`, e.forecast ? el('small', '', `ramalan ${e.forecast} pengunjung`) : delta(e.sold, e.last?.sold)),
+    tile('EXP', `+${e.xp.toLocaleString('id-ID')}`, el('small', e.levels ? 'up' : '', e.levels ? `naik ${e.levels} level!` : `level ${levelOf(ui.state)}`)),
     tile('Jam teramai', e.visitors ? `${17 + busiest}.00` : '-', el('small', '', `${e.hours[busiest]} pengunjung`)));
 
   // Satu bilah: semua pengunjung dibagi menurut hasilnya.
@@ -46,15 +48,15 @@ export function reportView(e) {
 
   const table = el('table');
   const head = table.createTHead().insertRow();
-  ['Lapak', 'Laku', 'Omzet', 'Habis', 'Antre', 'Mahal'].forEach(name => head.append(el('th', '', name)));
+  ['Lapak', 'Laku', 'Omzet', 'Untung', 'Habis', 'Antre', 'Mahal'].forEach(name => head.append(el('th', '', name)));
   const body = table.createTBody();
   e.rows.forEach(r => {
     const row = body.insertRow();
     row.insertCell().append(el('span', 'stall', icon(goodFrame(r.type), 24), r.count > 1 ? `${GOODS[r.type].name} ×${r.count}` : GOODS[r.type].name));
-    [`${r.sold}/${r.visitors}`, rp(r.revenue), r.soldOut, r.queued, r.pricey].forEach((v, n) => {
+    [`${r.sold}/${r.visitors}`, rp(r.revenue), rp(r.revenue - r.cost), r.soldOut, r.queued, r.pricey].forEach((v, n) => {
       const cell = row.insertCell();
       cell.textContent = v;
-      if (n > 1) cell.className = v ? 'bad' : 'zero';
+      if (n > 2) cell.className = v ? 'bad' : 'zero';
     });
   });
 
@@ -99,6 +101,13 @@ export function reportView(e) {
     panel('Saran untuk besok', el('ul', 'tips', ...e.tips.map(t => el('li', '', t)))),
     ...(upcoming(ui.state.day - 1) || eventOn(ui.state.day) ? [panel('Agenda', ...agendaView(ui.state))] : []),
     panel('Uang hari ini', ledger));
+  const bonus = [
+    e.exam && el('p', 'badge', e.exam.passed ? `Lulus Malam Ujian! Pangkat ${e.exam.rank}: ${RANKS[e.exam.rank - 1]}` : 'Belum lulus Malam Ujian. Coba lagi 3 hari lagi.'),
+    e.target && el('p', 'badge', `Target harian tercapai: +${rp(e.target.money)}${e.target.coins ? `, +${e.target.coins} koin` : ''}`),
+    ...e.awards.map(name => el('p', 'badge', `Pencapaian: ${name}`)),
+  ].filter(Boolean);
+  if (bonus.length) right.prepend(panel('Kabar juragan', ...bonus));
+  if (e.reviews.length) right.append(panel('Kata pembeli', el('ul', 'tips', ...e.reviews.map(r => el('li', '', `${'★'.repeat(r.stars)}${'☆'.repeat(5 - r.stars)} ${r.text}`)))));
   left.append(progress);
   return el('div', 'report', tiles, el('div', 'columns', left, right));
 }

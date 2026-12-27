@@ -2,6 +2,7 @@
 import { FACILITY_MIN_STALLS, GOODS, OPEN, PATIENCE, clamp, isRide } from './constants.js';
 import { pay } from './economy.js';
 import { eventCrowd } from './events.js';
+import { marketPerk } from './perks.js';
 import { blockOf, cityOf } from './places.js';
 import { count, has, stallCount, variety } from './stalls.js';
 
@@ -11,7 +12,7 @@ export const PARKIR = { resmi: 2000, mahal: 5000 };
 
 export const powerUse = s => s.stalls.reduce((sum, st) => sum + (st && !st.work ? GOODS[st.type].daya ?? 1 : 0), 0);
 
-export const powerCap = s => 18 + 10 * (s.blocks.filter(Boolean).length - 1) + 24 * count(s, 'genset');
+export const powerCap = s => 18 + 10 * (s.blocks.filter(Boolean).length - 1) + 24 * count(s, 'genset') + marketPerk(s, 'daya');
 
 export const overload = s => powerUse(s) > powerCap(s);
 
@@ -80,7 +81,7 @@ export function pull(s, plot) {
 
 // Bantuan sementara dari kejadian antrean: nomor antrean (sabar) atau tenaga dadakan (cepat).
 const help = s => (s.help && s.time < s.help.until ? s.help : {});
-export const patience = s => PATIENCE + (has(s, 'lesehan') ? 15 : 0) + (help(s).patience ?? 0);
+export const patience = s => PATIENCE + (has(s, 'lesehan') ? 15 : 0) + marketPerk(s, 'sabar') + (help(s).patience ?? 0);
 
 export const slowness = s => (s.lelah > 60 ? 1.25 : 1) * (s.policy.qris ? 0.85 : 1) * (help(s).speed ?? 1);
 

@@ -1,14 +1,18 @@
 // Panel atas: angka, peringatan, dan pelacak kiriman.
 import { payday, permitCost, permitDays, powerCap, powerUse, renewPermit } from '../rules/conditions.js';
 import { CLOSE, GOODS, ITEMS, MORNING, OPEN } from '../rules/constants.js';
-import { deliveryPrice } from '../rules/economy.js';
+import { deliveryPrice, saleValue } from '../rules/economy.js';
+import { forecast } from '../rules/insights.js';
+import { marketEventOn } from '../rules/market-events.js';
+import { RANKS, atCap, levelOf, rankBonus, xpFor } from '../rules/progress.js';
 import { eventOn, upcoming } from '../rules/events.js';
 import { INCIDENTS, resolve } from '../rules/incidents.js';
 import { LEGACY, inLastCity } from '../rules/legacy.js';
 import { MISSIONS } from '../rules/missions.js';
 import { CITIES, MOVE_REP, WEATHER, cityOf } from '../rules/places.js';
+import { span } from './career.js';
 import { $, clock, icon, neededItems, rp } from './dom.js';
-import { svg } from './icons.js';
+import { art } from './icons.js';
 
 export const hudMethods = {
   // Bagian panel yang berubah tiap detik; tombol tidak dibuat ulang di sini.
@@ -18,9 +22,19 @@ export const hudMethods = {
     $('day').textContent = `Hari ${s.day}, ${cityOf(s).name}`;
     $('now').style.left = `${((s.time - MORNING) / (CLOSE - MORNING)) * 100}%`;
     const pay = payday(s.day);
-    $('weather').textContent = `${w.name}${pay ? `, tanggal ${pay}` : ''}. ${w.tip}`;
+    const bazaar = marketEventOn(s.day);
+    $('weather').textContent = bazaar ? `${w.name}. ${bazaar.name}: ${bazaar.tip}` : `${w.name}${pay ? `, tanggal ${pay}` : ''}. ${w.tip}`;
+    $('weather').title = $('weather').textContent;
+    this.career();
     $('money').textContent = rp(s.money);
-    $('stars').textContent = '★'.repeat(Math.floor(s.rep)) + (s.rep % 1 ? '½' : '') + '☆'.repeat(5 - Math.ceil(s.rep));
+    if (this.shownRep !== s.rep) {
+      this.shownRep = s.rep;
+      $('stars').replaceChildren(...[0, 1, 2, 3, 4].map(n => {
+        const star = art('star', 24);
+        if (s.rep - n < 1) star.classList.add(s.rep - n > 0 ? 'half' : 'none');
+        return star;
+      }));
+    }
     $('stars').setAttribute('aria-label', `Reputasi ${s.rep} dari 5`);
     this.vitals();
     const goal = cityOf(s).target;
@@ -46,6 +60,26 @@ export const hudMethods = {
     $('tonight').textContent = night ? `+${rp(s.night.revenue)} dari ${s.night.sold} terjual` : '';
   },
 
+  // Kartu level pemain dan pembeli: ramalan sebelum buka, hitungan langsung saat buka.
+  career() {
+    const s = this.state, level = levelOf(s), night = s.time >= OPEN;
+    $('rank').textContent = `Lv ${level} · ${RANKS[s.rank - 1]}`;
+    $('xp').value = level >= 100 || atCap(s) ? 1 : (s.xp - xpFor(level)) / (xpFor(level + 1) - xpFor(level));
+    $('rank-note').textContent = `${s.exam ? 'Malam Ujian malam ini!' : atCap(s) ? 'Siap ikut Malam Ujian' : `Balai Lv${s.balai}`} · ${s.coins} koin`;
+    if (night) {
+      const here = [...(this.world?.queues?.values() ?? [])].reduce((sum, q) => sum + q.length, 0);
+      $('buyers-text').textContent = `${s.night.sold} terlayani dari ${s.night.visitors} datang · antre ${here}`;
+    } else {
+      const key = JSON.stringify([s.day, s.libur, s.rep, s.parking, s.weather, s.stalls.map(st => st && [st.type, st.level, !!st.work])]);
+      if (key !== this.shownForecast) {
+        this.shownForecast = key;
+        this.forecastText = forecast(s);
+      }
+      $('buyers-text').textContent = this.forecastText.expected ? `Perkiraan malam ini ${this.forecastText.low}–${this.forecastText.high}` : 'Belum ada lapak buka';
+    }
+    if (night) this.shownForecast = null;
+  },
+
   // Empat angka kondisi; warnanya berubah sebelum jadi masalah, ketuk untuk mengelola.
   vitals() {
     const s = this.state, box = $('vitals'), days = permitDays(s), use = powerUse(s), cap = powerCap(s);
@@ -57,7 +91,7 @@ export const hudMethods = {
     ];
     if (!box.children.length) items.forEach(([name]) => {
       const b = document.createElement('button');
-      b.append(svg(name, 16), document.createElement('span'));
+      b.append(art(name, 28), document.createElement('span'));
       b.onclick = () => this.select({ kind: 'manage' });
       box.append(b);
     });
@@ -110,15 +144,19 @@ export const hudMethods = {
       }));
       $('alerts').append(card);
     }
-    if (expiring) this.button($('alerts'), `Perpanjang izin keramaian ${rp(permitCost(s))}`, () => this.act(renewPermit(s), 'Izin diperpanjang 10 malam.'), 'gold');
-    empty.forEach(k => this.button($('alerts'), `${ITEMS[k].name} habis! Kirim kilat 20, ${rp(deliveryPrice(k, s.day, 20, true))}`,
-      () => this.express(k), 'gold', `icon_${k}`));
+    if (expiring) this.button($('alerts'), `Perpanjang izin keramaian ${rp(permitCost(s))}`, () => this.ask('Perpanjang izin keramaian?', permitCost(s), () => this.act(renewPermit(s), 'Izin diperpanjang 10 malam.')), 'gold');
+    empty.forEach(k => {
+      const cost = deliveryPrice(k, s.day, 20, true, rankBonus(s)), value = saleValue(s, k, 20);
+      this.button($('alerts'), `${ITEMS[k].name} habis! Kirim kilat 20, ${rp(cost)}${value === null ? '' : ` (${value >= cost ? 'untung' : 'rugi'} ${rp(Math.abs(value - cost))})`}`,
+        () => this.express(k), 'gold', `icon_${k}`);
+    });
   },
 
   // Daftar kiriman di jalan dengan sisa waktu dan bilah kemajuan.
   tracker() {
     const s = this.state, box = $('tracker'), now = s.day * 1440 + s.time;
     const jobs = [
+      ...(s.balaiWork ? [{ name: 'Balai Pasar', left: s.balaiWork.work, max: s.balaiWork.total, at: '' }] : []),
       ...s.orders.map(o => ({ name: `Kurir: ${o.qty} ${ITEMS[o.item].name}`, left: Math.max(0, o.at - now), max: o.dur, at: `tiba ${clock(o.at % 1440)}` })),
       ...s.stalls.filter(st => st?.work).map(st => ({ name: `${st.next ? 'Tingkatkan' : 'Bangun'} ${GOODS[st.type].name}`, left: st.work, max: st.total, at: '' })),
     ];
@@ -133,7 +171,7 @@ export const hudMethods = {
       }
       const [name, eta, bar] = row.children;
       name.textContent = job.name;
-      eta.textContent = `${job.left} mnt${job.at ? ', ' + job.at : ''}`;
+      eta.textContent = `${span(job.left)}${job.at ? ', ' + job.at : ''}`;
       bar.max = job.max;
       bar.value = job.max - job.left;
       bar.setAttribute('aria-label', `Progres ${job.name}`);
@@ -142,7 +180,7 @@ export const hudMethods = {
     if (this.work?.meter.isConnected && this.work.st.work) {
       const { note, meter, st } = this.work;
       meter.value = st.total - st.work;
-      note.textContent = `Selesai dalam ${st.work} menit. ${st.next ? 'Lapak tutup selama direnovasi.' : 'Belum bisa dipakai.'}`;
+      note.textContent = `Selesai dalam ${span(st.work)}. ${st.next ? 'Lapak tutup selama direnovasi.' : 'Belum bisa dipakai.'}`;
     }
   },
 

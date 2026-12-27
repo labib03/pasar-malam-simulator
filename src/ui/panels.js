@@ -43,7 +43,7 @@ export const panelsMethods = {
       b.setAttribute('aria-pressed', s.policy[key]);
       b.append(Object.assign(document.createElement('small'), { textContent: p.effect }));
     });
-    this.button(box, `Perpanjang izin ${rp(permitCost(s))}`, () => this.act(renewPermit(s), 'Izin diperpanjang 10 malam.'));
+    this.button(box, `Perpanjang izin ${rp(permitCost(s))}`, () => this.ask('Perpanjang izin keramaian?', permitCost(s), () => this.act(renewPermit(s), 'Izin diperpanjang 10 malam.')));
     this.button(box, `Karyawan (${s.staff.length})`, () => this.select({ kind: 'staff' }));
     const libur = this.button(box, 'Liburkan malam ini', () => {
       if (!window.confirm('Tidak berjualan malam ini? Tenaga penjual pulih dan warga senang.') || !rest(s)) return;
@@ -72,7 +72,8 @@ export const panelsMethods = {
     const info = p => `${p.name}, ${TRAITS[p.trait].name} ${'★'.repeat(p.skill)}: ${TRAITS[p.trait].effect}`;
     line('Pelamar hari ini');
     candidates(s.day).filter(c => !s.staff.some(p => p.id === c.id)).forEach(c =>
-      this.button(box, `Rekrut ${info(c)}. ${rp(c.wage)}/malam`, () => this.act(hire(s, c.id), `${c.name} bergabung.`), 'wide'));
+      this.button(box, `Rekrut ${info(c)}. ${rp(c.wage)}/malam`, () => this.ask(`Rekrut ${c.name}?`, c.wage,
+        () => this.act(hire(s, c.id), `${c.name} bergabung.`), `Upah ${rp(c.wage)} tiap malam.`), 'wide'));
     s.staff.forEach(p => {
       const at = s.stalls[p.plot];
       line(`${info(p)}. Tenaga ${Math.round(p.stamina)}, ${at ? `di ${GOODS[at.type].name}` : 'belum ditugaskan'}.`);
@@ -98,7 +99,8 @@ export const panelsMethods = {
       list.className = 'checklist wide';
       add('p', 'small', stage.text);
       box.append(list);
-      this.button(box, `Bangun ${stage.name}`, () => this.act(fundLegacy(s), `${stage.name} berdiri!`, 'Syarat belum lengkap atau uang tidak cukup.'), 'primary wide');
+      this.button(box, `Bangun ${stage.name}`, () => this.ask(`Bangun ${stage.name}?`, stage.cost,
+          () => this.act(fundLegacy(s), `${stage.name} berdiri!`, 'Syarat belum lengkap atau uang tidak cukup.')), 'primary wide');
     });
     if (s.legacy < LEGACY.length) return;
     const go = this.button(box, s.festival ? 'Festival Akbar malam ini!' : 'Gelar Festival Akbar malam ini', () => this.act(startFestival(s), 'Undangan disebar. Siapkan stok sebanyak-banyaknya!', 'Hanya bisa sebelum jam 17.00, dengan izin berlaku.'), 'gold wide');
@@ -121,7 +123,8 @@ export const panelsMethods = {
       row.textContent = `Cabang ${CITIES[b.city].name}, level ${b.level}: ${rp(b.income)} per hari`;
       box.append(row);
       if (b.level < MAX_LEVEL && b.income) this.button(box, `Tingkatkan cabang ${CITIES[b.city].name} ${rp(branchUpgradeCost(b))}`,
-        () => this.act(upgradeBranch(s, n), 'Manajer meningkatkan lapak cabang.'), 'wide');
+        () => this.ask('Tingkatkan lapak cabang?', branchUpgradeCost(b),
+          () => this.act(upgradeBranch(s, n), 'Manajer meningkatkan lapak cabang.')), 'wide');
     });
     const bank = document.createElement('p');
     bank.className = 'wide small';

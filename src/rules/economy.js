@@ -1,7 +1,9 @@
 // Uang: tagihan, koperasi, belanja, pengiriman, dan kebijakan.
-import { DELIVERY_FEE, DELIVERY_MINUTES, EXPRESS_FEE, EXPRESS_MINUTES, FACILITY_WAGE, GOODS, ITEMS, LOAN, MARKET_CLOSE, MARKET_OPEN, MAX_LEVEL, PARKING_PRICE } from './constants.js';
+import { DELIVERY_FEE, DELIVERY_MARKUP, DELIVERY_MINUTES, EXPRESS_FEE, EXPRESS_MARKUP, EXPRESS_MINUTES, FACILITY_WAGE, GOODS, ITEMS, LOAN, MARKET_CLOSE, MARKET_OPEN, DELUXE_LEVEL, PARKING_PRICE } from './constants.js';
 import { BLOCKS, blockOf, cityOf, lotPrice, sizeOf } from './places.js';
 import { wagesOf } from './staff.js';
+import { marketFactor } from './market-events.js';
+import { rankBonus } from './progress.js';
 import { isStall, stallCount } from './stalls.js';
 
 export const POLICIES = {
@@ -27,7 +29,7 @@ export function policyCost(s, revenue = 0) {
 
 export function bills(s) {
   const rent = s.lots.reduce((sum, own, i) => sum + (own && s.stalls[i] ? 1000 * sizeOf(i) : 0), 0);
-  const wages = s.stalls.reduce((sum, st) => sum + (!st ? 0 : GOODS[st.type].facility ? FACILITY_WAGE : st.level === MAX_LEVEL ? 10000 : 0), 0);
+  const wages = s.stalls.reduce((sum, st) => sum + (!st ? 0 : GOODS[st.type].facility ? FACILITY_WAGE : st.level >= DELUXE_LEVEL ? 10000 : 0), 0);
   return rent + wages + policyCost(s) + wagesOf(s);
 }
 
@@ -63,18 +65,22 @@ export const buyParking = s => !s.parking && pay(s, PARKING_PRICE) && (s.parking
 // Harga grosir naik-turun tiap hari (80%..120%), sama sepanjang hari itu.
 export function marketPrice(item, day) {
   const n = [...item].reduce((a, c) => a * 31 + c.charCodeAt(0), day * 7919) >>> 0;
-  return Math.round(ITEMS[item].cost * (0.8 + (n % 41) / 100) / 100) * 100;
+  return Math.round(ITEMS[item].cost * (0.8 + (n % 41) / 100) * marketFactor(day, 'cost') / 100) * 100;
 }
 
-export const deliveryPrice = (item, day, qty, express = false) =>
-  Math.round(marketPrice(item, day) * (express ? 1.4 : 1.15)) * qty + (express ? EXPRESS_FEE : DELIVERY_FEE);
+// discount = potongan pangkat (lihat rankBonus).
+export const deliveryPrice = (item, day, qty, express = false, discount = 0) =>
+  Math.round(marketPrice(item, day) * (1 - discount) * (express ? EXPRESS_MARKUP : DELIVERY_MARKUP)) * qty + (express ? EXPRESS_FEE : DELIVERY_FEE);
+
+// Harga kios hari ini untuk pemain ini.
+export const wholesale = (s, item) => Math.round(marketPrice(item, s.day) * (1 - rankBonus(s)));
 
 export const validQty = qty => Number.isInteger(qty) && qty > 0 && qty <= 999;
 
 export const marketOpen = s => s.time >= MARKET_OPEN && s.time < MARKET_CLOSE;
 
 export function buyMarket(s, item, qty) {
-  if (!validQty(qty) || !marketOpen(s) || !pay(s, marketPrice(item, s.day) * qty, 'supplies')) return false;
+  if (!validQty(qty) || !marketOpen(s) || !pay(s, wholesale(s, item) * qty, 'supplies')) return false;
   s.stock[item] += qty;
   return true;
 }
@@ -82,7 +88,7 @@ export function buyMarket(s, item, qty) {
 export const clockOf = s => s.day * 1440 + s.time;
 
 export function orderDelivery(s, item, qty, express = false) {
-  if (!validQty(qty) || !pay(s, deliveryPrice(item, s.day, qty, express), 'supplies')) return false;
+  if (!validQty(qty) || !pay(s, deliveryPrice(item, s.day, qty, express, rankBonus(s)), 'supplies')) return false;
   const dur = express ? EXPRESS_MINUTES : DELIVERY_MINUTES;
   s.orders.push({ item, qty, dur, at: clockOf(s) + dur });
   return true;
@@ -99,3 +105,10 @@ export function deliver(s, until, events) {
     return false;
   });
 }
+
+// Omzet kalau qty bahan ini habis terjual, memakai harga lapak termurah yang memakainya.
+export function saleValue(s, item, qty) {
+  const prices = s.stalls.filter(st => st && GOODS[st.type].item === item).map(st => st.price);
+  return prices.length ? Math.min(...prices) * qty : null;
+}
+

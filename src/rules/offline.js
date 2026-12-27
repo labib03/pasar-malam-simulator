@@ -44,7 +44,7 @@ export function restock(s) {
   Object.entries(stockTargets(s)).forEach(([item, target]) => {
     const have = s.stock[item] + s.orders.reduce((n, o) => n + (o.item === item ? o.qty : 0), 0);
     if (have >= target / 4) return;
-    const price = Math.round(marketPrice(item, s.day) * 1.15);
+    const price = Math.round(marketPrice(item, s.day) * 1.05);
     const qty = Math.min(999, target - have, Math.floor(s.money / price));
     if (qty <= 0 || !pay(s, price * qty, 'supplies')) return;
     s.orders.push({ item, qty, dur: DELIVERY_MINUTES, at: clockOf(s) + DELIVERY_MINUTES });

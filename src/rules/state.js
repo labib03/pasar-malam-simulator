@@ -1,7 +1,9 @@
 // State permainan: baru, pindah kota, dan muat simpanan.
 import { IZIN_DAYS, PARKIR } from './conditions.js';
-import { CLOSE, DELIVERY_MINUTES, EXPRESS_MINUTES, GOODS, HISTORY_DAYS, HISTORY_KEYS, ITEMS, MAX_LEVEL, MORNING, clamp } from './constants.js';
+import { CLOSE, DELIVERY_MINUTES, EXPRESS_MINUTES, GOODS, HISTORY_DAYS, HISTORY_KEYS, ITEMS, BRANCH_MAX, MAX_LEVEL, MORNING, clamp } from './constants.js';
 import { POLICIES, pay } from './economy.js';
+import { MAX_BUILDERS } from './balai.js';
+import { AWARDS, DECORATIONS, xpFor } from './progress.js';
 import { INCIDENTS } from './incidents.js';
 import { GRADES } from './legacy.js';
 import { TALLY, emptyDay, emptyNight } from './night.js';
@@ -35,7 +37,7 @@ export const branchUpgradeCost = branch => branch.income * 10;
 
 export function upgradeBranch(s, n) {
   const branch = s.branches[n];
-  if (!branch || branch.level >= MAX_LEVEL || !branch.income || !pay(s, branchUpgradeCost(branch))) return false;
+  if (!branch || branch.level >= BRANCH_MAX || !branch.income || !pay(s, branchUpgradeCost(branch))) return false;
   branch.level++;
   branch.income = Math.round(branch.income * 1.25);
   return true;
@@ -47,6 +49,7 @@ export const newState = () => ({
   stalls: Array(PLOTS).fill(null), stock: Object.fromEntries(Object.keys(ITEMS).map(k => [k, 0])),
   orders: [], night: emptyNight(), queue: 0, group: 1, lines: {}, traffic: {}, staff: [], help: null, legacy: 0, festival: false, ending: null,
   bersih: 100, warga: 70, lelah: 0, libur: false, izin: IZIN_DAYS, tarif: 'resmi', policy: Object.fromEntries(Object.keys(POLICIES).map(k => [k, false])),
+  xp: 0, rank: 1, coins: 0, balai: 1, balaiWork: null, builders: 2, exam: false, examAfter: 0, eventsWon: 0, targets: 0, awards: [], decor: [],
   city: 0, branches: [], recipes: {}, profits: [], debt: 0, incident: null, slow: null, history: [], today: emptyDay(250000), last: null,
 });
 
@@ -56,11 +59,14 @@ export function loadNight(n) {
   return {
     ...counts(n),
     sesak: num(n?.sesak),
+    forecast: num(n?.forecast),
     hours: emptyNight().hours.map((_, h) => num(n?.hours?.[h])),
     stalls: Object.fromEntries(Object.entries(n?.stalls ?? {}).filter(([plot, row]) => plot < PLOTS && Object.hasOwn(GOODS, row?.type))
       .map(([plot, row]) => [plot, { type: row.type, ...counts(row) }])),
   };
 }
+
+const LEVELS = Array.from({ length: MAX_LEVEL }, (_, n) => n + 1);
 
 // Save dari localStorage bisa rusak atau diedit; kalau tidak valid, mulai baru.
 export function load(json) {
@@ -82,15 +88,26 @@ export function load(json) {
       return { ...fresh, ...common, money: s.money + refund, today: emptyDay(s.money + refund) };
     }
     const okStall = (st, i) => st === null || (Object.hasOwn(GOODS, st.type) && fits(st.type, i) &&
-      num(st.price) && (st.kondisi === undefined || num(st.kondisi)) && [1, 2, 3].includes(st.level) && (st.work === undefined || (num(st.work) && num(st.total))) &&
-      (st.next === undefined || [2, 3].includes(st.next)));
+      num(st.price) && (st.kondisi === undefined || num(st.kondisi)) && LEVELS.includes(st.level) && (st.work === undefined || (num(st.work) && num(st.total))) &&
+      (st.next === undefined || LEVELS.includes(st.next)));
     // Save dengan blok lebih sedikit dilengkapi petak kosong.
     if (s.stalls.length < 4 * BLOCK_SIZE || s.stalls.length > PLOTS || s.stalls.length % BLOCK_SIZE || !s.stalls.every(okStall) || !num(s.time) || s.time >= CLOSE) return fresh;
     const stalls = fresh.stalls.map((_, i) => (s.stalls[i] ? { ...s.stalls[i], kondisi: clamp(s.stalls[i].kondisi ?? 100) } : null));
     const meter = (v, fallback) => (num(v) ? clamp(v) : fallback);
     const city = Number.isInteger(s.city) && s.city >= 0 && s.city < CITIES.length ? s.city : 0;
+    // Simpanan sebelum ada Balai: tidak ada yang turun atau terkunci.
+    const balai = LEVELS.includes(s.balai) ? s.balai : Math.min(3, Math.max(1, ...stalls.map(st => st?.next ?? st?.level ?? 1), ...Object.values(s.recipes ?? {}).filter(v => [1, 2, 3].includes(v))));
+    const rank = LEVELS.includes(s.rank) ? s.rank : Math.max(1, balai - 1);
+    const whole = (v, fallback) => (num(v) ? Math.floor(v) : fallback);
+    const ids = (list, known) => [...new Set(Array.isArray(list) ? list : [])].filter(id => known.some(k => k.id === id));
     return {
-      ...fresh, ...common, time: Math.floor(s.time), stalls, city, debt: num(s.debt) ? s.debt : 0,
+      ...fresh,
+      xp: Math.min(whole(s.xp, xpFor((rank - 1) * 10)), xpFor(rank * 10)), rank, balai,
+      balaiWork: balai < MAX_LEVEL && num(s.balaiWork?.work) && num(s.balaiWork.total) ? { work: s.balaiWork.work, total: s.balaiWork.total } : null,
+      coins: whole(s.coins, 0), builders: Math.min(MAX_BUILDERS, Math.max(2, whole(s.builders, 2))), exam: s.exam === true,
+      examAfter: whole(s.examAfter, 0), eventsWon: whole(s.eventsWon, 0), targets: whole(s.targets, 0),
+      awards: ids(s.awards, AWARDS), decor: ids(s.decor, DECORATIONS),
+      ...common, time: Math.floor(s.time), stalls, city, debt: num(s.debt) ? s.debt : 0,
       bersih: meter(s.bersih, 100), warga: meter(s.warga, 70), lelah: meter(s.lelah, 0), libur: s.libur === true,
       izin: num(s.izin) ? s.izin : s.day + IZIN_DAYS - 1, // save lama dapat izin baru
       tarif: Object.hasOwn(PARKIR, s.tarif) ? s.tarif : 'resmi',
@@ -99,10 +116,10 @@ export function load(json) {
       ending: s.ending && ['day', 'score', 'visitors', 'sold', 'revenue'].every(k => num(s.ending[k])) && GRADES.some(([, t]) => t === s.ending.title) ? s.ending : null,
       help: num(s.help?.until) ? { until: s.help.until, ...(num(s.help.speed) ? { speed: clamp(s.help.speed, 0.3, 1) } : {}), ...(num(s.help.patience) ? { patience: clamp(s.help.patience, 0, 60) } : {}) } : null,
       staff: (Array.isArray(s.staff) ? s.staff : []).filter(p => typeof p?.id === 'string' && typeof p.name === 'string' && Object.hasOwn(TRAITS, p.trait) &&
-        [1, 2, 3].includes(p.skill) && num(p.wage) && num(p.stamina)).slice(0, MAX_STAFF)
-        .map(p => ({ id: p.id, name: p.name, trait: p.trait, skill: p.skill, wage: p.wage, stamina: clamp(p.stamina), plot: isStall(stalls[p.plot]) || stalls[p.plot]?.work ? p.plot : null })),
+        [1, 2, 3, 4, 5].includes(p.skill) && num(p.wage) && num(p.stamina)).slice(0, MAX_STAFF)
+        .map(p => ({ id: p.id, name: p.name, trait: p.trait, skill: p.skill, xp: num(p.xp) ? p.xp : 0, wage: p.wage, stamina: clamp(p.stamina), plot: isStall(stalls[p.plot]) || stalls[p.plot]?.work ? p.plot : null })),
       branches: (Array.isArray(s.branches) ? s.branches : []).filter(b => CITIES[b.city] && num(b.income) && [1, 2, 3].includes(b.level)),
-      recipes: Object.fromEntries(Object.entries(s.recipes ?? {}).filter(([k, v]) => Object.hasOwn(GOODS, k) && [1, 2, 3].includes(v))),
+      recipes: Object.fromEntries(Object.entries(s.recipes ?? {}).filter(([k, v]) => Object.hasOwn(GOODS, k) && LEVELS.includes(v))),
       profits: (Array.isArray(s.profits) ? s.profits : []).filter(Number.isFinite).slice(-7),
       incident: Object.hasOwn(INCIDENTS, s.incident?.type) && num(s.incident.until) ? s.incident : null,
       slow: num(s.slow?.until) && num(s.slow?.factor) ? s.slow : null,

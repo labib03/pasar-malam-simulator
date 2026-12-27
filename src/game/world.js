@@ -11,6 +11,8 @@ import { stallViewsMethods } from './stall-views.js';
 import { crowded } from '../rules/conditions.js';
 import { GOODS } from '../rules/constants.js';
 import { LEGACY, inLastCity } from '../rules/legacy.js';
+import { DECORATIONS } from '../rules/progress.js';
+import { BALAI_FRAME } from './tier-frames.js';
 import { BLOCKS, BLOCK_SIZE, blockOf, cityOf, lotPrice } from '../rules/places.js';
 import { ui } from '../ui/core.js';
 import { rp } from '../ui/dom.js';
@@ -79,7 +81,8 @@ export class World extends Base {
   decorate() {
     // Acak tetap (bukan Math.random) supaya peta selalu sama.
     const rnd = new Phaser.Math.RandomDataGenerator(['lentera']);
-    const busy = (c, r) => (inLastCity(ui.state) && c >= 2 && c <= 34 && r >= -9 && r <= -2) || (c >= -1 && c <= this.edge + 9 && r >= -2 && r <= 29) || (r >= 11 && r <= 17) || r >= RIVER - 1;
+    const busy = (c, r) => (inLastCity(ui.state) && c >= 2 && c <= 34 && r >= -9 && r <= -2) || (c >= -1 && c <= this.edge + 9 && r >= -2 && r <= 29) || (r >= 11 && r <= 17) || r >= RIVER - 1 ||
+      (c >= -8 && c <= -1 && r >= 0 && r <= 9); // halaman Balai Pasar
     for (let r = -7; r < 30; r += 2) {
       for (let c = -8; c < this.edge + 14; c += 2) {
         if (busy(c, r) || rnd.frac() > 0.5) continue;
@@ -171,7 +174,7 @@ export class World extends Base {
     const open = s.time >= 960 && !s.libur;
     const litter = Math.round((100 - s.bersih) / 4);
     const packed = s.blocks.map((own, b) => own && crowded(s, b));
-    const signature = JSON.stringify([s.legacy, s.festival, s.blocks, s.lots, s.parking, selected, open, s.day, litter, packed, s.staff.map(p => p.plot),
+    const signature = JSON.stringify([s.legacy, s.balai, !!s.balaiWork, s.decor, s.festival, s.blocks, s.lots, s.parking, selected, open, s.day, litter, packed, s.staff.map(p => p.plot),
       s.stalls.map(st => st && [st.type, st.level, !!st.work, !!s.stock[GOODS[st.type].item], st.kondisi < 45, st.kondisi <= 0])]);
     if (signature !== this.signature) {
       this.signature = signature;
@@ -220,6 +223,15 @@ export class World extends Base {
     });
 
     this.eventDecor(s, add);
+    // Balai Pasar di utara lapangan; diketuk untuk membuka lembar Juragan.
+    const hall = iso(-3.5, 4), stage = s.balai >= 10 ? 4 : s.balai >= 7 ? 3 : s.balai >= 4 ? 2 : 1;
+    const balai = add(this.plate(hall.x, hall.y, `balai${stage}`, BALAI_FRAME).setDepth(hall.y).setInteractive({ useHandCursor: true }));
+    balai.on('pointerup', pointer => { if (pointer.getDistance() < 10) ui.select({ kind: 'player' }); });
+    add(this.label(hall.x, hall.y + 30, `Balai Pasar Lv${s.balai}${s.balaiWork ? ' · dikerjakan' : ''}`, '#3a2a10', '#ffd35c', 13));
+    DECORATIONS.filter(d => s.decor.includes(d.id)).forEach((d, n) => {
+      const spot = iso(5 + n * 1.6, -1);
+      add(this.art(spot.x, spot.y, d.frame).setDepth(spot.y));
+    });
     LEGACY.slice(0, s.legacy).forEach((stage, n) => {
       const p = iso(8 + n * 9, -4);
       add(this.art(p.x, p.y, stage.id).setDepth(p.y), this.label(p.x, p.y + 26, stage.name, '#3a2a10', '#ffd35c', 13));

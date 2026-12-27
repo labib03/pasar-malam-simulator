@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert';
-import * as r from './src/rules/index.js';
+import * as rules from './src/rules/index.js';
+
+// Sebagian besar tes menguji hal lain daripada progresi: Balai dan tukang dibuka penuh.
+const r = { ...rules, newState: () => ({ ...rules.newState(), balai: 10, rank: 1, builders: 5 }) };
 
 test('petak beda ukuran hanya menerima lapak yang muat', () => {
   const s = r.newState();
@@ -58,7 +61,7 @@ test('save: utuh, rusak, dan versi lama', () => {
   r.build(s, 0, 'cilok');
   r.finishWork(s);
   assert.deepEqual(r.load(JSON.stringify(s)), s);
-  for (const bad of [null, 'x', '{}', JSON.stringify({ ...s, stalls: [1] })]) assert.deepEqual(r.load(bad), r.newState());
+  for (const bad of [null, 'x', '{}', JSON.stringify({ ...s, stalls: [1] })]) assert.deepEqual(r.load(bad), rules.newState());
   const old = r.load(JSON.stringify({ money: 1000, day: 4, stalls: [{ type: 'esteh' }, null] }));
   assert.equal(old.money, 51000);
   assert.equal(old.day, 4);
@@ -142,7 +145,8 @@ test('fasilitas, biaya harian, dan koperasi', () => {
   s.money = 1e6;
   assert(r.build(s, 0, 'toilet'));
   r.finishWork(s);
-  assert(!r.upgrade(s, 0));
+  assert(r.upgrade(s, 0), 'fasilitas juga bisa ditingkatkan');
+  r.finishWork(s);
   assert.equal(r.bills(s), 2000 + 8000);
   s.money = 0;
   s.time = r.OPEN;
@@ -248,7 +252,7 @@ test('membangun dan meningkatkan butuh waktu', () => {
   assert(r.upgrade(s, 0));
   assert.equal(s.stalls[0].level, 1);
   assert.deepEqual(r.load(JSON.stringify(s)).stalls[0], s.stalls[0]);
-  assert(r.tick(s, r.buildTime('esteh'), () => 0).some(e => e.kind === 'built' && e.upgraded));
+  assert(r.tick(s, r.upgradeTime(s.stalls[0]), () => 0).some(e => e.kind === 'built' && e.upgraded));
   assert.equal(s.stalls[0].level, 2);
 });
 
@@ -261,6 +265,7 @@ const dayOfStalls = (types, patch = {}) => {
   types.forEach(type => {
     const i = s.stalls.findIndex((st, n) => !st && r.fits(type, n));
     assert(r.build(s, i, type), type);
+    r.finishWork(s); // tukang terbatas
   });
   r.finishWork(s);
   Object.keys(s.stock).forEach(k => { s.stock[k] = 999; });
@@ -542,4 +547,104 @@ test('antrean: waktu layanan turun karena level dan karyawan, bantuan dadakan be
   s.time += 61;
   assert.equal(r.serveMinutes(s, i), base);
   assert(!r.INCIDENTS.antrean.when(r.newState()));
+});
+
+test('lapak kecil tetap untung walau dikirim kilat', () => {
+  for (const type of ['esteh', 'gulali', 'cilok', 'jagung']) {
+    const g = r.GOODS[type];
+    assert(r.deliveryPrice(g.item, 1, 20, true) < g.fair * 20, type);
+  }
+});
+
+test('daftar belanja mengikuti ramalan, nilai jual mengikuti harga lapak', () => {
+  const s = r.newState();
+  assert.deepEqual(r.shoppingList(s), []);
+  s.stalls[0] = { type: 'esteh', level: 1, price: 4000, kondisi: 100 };
+  const [buy] = r.shoppingList(s);
+  assert(buy.item === 'teh' && buy.qty >= r.forecast(s).expected);
+  s.stock.teh = 999;
+  assert.deepEqual(r.shoppingList(s), []);
+  assert.equal(r.saleValue(s, 'teh', 5), 20000);
+  assert.equal(r.saleValue(s, 'gula', 5), null);
+});
+
+test('Balai membatasi level dan jenis bangunan, tukang membatasi pekerjaan', () => {
+  const s = rules.newState();
+  s.money = 1e9;
+  s.lots.fill(true);
+  assert(!rules.build(s, 3, 'bianglala'), 'terkunci di Balai 1');
+  assert(rules.build(s, 0, 'esteh') && rules.build(s, 2, 'gulali'));
+  assert(!rules.build(s, 4, 'cilok'), 'dua tukang sedang sibuk');
+  rules.finishWork(s);
+  assert(!rules.upgrade(s, 0), 'Lv2 perlu Balai 2');
+  assert(rules.upgradeBalai(s));
+  rules.finishWork(s);
+  assert.equal(s.balai, 2);
+  assert(rules.upgrade(s, 0));
+  assert(!rules.upgradeBalai(s), 'Balai 3 perlu pangkat 2');
+  s.coins = 100;
+  assert(rules.rush(s, 0));
+  assert.equal(s.stalls[0].level, 2);
+});
+
+test('pekerjaan panjang tidak selesai hanya karena malam berganti', () => {
+  const s = r.newState();
+  s.stalls[0] = { type: 'esteh', level: 6, price: 8000, kondisi: 100, work: 5000, total: 5000, next: 7 };
+  s.time = r.CLOSE - 1;
+  r.tick(s, 1);
+  assert.equal(s.stalls[0].work, 5000 - 1 - 420);
+});
+
+test('EXP berhenti di batas pangkat dan naik lewat ujian', () => {
+  const s = r.newState();
+  r.gainXp(s, 1e9);
+  assert.equal(r.levelOf(s), 10);
+  assert.equal(s.coins, 20, 'koin di level 5 dan 10');
+  s.money = 1e6;
+  assert(r.takeExam(s));
+  assert.equal(r.gradeExam(s, { sold: 10, visitors: 10, soldOut: 0, pricey: 0, queued: 0 }).passed, false);
+  assert.equal(r.examBlock(s), 'Coba lagi mulai hari ke-4');
+  s.day = 4;
+  assert(r.takeExam(s));
+  assert(r.gradeExam(s, { sold: 45, visitors: 46, soldOut: 1, pricey: 0, queued: 0 }).passed);
+  assert.equal(s.rank, 2);
+  assert(r.xpFor(100) > r.xpFor(10) * 500);
+  assert.equal(r.xpFor(1), 0);
+});
+
+test('fitur unik bangunan aktif di level 5 dan 10', () => {
+  const at = level => ({ type: 'esteh', level });
+  assert.equal(r.servers(at(5)), 2);
+  assert.equal(r.servers(at(10)), 5);
+  assert.equal(r.fairPrice(at(5)), Math.round(4000 * r.FAIR_BY_LEVEL[4] * 1.12));
+  assert.equal(Object.keys(r.PERKS).sort().join(), Object.keys(r.GOODS).sort().join());
+});
+
+test('simpanan lama tidak kehilangan apa pun', () => {
+  const old = rules.newState();
+  for (const key of ['xp', 'rank', 'coins', 'balai', 'balaiWork', 'builders']) delete old[key];
+  old.stalls[0] = { type: 'esteh', level: 3, price: 6000 };
+  const s = rules.load(JSON.stringify(old));
+  assert.equal(s.stalls[0].level, 3);
+  assert.equal(s.balai, 3);
+  assert.equal(s.rank, 2);
+  assert.equal(rules.levelOf(s), 10);
+  assert.deepEqual(rules.load(JSON.stringify(s)), s, 'muat ulang tidak mengubah apa pun');
+});
+
+test('event pasar diumumkan dari nomor hari dan mengubah harga', () => {
+  const days = Array.from({ length: 400 }, (_, i) => i + 1);
+  const seen = new Set(days.map(d => r.marketEventOn(d)?.id).filter(Boolean));
+  assert.equal(seen.size, r.MARKET_EVENTS.length);
+  assert(days.filter(d => !r.marketEventOn(d)).length > 200, 'tidak setiap hari ada event');
+});
+
+test('Malam Ujian menunggu pemain: tidak dinilai saat game ditutup', () => {
+  const s = r.newState();
+  r.gainXp(s, 1e9);
+  s.money = 1e6;
+  assert(r.takeExam(s));
+  s.time = r.CLOSE - 1;
+  r.tick(s, 1, Math.random, true);
+  assert(s.exam && s.rank === 1 && !s.examAfter);
 });

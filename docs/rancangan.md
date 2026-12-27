@@ -1,0 +1,24 @@
+# Rancangan pengembangan Lentera Malam
+
+Disepakati 28 Desember 2026. Dikerjakan bertahap; tiap tahap dicoba dulu sebelum lanjut. Angka jam dan biaya adalah sasaran awal, disetel lewat simulasi.
+
+## Tahap
+
+1. **Ekonomi dan konfirmasi beli.** Ongkir lebih murah (antar 1,05× + Rp3.000, kilat 1,15× + Rp5.000), untung lapak kecil naik sekitar 30%, semua pembelian dikonfirmasi, peringatan stok menampilkan untung, tombol belanja untuk besok.
+2. **HUD dan panel.** Gaya properti pasar malam (kayu, tenda, lampion), ikon clay, tanpa library komponen, HP tetap didukung.
+3. **Informasi.** Ramalan pembeli sebelum buka dan hitungan langsung, laporan detail, saran bahan, harga, dan bangunan dengan tombol Terapkan.
+4. **Progresi.** Lihat di bawah.
+5. **Event pasar.** Sekitar 8 event harga bahan dan daya beli, 1–3 hari, diumumkan sehari sebelumnya.
+6. **Fitur tambahan.** Target harian, pembeli VIP, ulasan, dekorasi, pencapaian, level karyawan, Koin Lentera.
+
+## Progresi
+
+- **Level pemain 1–100**, 10 pangkat. EXP berhenti di batas pangkat sampai lulus Malam Ujian. EXP dari pembeli terlayani (VIP lebih besar), dikali kepuasan dan kondisi pasar, ditambah ragam, prestasi sekali saja, dan target harian; lapak yang itu-itu saja memberi makin sedikit; offline hanya 20%. Gerbang pangkat bisa meminta reputasi, blok, kota, wahana.
+- **Sasaran jam aktif:** pangkat 2 = 6, 3 = 18, 4 = 40, 5 = 70, 6 = 115, 7 = 170, 8–10 = 250–500.
+- **Pangkat membuka:** 1 ramalan dan saran, 2 target harian, 3 ulasan, 4 level karyawan, 5 pembeli VIP, 6 dekorasi, 7 pencapaian langka, 8–10 gelar dan bonus besar.
+- **Gagal ujian:** hanya biaya pendaftaran hilang, coba lagi 3 malam game kemudian.
+- **Balai Pasar Lv1–10** (seperti Town Hall): level bangunan lain tidak boleh melebihinya; menentukan jenis dan jumlah bangunan; Balai Lv N butuh pangkat N−1 (kalau butuh pangkat N, tidak ada upgrade sama sekali di 6 jam pertama).
+- **Tukang** 2, bisa sampai 5. Lama kerja: Lv2–3 beberapa jam, Lv4–6 1–2 hari, Lv7–8 3–4 hari, Lv9–10 5–7 hari (waktu game).
+- **Bangunan Lv1–10:** harga jual, kecepatan, kapasitas naik; 2 fitur unik per bangunan (Lv5 dan Lv10); 4 bentuk gambar (Lv1, 4, 7, 10), dibuat dari lantai, tiang, dan atap menurut kategori dan ukuran, bukan gambar terpisah per bangunan.
+- **Koin Lentera** hanya dari bermain (ujian, pencapaian, level kelipatan 5, target mingguan, event). Untuk percepatan (satu-satunya cara), tukang ke-3 sampai ke-5, dekorasi eksklusif. Tidak bisa membeli EXP, pangkat, atau kelulusan.
+- **Simpanan lama:** tidak ada yang turun atau terkunci; Lv3 tetap Lv3 dan Balai mulai di Lv3.

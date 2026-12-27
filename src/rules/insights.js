@@ -1,0 +1,78 @@
+// Ramalan pembeli dan saran: belanja, harga, dan bangunan berikutnya.
+import { UNLOCK, buildBlock, upgradeBlock } from './balai.js';
+import { FAIR_BY_LEVEL, FACILITY_MIN_STALLS, GOODS, ITEMS, OPEN, PATIENCE } from './constants.js';
+import { marketFactor } from './market-events.js';
+import { crowdPerHour, stallWeights } from './simulation.js';
+import { fairPrice, fits, has, isOpen, isStall, stallCount, upgradeCost } from './stalls.js';
+
+// Perkiraan pengunjung satu malam, dengan rentang ±12%.
+export function forecast(s) {
+  if (!s.stalls.some(isOpen) || s.libur) return { expected: 0, low: 0, high: 0 };
+  let expected = 0;
+  for (let hour = 0; hour < 6; hour++) expected += crowdPerHour(s, hour);
+  expected = Math.round(expected);
+  return { expected, low: Math.floor(expected * 0.88), high: Math.ceil(expected * 1.12) };
+}
+
+// Perkiraan peminat tiap bahan malam ini.
+export function demand(s) {
+  const { expected } = forecast(s), open = s.stalls.map((st, i) => (isOpen(st) ? i : -1)).filter(i => i >= 0);
+  const weights = stallWeights(s, open), total = weights.reduce((a, b) => a + b, 0), need = {};
+  open.forEach((plot, n) => {
+    const item = GOODS[s.stalls[plot].type].item;
+    need[item] = (need[item] ?? 0) + (expected * weights[n]) / total;
+  });
+  return need;
+}
+
+// Kekurangan untuk malam ini (atau besok): peminat +10% dikurangi gudang dan kiriman di jalan.
+export function shoppingList(s) {
+  return Object.entries(demand(s)).map(([item, want]) => {
+    const coming = s.orders.filter(o => o.item === item).reduce((sum, o) => sum + o.qty, 0);
+    return { item, qty: Math.min(999, Math.ceil(want * 1.1) - s.stock[item] - coming) };
+  }).filter(x => x.qty > 0);
+}
+
+// Harga yang disarankan: harga wajar hari ini, dibulatkan ke bawah 500.
+export const bestPrice = (s, st) => Math.max(500, Math.floor((fairPrice(st) * marketFactor(s.day, 'willing')) / 500) * 500);
+
+export const priceTips = s => s.stalls.map((st, plot) => (isStall(st) && st.price !== bestPrice(s, st) ? { plot, type: st.type, from: st.price, to: bestPrice(s, st) } : null)).filter(Boolean);
+
+export function applyPrices(s) {
+  const tips = priceTips(s);
+  tips.forEach(t => { s.stalls[t.plot].price = t.to; });
+  return tips.length > 0;
+}
+
+// Pilihan bangun atau tingkatkan dengan balik modal tercepat (malam).
+export function buildTips(s) {
+  const visitors = Math.max(20, forecast(s).expected), count = Math.max(1, stallCount(s));
+  const tips = [];
+  s.stalls.forEach((st, plot) => {
+    if (!isStall(st) || upgradeBlock(s, st)) return;
+    const gain = (visitors / count) * 0.6 * GOODS[st.type].fair * (FAIR_BY_LEVEL[st.level] - FAIR_BY_LEVEL[st.level - 1] + 0.08);
+    tips.push({ kind: 'upgrade', plot, type: st.type, cost: upgradeCost(st), nights: Math.ceil(upgradeCost(st) / gain) });
+  });
+  const free = s.stalls.map((st, i) => (!st && s.lots[i] ? i : -1)).filter(i => i >= 0);
+  Object.keys(UNLOCK).filter(type => !GOODS[type].facility && !buildBlock(s, type)).forEach(type => {
+    const plot = free.find(i => fits(type, i));
+    if (plot === undefined) return;
+    const g = GOODS[type], have = s.stalls.some(st => st?.type === type);
+    const gain = (visitors / (count + 1)) * (have ? 0.3 : 0.7) * (g.fair - ITEMS[g.item].cost);
+    tips.push({ kind: 'build', plot, type, cost: g.build, nights: Math.ceil(g.build / gain) });
+  });
+  return tips.sort((a, b) => a.nights - b.nights).slice(0, 3);
+}
+
+// Masalah yang menunggu sebelum pasar buka.
+export function cautions(s) {
+  const out = [];
+  if (stallCount(s) >= FACILITY_MIN_STALLS - 1) {
+    for (const [type, why] of [['sampah', 'pasar cepat kotor'], ['toilet', 'pengunjung pulang cepat'], ['mushola', 'sepi di jam magrib']])
+      if (!has(s, type) && UNLOCK[type] <= s.balai) out.push(`Belum ada ${GOODS[type].name}: ${why}.`);
+  }
+  if (s.time < OPEN && shoppingList(s).length) out.push('Stok belum cukup untuk perkiraan pembeli.');
+  const lines = Object.values(s.night.stalls).filter(r => r.queued > 3);
+  lines.forEach(r => out.push(`${GOODS[r.type].name}: antrean melewati batas sabar ${PATIENCE} menit. Tingkatkan atau tambah lapak.`));
+  return out;
+}

@@ -30,3 +30,14 @@ export function svg(name, size = 22) {
   node.append(path);
   return node;
 }
+
+// Ikon clay (dirender dari art/clay/ui.js) untuk menu dan papan.
+const ART = import.meta.glob('../assets/ui/*.png', { eager: true, import: 'default' });
+
+export function art(name, size = 30) {
+  const image = new Image(size, size);
+  image.src = ART[`../assets/ui/ui_${name}.png`];
+  image.alt = '';
+  image.className = 'art';
+  return image;
+}

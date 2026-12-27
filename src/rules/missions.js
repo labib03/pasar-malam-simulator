@@ -1,5 +1,5 @@
 // Misi.
-import { GOODS, MAX_LEVEL } from './constants.js';
+import { DELUXE_LEVEL, GOODS } from './constants.js';
 import { stallCount, variety } from './stalls.js';
 
 export const MISSIONS = [
@@ -7,7 +7,7 @@ export const MISSIONS = [
   { text: 'Layani 20 pembeli dalam semalam', reward: 40000, done: (s, n) => n?.sold >= 20 },
   { text: 'Omzet Rp250.000 dalam semalam', reward: 60000, done: (s, n) => n?.revenue >= 250000 },
   { text: 'Dirikan lapak petak 3x3', reward: 75000, done: s => s.stalls.some(st => st && GOODS[st.type].size === 3) },
-  { text: 'Tingkatkan lapak sampai level 3', reward: 75000, done: s => s.stalls.some(st => st?.level === MAX_LEVEL) },
+  { text: 'Tingkatkan lapak sampai level 3', reward: 75000, done: s => s.stalls.some(st => st?.level >= DELUXE_LEVEL) },
   { text: 'Beli blok lahan kedua', reward: 100000, done: s => s.blocks[1] },
   { text: 'Pasang wahana petak 4x4', reward: 150000, done: s => s.stalls.some(st => st && GOODS[st.type].size === 4) },
   { text: 'Bangun parkiran', reward: 150000, done: s => s.parking },

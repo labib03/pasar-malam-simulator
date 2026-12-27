@@ -63,6 +63,7 @@ export const persistenceMethods = {
       this.place = 'world';
       this.market.scene.switch('world');
     }
+    $('confirm').close(); // harga dan hari sudah berubah
     this.selected = null;
     this.carry = 0;
     this.world.clearPeople();

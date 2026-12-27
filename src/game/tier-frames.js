@@ -1,0 +1,11 @@
+// Ukuran sprite tahapan bangunan; dipakai perender (art/clay/tiers.js) dan peta.
+// [lebar, tinggi, jangkarX, jangkarY] untuk petak bersisi n.
+export const tierFrame = n => {
+  const w = n * 50 + 40, h = n * 24 + 190;
+  return [w, h, w / 2, h - n * 12 - 14];
+};
+
+export const BALAI_FRAME = [220, 250, 110, 200];
+
+// Level 1–3 polos, 4–6 tahap 2, 7–9 tahap 3, 10 tahap 4.
+export const tierOf = level => (level >= 10 ? 4 : level >= 7 ? 3 : level >= 4 ? 2 : 1);

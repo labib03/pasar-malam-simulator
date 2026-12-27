@@ -8,7 +8,7 @@ import { PLOTS, blockOf } from '../rules/places.js';
 import { tick } from '../rules/simulation.js';
 import { load } from '../rules/state.js';
 import { $, SAVE, icon, neededItems, rp } from './dom.js';
-import { svg } from './icons.js';
+import { art, svg } from './icons.js';
 import { reportView } from './views/report.js';
 import { endingView } from './views/screens.js';
 
@@ -44,7 +44,7 @@ export const ui = {
 
   // Jam berhenti saat dijeda, laporan terbuka, atau tab disembunyikan.
   beat(ms) {
-    if (!this.speed || document.hidden || $('popup').open) return;
+    if (!this.speed || document.hidden || $('popup').open || $('confirm').open) return;
     this.carry += (ms / MS_PER_MINUTE) * this.speed;
     const minutes = Math.floor(this.carry);
     if (!minutes) return;
@@ -58,7 +58,8 @@ export const ui = {
     events.forEach(e => {
       if (e.kind === 'visit') {
         if (world) this.world.visit(e, this.speed || 1);
-        if (e.price && Math.random() < 0.15) sfx('coin');
+        if (e.vip) { this.say(`Pembeli VIP memborong: +${rp(e.price)}!`); sfx('coin'); }
+        else if (e.price && Math.random() < 0.15) sfx('coin');
       } else if (e.kind === 'delivery') {
         const text = `+${e.qty} ${ITEMS[e.item].icon} diantar`;
         this.say(`Kiriman tiba: ${e.qty} ${ITEMS[e.item].name}.`);
@@ -73,6 +74,11 @@ export const ui = {
           this.world.celebrate(e.plot, e.upgraded ? 'Naik level!' : 'Selesai!');
         }
         if (this.selected?.kind === 'plot' && this.selected.id === e.plot) this.sheet();
+      } else if (e.kind === 'balai') {
+        this.say(`Balai Pasar naik ke level ${e.level}!`);
+        sfx('fanfare');
+        if (world) this.world.signature = '';
+        if (this.selected) this.sheet();
       } else if (e.kind === 'incident') {
         this.speed = 1; // beri waktu untuk memutuskan
         this.say(INCIDENTS[e.type].title);
@@ -125,7 +131,7 @@ export const ui = {
     $('mute').setAttribute('aria-pressed', isMuted());
     document.querySelectorAll('[data-speed]').forEach(b => b.setAttribute('aria-pressed', Number(b.dataset.speed) === this.speed));
     const home = this.place === 'world';
-    $('travel').replaceChildren(svg(home ? 'basket' : 'home'), home ? 'Pasar induk' : 'Pulang');
+    $('travel').replaceChildren(art(home ? 'basket' : 'lantern', 36), home ? 'Pasar induk' : 'Pulang');
     this.sheet();
     this.sync();
   },
@@ -145,6 +151,27 @@ export const ui = {
     this.save();
     this.render();
     this.checkWin();
+  },
+
+  // Semua pembelian lewat sini, supaya salah ketuk tidak langsung membayar.
+  ask(title, cost, buy, note = '') {
+    const d = $('confirm'), money = this.state.money;
+    if (cost > money) return this.act(false);
+    $('confirm-title').textContent = title;
+    $('confirm-body').textContent = `Bayar ${rp(cost)}. Sisa uang ${rp(money - cost)}.${note && `\n${note}`}`;
+    d.returnValue = '';
+    d.onclose = () => { if (d.returnValue === 'ya') buy(); };
+    d.showModal();
+  },
+
+  askCoins(title, price, buy) {
+    const d = $('confirm'), coins = this.state.coins;
+    if (price > coins) return this.act(false, '', 'Koin tidak cukup.');
+    $('confirm-title').textContent = title;
+    $('confirm-body').textContent = `Bayar ${price} Koin Lentera. Sisa ${coins - price} koin.`;
+    d.returnValue = '';
+    d.onclose = () => { if (d.returnValue === 'ya') buy(); };
+    d.showModal();
   },
 
   travel() {

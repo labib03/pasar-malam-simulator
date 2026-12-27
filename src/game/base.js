@@ -7,8 +7,12 @@ const sheetKey = name => `sheet${FRAMES[name][6]}`;
 // Ganti pose: frame bisa berada di lembar lain, jadi teksturnya ikut ditentukan.
 export const pose = (sprite, name) => sprite.setTexture(sheetKey(name), name);
 
+// Tahapan bangunan dan Balai: satu gambar per berkas (lihat art/clay/tiers.js).
+const TIERS = import.meta.glob('../assets/tier/*.png', { eager: true, import: 'default' });
+
 export class Base extends Phaser.Scene {
   preload() {
+    Object.entries(TIERS).forEach(([path, url]) => this.load.image(path.slice(path.lastIndexOf('/') + 1, -4), url));
     SHEETS.forEach((url, n) => this.load.image(`sheet${n}`, url));
   }
 
@@ -27,6 +31,10 @@ export class Base extends Phaser.Scene {
   art(x, y, name, scale = 1) {
     const [, , w, h, ax, ay] = FRAMES[name];
     return this.add.image(x, y, sheetKey(name), name).setOrigin(ax / w, ay / h).setScale(scale / 2);
+  }
+
+  plate(x, y, name, [w, h, ax, ay]) {
+    return this.add.image(x, y, name).setOrigin(ax / w, ay / h).setScale(0.5);
   }
 
   label(x, y, value, color = '#fff4da', background = '#2b2456', size = 13) {
