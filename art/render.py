@@ -1,11 +1,13 @@
 # sheet-N.svg -> src/assets/sheet-N.png skala 2, latar transparan, lewat Chrome (pip install playwright pillow).
-import pathlib, re
+import json, pathlib, re
 from PIL import Image
 from playwright.sync_api import sync_playwright
 
 art = pathlib.Path(__file__).resolve().parent
 out = art.parent / 'src' / 'assets'
 out.mkdir(parents=True, exist_ok=True)
+# Sprite 3D (art/clay/out, lihat art/clay/render.py) menimpa gambar vektor dengan nama yang sama.
+frames = json.loads((art / 'frames.json').read_text())
 for old in out.glob('sheet-*.png'):
     old.unlink()
 with sync_playwright() as p:
@@ -18,6 +20,14 @@ with sync_playwright() as p:
         png = out / (file.stem + '.png')
         page.screenshot(path=str(png), omit_background=True, full_page=True)
         page.close()
-        Image.open(png).save(png, optimize=True)
+        sheet = Image.open(png).convert('RGBA')
+        for name, (x, y, fw, fh, _, _, n) in frames.items():
+            clay = art / 'clay' / 'out' / f'{name}.png'
+            if file.stem == f'sheet-{n}' and clay.exists():
+                sprite = Image.open(clay)
+                if sprite.size != (fw * 2, fh * 2):
+                    raise SystemExit(f'{name}: ukuran sprite 3D tidak cocok, jalankan art/clay/render.py lagi')
+                sheet.paste(sprite, (x * 2, y * 2))
+        sheet.save(png, optimize=True)
         print(png.name, w * 2, h * 2)
     browser.close()

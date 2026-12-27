@@ -18,7 +18,7 @@ export class Base extends Phaser.Scene {
       if (!sheet.has(name)) sheet.add(name, 0, x * 2, y * 2, w * 2, h * 2);
     });
     this.people = [];
-    this.cameras.main.setBackgroundColor('#6f9e58');
+    this.cameras.main.setBackgroundColor('#b0db6a');
     this.overlay = this.add.rectangle(0, 400, 8000, 5000, 0, 0).setDepth(9000);
     this.controls();
   }

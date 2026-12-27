@@ -46,12 +46,12 @@ export class World extends Base {
 
   drawMap() {
     this.paintGround('ground', this.bounds, [-10, this.edge + 14, -8, 36], (c, r, odd) => {
-      if (ROAD.includes(r)) return 0x55586a;
-      if (r === ROAD[0] - 1 || r === ROAD[1] + 1) return odd ? 0xb9bcc8 : 0xaeb1be;
+      if (ROAD.includes(r)) return 0xc29385;
+      if (r === ROAD[0] - 1 || r === ROAD[1] + 1) return odd ? 0xf6e8dc : 0xf0dfd2;
       if (r >= RIVER) return r === RIVER ? this.look.shore : this.look.water;
-      if (inRect({ c, r }, PARK)) return 0x737690;
+      if (inRect({ c, r }, PARK)) return 0xdcc0d0;
       if (BLOCK_AT.slice(0, this.blocks).some((b, n) => inRect({ c, r }, blockRect(n)))) return this.look.lot[(c * 7 + r * 13 + 999) % 3];
-      if (ui.state.city < 2 && r <= -3) return (c + 999) % 5 ? (r % 2 ? 0x9cc256 : 0x8fb84e) : 0x8a6a48; // sawah berpematang
+      if (ui.state.city < 2 && r <= -3) return (c + 999) % 5 ? (r % 2 ? 0xc8e680 : 0xbcde76) : 0xcfa686; // sawah berpematang
       return this.look.grass[(c * 5 + r * 11 + 999) % 4];
     }, g => {
       // Kerikil di lahan, riak di sungai, lis trotoar.
@@ -59,13 +59,13 @@ export class World extends Base {
       for (let n = 0; n < 1400; n++) {
         const c = rnd.realInRange(-8, this.edge + 12), r = rnd.realInRange(-6, 34), p = iso(c, r);
         if (r >= RIVER + 1) g.lineStyle(2, 0xbfe6f5, 0.45).lineBetween(p.x - 9, p.y, p.x + 9, p.y);
-        else if (BLOCK_AT.some((b, i) => inRect({ c, r }, blockRect(i)))) g.fillStyle(rnd.pick([0xb89668, 0xe6cda2]), 0.8).fillEllipse(p.x, p.y, rnd.between(3, 7), rnd.between(2, 4));
+        else if (BLOCK_AT.some((b, i) => inRect({ c, r }, blockRect(i)))) g.fillStyle(rnd.pick([0xe8c4a4, 0xfff0dc]), 0.8).fillEllipse(p.x, p.y, rnd.between(3, 7), rnd.between(2, 4));
       }
       [ROAD[0] - 1, ROAD[0], ROAD[1] + 1, ROAD[1] + 2, RIVER].forEach(r => {
         const a = iso(-10, r), b = iso(this.edge + 14, r);
-        g.lineStyle(3, r === RIVER ? 0xc9b48a : 0x8b8ea2).lineBetween(a.x, a.y, b.x, b.y);
+        g.lineStyle(3, r === RIVER ? 0xf2ddb8 : 0xaa7d70).lineBetween(a.x, a.y, b.x, b.y);
       });
-      g.lineStyle(2, 0xf2e9c9, 0.8);
+      g.lineStyle(2, 0xfff6e6, 0.9);
       for (let c = -10; c < this.edge + 14; c += 2) {
         const a = iso(c, ROAD[1]), b = iso(c + 1, ROAD[1]);
         g.lineBetween(a.x, a.y, b.x, b.y);
@@ -113,7 +113,7 @@ export class World extends Base {
             new Phaser.Math.Vector2(x, y - 37), new Phaser.Math.Vector2((x + nx) / 2, (y + ny) / 2 - 26), new Phaser.Math.Vector2(nx, ny - 37)).getPoints(8));
           const hang = this.art((x + nx) / 2, (y + ny) / 2 - 32, 'lantern' + (k % 2)).setDepth(Math.max(y, ny));
           this.sway(hang, 6, 1300 + (k % 4) * 170);
-          this.lamps.push(this.add.circle(hang.x, hang.y + 12, 17, 0xffb84d, 0.22).setDepth(9001).setBlendMode('ADD'));
+          this.lamps.push(this.add.circle(hang.x, hang.y + 12, 12, 0xff9a2a, 0.14).setDepth(9001).setBlendMode('ADD'));
         }
       });
     });

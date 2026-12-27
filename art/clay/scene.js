@@ -1,0 +1,267 @@
+// Menyusun semua sprite 3D dalam satu lembar lalu merendernya sekali dengan path tracing.
+// Ukuran dan titik jangkar tiap frame diambil dari art/frames.json, jadi game tidak perlu diubah.
+import * as THREE from 'three';
+import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+import { DenoiseMaterial, WebGLPathTracer, GradientEquirectTexture } from 'three-gpu-pathtracer';
+import { scene, mat, gold, glass, glow, add, box, ball, cyl, pill, torus, puck, tube, sign, canopy, limb, character } from './kit.js';
+
+const query = new URLSearchParams(location.search);
+const SET = query.get('set'), SAMPLES = Number(query.get('samples'));
+const S = 3; // piksel render per piksel game (hasil diperkecil ke 2x)
+const PPU = 28; // piksel game per satuan model
+const FRAMES = await (await fetch('/art/frames.json')).json();
+
+// ---------- karakter ----------
+const LOOKS = [
+  { shirt: '#ff9f43', hair: '#4a302b', cap: '#f4606a' },
+  { shirt: '#8d6bd6', hijab: '#ff8fae', dress: true, long: true, bag: '#ffd23f' },
+  { shirt: '#35a7c9', peci: '#2f2a44', hair: '#3b2a2f', mustache: '#3b2a2f', wide: 1.1 },
+  { shirt: '#ffd23f', pants: '#f4606a', hair: '#2f2230', style: 'fringe', hold: true, small: true },
+  { shirt: '#ff7a9a', hair: '#7a4630', style: 'long', dress: true, bun: true },
+  { shirt: '#6fc3ff', hair: '#5a362e', style: 'fringe', tails: true, dress: true, small: true },
+  { shirt: '#eef3fa', hair: '#d9d4e2', brow: '#b9b2c6', glasses: true, mustache: '#c9c2d4', pants: '#8a5a44', style: 'parted' },
+  { shirt: '#46c08a', hijab: '#f2b35a', long: true },
+];
+const SELLERS = [
+  { shirt: '#ff9f43', hair: '#4a302b', cap: '#f4606a', apron: '#35b7a4' },
+  { shirt: '#8d6bd6', hijab: '#3fc4b0', apron: '#fff1d6', long: true },
+  { shirt: '#8ac53e', hair: '#3b2a2f', cap: '#2f2a4f', apron: '#ffd9a0' },
+  { shirt: '#f4606a', hair: '#2f2230', style: 'parted', apron: '#fff1d6' },
+];
+const FACE = Math.PI / 4 + 0.12; // menghadap kamera, sedikit serong
+
+function person(o, extra) {
+  const g = new THREE.Group(), body = new THREE.Group();
+  body.rotation.y = FACE;
+  body.scale.setScalar(o.small ? 0.84 : 1);
+  if (o.noLegs) body.position.y = -0.47; // jangkar di pinggang
+  g.add(body);
+  scene.add(g);
+  g.updateMatrixWorld(true);
+  const c = character(body, o);
+  extra?.(c);
+  return g;
+}
+
+// ---------- lapak ----------
+// Gerobak beratap; tinggi meja disamakan dengan posisi penjual di game.
+function cart({ body, trim, roof, stripe = '#fff4dc', w = 2.5, roofY = 3.28, umbrella }) {
+  const g = new THREE.Group();
+  box(g, w, 0.9, 1.35, body, 0, 0.72, 0, 0.22);
+  box(g, w + 0.22, 0.17, 1.56, trim, 0, 1.24, 0, 0.08);
+  for (const dx of [-w / 2 + 0.25, w / 2 - 0.25]) {
+    torus(g, 0.28, 0.085, '#6d4f7c', dx, 0.36, 0.74);
+    for (let k = 0; k < 6; k++) box(g, 0.48, 0.05, 0.05, '#f0c98a', dx, 0.36, 0.74, 0.015).rotation.z = (k / 6) * Math.PI;
+    ball(g, 0.1, gold, dx, 0.36, 0.78);
+  }
+  if (!umbrella) {
+    for (const dx of [-w / 2 + 0.05, w / 2 - 0.05]) for (const dz of [-0.6, 0.6]) cyl(g, 0.055, 0.055, roofY - 1.3, '#f2d29a', dx, (roofY + 1.3) / 2, dz);
+    if (roof) canopy(g, w + 0.3, 1.7, roofY, roof, stripe);
+  }
+  return g;
+}
+
+function teaStall() {
+  const base = cart({ body: '#2fb3a0', trim: '#ffd9a0', roof: '#2fb3a0' });
+  cyl(base, 0.34, 0.34, 0.12, '#1f8f80', -0.78, 1.38, -0.1);
+  cyl(base, 0.3, 0.3, 0.5, '#e8943a', -0.78, 1.68, -0.1);
+  cyl(base, 0.33, 0.33, 0.68, glass, -0.78, 1.78, -0.1);
+  puck(base, 0.36, 0.16, '#1f8f80', -0.78, 2.1, -0.1);
+  ball(base, 0.08, gold, -0.78, 2.33, -0.1);
+  const front = new THREE.Group();
+  sign(front, 'ES TEH', 1.6, 0.46, 0, 0.78, 0.72, '#e8605a');
+  [[0.45, 0.45], [0.82, 0.32], [1.08, 0.55]].forEach(([x, z]) => {
+    cyl(front, 0.14, 0.11, 0.3, '#f6a94a', x, 1.5, z);
+    cyl(front, 0.155, 0.14, 0.42, glass, x, 1.55, z);
+    cyl(front, 0.022, 0.022, 0.4, '#ff5c66', x + 0.06, 1.85, z).rotation.z = -0.3;
+  });
+  for (const [x, z] of [[-0.3, 0.6], [-0.05, 0.5], [-0.2, 0.34]]) ball(front, 0.13, '#ffd83b', x, 1.45, z);
+  return { base, front };
+}
+
+function candyStall() {
+  const base = cart({ body: '#ff7fa8', trim: '#fff0cf', umbrella: true, w: 2.3 });
+  cyl(base, 0.06, 0.06, 2.2, '#f2d29a', -0.85, 2.4, -0.55);
+  const n = 12, r = 1.45, cx = -0.45, cy = 2.3, cz = -0.45;
+  for (let k = 0; k < n; k++) {
+    const a = (k / n) * Math.PI * 2, c = k % 2 ? '#fff4dc' : '#ff7fa8';
+    add(base, new THREE.SphereGeometry(r, 8, 16, a, (Math.PI * 2) / n, 0, Math.PI * 0.34), mat(c), cx, cy, cz);
+    const mid = a + Math.PI / n, rim = r * Math.sin(Math.PI * 0.34);
+    ball(base, 0.19, c, cx - Math.cos(mid) * rim * 0.97, cy + r * Math.cos(Math.PI * 0.34), cz + Math.sin(mid) * rim * 0.97).scale.y = 0.7;
+  }
+  ball(base, 0.11, gold, cx, cy + r + 0.05, cz);
+  const front = new THREE.Group();
+  sign(front, 'GULALI', 1.4, 0.44, 0, 0.78, 0.72, '#8a5fc4');
+  [[-0.95, 0.5, '#ffb0d0'], [0.7, 0.55, '#a9dcff'], [1.05, 0.2, '#ffe37a']].forEach(([x, z, c], i) => {
+    const y = 1.75 + (i % 2) * 0.16;
+    cyl(front, 0.03, 0.03, y - 1.3, '#f4d9a6', x, (y + 1.3) / 2, z);
+    for (let k = 0; k < 16; k++) { const t = k * 2.4, h = -0.2 + (k / 16) * 0.42, rr = Math.sqrt(1 - (h / 0.26) ** 2) * 0.2; ball(front, 0.14, mat(c, 0.95), x + Math.cos(t) * rr, y + h, z + Math.sin(t) * rr); }
+  });
+  return { base, front };
+}
+
+function meatballStall() {
+  const base = cart({ body: '#f4694e', trim: '#ffd9a0', w: 3.1, roofY: 3.35 });
+  box(base, 3.45, 0.22, 1.85, '#f4694e', 0, 3.42, 0, 0.1);
+  for (let k = 0; k < 9; k++) {
+    const x = -1.52 + k * 0.38, c = k % 2 ? '#fff4dc' : '#f4694e';
+    const lip = add(base, new THREE.CylinderGeometry(0.19, 0.19, 0.09, 28, 1, false, Math.PI * 1.5, Math.PI), c, x, 3.34, 0.9);
+    lip.rotation.x = Math.PI / 2;
+  }
+  const profile = [[0, 0], [0.55, 0], [0.62, 0.14], [1.1, 0.42], [1.34, 0.86], [1.38, 1.0], [1.3, 1.03], [1.24, 0.9], [0, 0.82]];
+  const bowl = new THREE.Group();
+  bowl.position.set(0, 3.52, 0);
+  bowl.scale.setScalar(0.88);
+  base.add(bowl);
+  add(bowl, new THREE.LatheGeometry(profile.map(p => new THREE.Vector2(...p)), 64), mat('#fdf8f0', 0.25));
+  torus(bowl, 1.32, 0.075, '#f4694e', 0, 1.02, 0).rotation.x = Math.PI / 2;
+  torus(bowl, 1.17, 0.05, '#35a7c9', 0, 0.55, 0).rotation.x = Math.PI / 2;
+  cyl(bowl, 1.22, 1.22, 0.08, mat('#f2ab3c', 0.18), 0, 0.87, 0);
+  for (const [x, z, r] of [[-0.55, 0.1, 0.42], [0.2, 0.5, 0.4], [0.35, -0.45, 0.44]]) ball(bowl, r, mat('#c98f74', 0.6), x, 1.02, z);
+  for (let k = 0; k < 14; k++) pill(bowl, 0.035, 0.14, '#5fb33d', Math.cos(k * 2.4) * (0.25 + (k % 4) * 0.2), 0.96, Math.sin(k * 2.4) * (0.25 + (k % 4) * 0.2)).rotation.set(1.57, 0, k);
+  for (const [x, a] of [[0.75, -0.75], [0.98, -0.9]]) cyl(bowl, 0.045, 0.06, 2.0, '#c98a54', x, 1.7, -0.35).rotation.z = a;
+  for (const [x, y, r] of [[-0.3, 1.7, 0.2], [-0.05, 2.1, 0.26], [-0.35, 2.5, 0.18]]) ball(bowl, r, '#ffffff', x, y, 0);
+  cyl(base, 0.42, 0.34, 0.5, '#c9c3d6', -1.0, 1.58, -0.15);
+  puck(base, 0.45, 0.12, '#e8e4f2', -1.0, 1.82, -0.15);
+  ball(base, 0.09, '#6d4f7c', -1.0, 1.99, -0.15);
+  const front = new THREE.Group();
+  sign(front, 'BAKSO', 1.9, 0.5, 0, 0.78, 0.72, '#2f7fbe');
+  for (const x of [0.6, 1.15]) {
+    cyl(front, 0.24, 0.15, 0.2, mat('#fdf8f0', 0.25), x, 1.43, 0.45);
+    ball(front, 0.11, '#c98f74', x - 0.05, 1.55, 0.45);
+    ball(front, 0.09, '#c98f74', x + 0.11, 1.53, 0.48);
+  }
+  return { base, front };
+}
+
+// ---------- pohon ----------
+function roundTree() {
+  const g = new THREE.Group();
+  cyl(g, 0.11, 0.17, 1.0, '#b47c5a', 0, 0.5, 0);
+  ball(g, 0.68, '#6db93e', 0, 1.45, 0);
+  for (const [x, y, z, r] of [[0.46, 1.22, 0.22, 0.42], [-0.44, 1.2, 0.12, 0.38], [0.05, 2.02, 0.05, 0.4], [0.1, 1.18, 0.5, 0.36]]) ball(g, r, '#74c043', x, y, z);
+  for (const [x, y, z] of [[0.28, 1.85, 0.5], [-0.5, 1.55, 0.5], [0.64, 1.52, 0.34], [0.05, 1.35, 0.85]]) ball(g, 0.09, '#ff8f5a', x, y, z);
+  return g;
+}
+function palmTree() {
+  const g = new THREE.Group();
+  for (let k = 0; k < 7; k++) puck(g, 0.17 - k * 0.012, 0.34, k % 2 ? '#c08a60' : '#b47c5a', Math.sin(k * 0.28) * 0.32, k * 0.3, 0, 0.08);
+  const top = [Math.sin(6 * 0.28) * 0.32, 2.3, 0];
+  for (let k = 0; k < 7; k++) {
+    const a = (k / 7) * Math.PI * 2 + 0.3, leaf = ball(g, 0.5, k % 2 ? '#74c043' : '#5fae36', top[0] + Math.cos(a) * 0.55, top[1] + 0.02, Math.sin(a) * 0.55);
+    leaf.scale.set(1.35, 0.2, 0.5);
+    leaf.rotation.set(0, -a, -0.38, 'YZX');
+  }
+  for (const [x, z] of [[-0.14, 0.14], [0.16, 0.12], [0.02, -0.16]]) ball(g, 0.15, '#c98a54', top[0] + x, top[1] - 0.15, z);
+  return g;
+}
+function banyan() {
+  const g = new THREE.Group();
+  cyl(g, 0.28, 0.45, 1.4, '#a5713f', 0, 0.7, 0);
+  for (const x of [-0.62, -0.35, 0.4, 0.68]) cyl(g, 0.045, 0.045, 1.3, '#b98561', x, 0.75, 0.25);
+  for (const [x, y, z, r] of [[0, 2.55, 0, 1.0], [-0.95, 2.05, 0.1, 0.72], [0.95, 2.05, 0.1, 0.72], [-0.4, 1.95, 0.6, 0.62], [0.5, 1.95, 0.6, 0.62], [-0.6, 2.75, -0.2, 0.6], [0.65, 2.7, -0.2, 0.6]]) ball(g, r, y > 2.4 ? '#74c043' : '#5fae36', x, y, z);
+  return g;
+}
+
+// ---------- daftar frame ----------
+const items = [];
+const item = (name, build, shadow) => items.push({ name, build, shadow });
+if (SET === 'people') {
+  LOOKS.forEach((look, n) => [0, 1, 2, 3].forEach(step => item(`walker${n}_${step}`, () => person({ ...look, step }), [12, 5])));
+  SELLERS.forEach((look, n) => [0, 1].forEach(arm => item(`seller${n}_${arm}`, () => person({ ...look, noLegs: true, wave: !!arm }), null)));
+  const porter = { shirt: '#43a047', hair: '#3b2a2f', cap: '#1f6b3a' };
+  [0, 1, 2, 3].forEach(step => item(`porter_${step}`, () => person({ ...porter, step }, c => {
+    box(c, 0.82, 0.52, 0.62, '#d9a566', 0, 2.28, 0, 0.1);
+    box(c, 0.84, 0.09, 0.64, '#a5713f', 0, 2.28, 0, 0.03);
+    box(c, 0.1, 0.54, 0.64, '#a5713f', 0, 2.28, 0, 0.03);
+  }), [12, 5]));
+  const worker = { shirt: '#f08a4b', pants: '#3f4470', hair: '#3b2a2f', cap: '#ffc94d' };
+  [0, 1].forEach(hit => item(`worker${hit}`, () => person({ ...worker, wave: !hit, hold: false }, c => {
+    const at = hit ? [0.5, 0.75, 0.25] : [0.68, 1.45, 0.1];
+    limb(c, [at, [at[0] + (hit ? 0.3 : -0.05), at[1] + (hit ? 0.12 : 0.42), at[2]]], 0.045, '#8a5a3c');
+    box(c, 0.34, 0.2, 0.2, '#8a86a0', at[0] + (hit ? 0.34 : -0.06), at[1] + (hit ? 0.14 : 0.48), at[2], 0.06);
+  }), [13, 5]));
+  item('npc_preman', () => person({ shirt: '#3a3450', pants: '#56566a', hair: '#2f2230', cap: '#c4302b', shades: true, wide: 1.15 }), [13, 5]);
+  item('npc_satpol', () => person({ shirt: '#c9a15a', pants: '#6a5a34', hair: '#2f2230', cap: '#4a5f2f' }), [13, 5]);
+  item('npc_warga', () => person({ shirt: '#8a7a9a', hijab: '#a0522d', dress: true, long: true, wave: true }), [13, 5]);
+} else {
+  const stall = (type, make, size) => {
+    item(type, () => { const g = make().base; scene.add(g); return g; }, [size * 19, size * 8]);
+    item(`${type}_front`, () => { const g = make().front; scene.add(g); return g; }, null);
+  };
+  stall('esteh', teaStall, 2);
+  stall('gulali', candyStall, 2);
+  stall('bakso', meatballStall, 3);
+  item('tree0', () => { const g = roundTree(); scene.add(g); return g; }, [20, 7]);
+  item('tree1', () => { const g = palmTree(); scene.add(g); return g; }, [20, 8]);
+  item('beringin', () => { const g = banyan(); scene.add(g); return g; }, [36, 11]);
+}
+
+// ---------- tata letak lembar ----------
+const SHEET_W = 720, PAD = 6;
+let cx = 0, cy = 0, row = 0;
+const layout = items.map(it => {
+  const [, , w, h, ax, ay] = FRAMES[it.name];
+  if (cx + w > SHEET_W) { cx = 0; cy += row + PAD; row = 0; }
+  const cell = { ...it, x: cx, y: cy, w, h, ax, ay };
+  cx += w + PAD;
+  row = Math.max(row, h);
+  return cell;
+});
+const W = SHEET_W * S, H = (cy + row) * S;
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H);
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMappingExposure = 1.05;
+document.body.append(renderer.domElement);
+
+// Kamera isometrik 2:1; satu piksel game = 1/PPU satuan.
+const unit = 1 / PPU, halfW = (SHEET_W / 2) * unit, halfH = ((cy + row) / 2) * unit;
+const camera = new THREE.OrthographicCamera(-halfW, halfW, halfH, -halfH, 0.1, 400);
+const dir = new THREE.Vector3(Math.cos(Math.PI / 6) * Math.SQRT1_2, 0.5, Math.cos(Math.PI / 6) * Math.SQRT1_2);
+camera.position.copy(dir).multiplyScalar(120);
+camera.lookAt(0, 0, 0);
+camera.updateMatrixWorld();
+const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0), up = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
+
+// Tiap benda digeser sepanjang bidang layar sampai jangkarnya tepat di selnya.
+for (const cell of layout) {
+  const g = cell.build();
+  g.position.addScaledVector(right, (cell.x + cell.ax - SHEET_W / 2) * unit).addScaledVector(up, ((cy + row) / 2 - cell.y - cell.ay) * unit);
+}
+
+scene.background = new THREE.Color('#e9e7ee');
+const env = new GradientEquirectTexture(256);
+env.topColor.set('#ffffff'); env.bottomColor.set('#cfc4e0'); env.exponent = 1.2; env.update();
+scene.environment = env;
+scene.environmentIntensity = 0.92;
+const sun = new THREE.DirectionalLight('#fff0d8', 1.7);
+sun.position.set(-4, 12, 8);
+scene.add(sun);
+scene.updateMatrixWorld(true);
+
+// Masker alfa: render biasa bentuk putih di atas hitam, dengan anti-alias.
+const saved = scene.background;
+scene.background = new THREE.Color('#000000');
+scene.overrideMaterial = new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false, side: THREE.DoubleSide });
+renderer.render(scene, camera);
+window.mask = renderer.domElement.toDataURL('image/png');
+scene.overrideMaterial = null;
+scene.background = saved;
+
+const tracer = new WebGLPathTracer(renderer);
+tracer.tiles.set(4, 4);
+tracer.bounces = 4;
+tracer.filterGlossyFactor = 0.6;
+tracer.renderDelay = 0;
+tracer.fadeDuration = 0;
+tracer.minSamples = 1;
+tracer.setScene(scene, camera);
+(function step() {
+  for (let k = 0; k < 8; k++) tracer.renderSample();
+  if (tracer.samples < SAMPLES) return setTimeout(step, 0);
+  renderer.setRenderTarget(null);
+  new FullScreenQuad(new DenoiseMaterial({ map: tracer.target.texture, sigma: 1.6, threshold: 0.07, kSigma: 1.0 })).render(renderer);
+  window.result = { png: renderer.domElement.toDataURL('image/png'), cells: layout.map(({ name, x, y, w, h, ax, ay, shadow }) => ({ name, x, y, w, h, ax, ay, shadow })), S };
+})();

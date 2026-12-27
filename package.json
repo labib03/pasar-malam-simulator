@@ -8,7 +8,8 @@
     "start": "node server.js",
     "server": "node server.js",
     "test": "node --test",
-    "art": "node art/sheet.cjs && python art/render.py && node art/pack.cjs"
+    "art": "node art/sheet.cjs && python art/render.py && node art/pack.cjs",
+    "art:clay": "python art/clay/render.py && npm run art"
   },
   "engines": {
     "node": ">=22"
@@ -20,6 +21,9 @@
     "zzfx": "^1.4.0"
   },
   "devDependencies": {
+    "three": "^0.170.0",
+    "three-gpu-pathtracer": "^0.0.23",
+    "three-mesh-bvh": "^0.7.8",
     "vite": "^8.4.6"
   },
   "type": "module"

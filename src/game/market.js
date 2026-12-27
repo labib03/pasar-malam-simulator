@@ -16,7 +16,7 @@ export class Market extends Base {
 
   create() {
     this.setup();
-    this.paintGround('paving', [-640, -60, 1400, 660], [0, 20, 0, 16], (c, r, odd) => [0xc9b9a0, 0xd0c1a8, 0xc2b299][(c * 5 + r * 7) % 3]);
+    this.paintGround('paving', [-640, -60, 1400, 660], [0, 20, 0, 16], (c, r, odd) => [0xf6dcc0, 0xfae6d0, 0xf2d4b6][(c * 5 + r * 7) % 3]);
     for (let n = 0; n < 11; n++) {
       [iso(n * 2 - 1, -1.5), iso(-1.5, n * 1.6)].forEach(p => this.art(p.x, p.y, n % 4 ? 'tree' + (n % 2) : 'house' + (n % 3)).setDepth(p.y));
     }

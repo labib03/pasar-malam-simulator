@@ -14,7 +14,7 @@ export const stallViewsMethods = {
     const type = st.type, ride = GOODS[type].size === 4, stocked = !!s.stock[GOODS[type].item], sealed = ride && st.kondisi <= 0;
     const view = { i, type, p, open: open && stocked && !sealed, parts: [] };
     this.stallViews.push(view);
-    view.glow = add(this.add.ellipse(p.x, p.y - 30, ride ? 260 : 150, ride ? 170 : 100, 0xffb74d, 0.2).setDepth(9001).setBlendMode('ADD'));
+    view.glow = add(this.add.ellipse(p.x, p.y - 30, ride ? 220 : 120, ride ? 120 : 64, 0xff9a2a, 0.09).setDepth(9001).setBlendMode('ADD'));
     const seller = (x, y, depth) => {
       if (!open) return;
       view.seller = add(this.art(x, y, `seller${i % 4}_0`).setDepth(depth));
