@@ -5,7 +5,10 @@ import { hudMethods } from './hud.js';
 import { sheetsMethods } from './sheets.js';
 import { panelsMethods } from './panels.js';
 import { careerMethods } from './career.js';
+import { inboxMethods } from './inbox.js';
+import { leaseMethods } from './lease.js';
+import { bursaMethods } from './bursa.js';
 import { ui } from './core.js';
 
-Object.assign(ui, persistenceMethods, hudMethods, sheetsMethods, panelsMethods, careerMethods);
+Object.assign(ui, persistenceMethods, hudMethods, sheetsMethods, panelsMethods, careerMethods, inboxMethods, leaseMethods, bursaMethods);
 export { ui };

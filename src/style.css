@@ -66,6 +66,10 @@ button:has(> small) { flex-direction: column; gap: 1px; }
 #xp::-webkit-progress-value { background: #7a56c9; }
 .tb-state { display: grid; justify-items: end; gap: 5px; margin-left: auto; }
 #stars { display: flex; padding: 2px 8px; }
+.tb-row { display: flex; align-items: center; gap: 6px; }
+#bell { position: relative; width: 40px; min-height: 34px; padding: 0; }
+@media (hover: hover) and (pointer: fine) { #bell:hover:not(:disabled) { background: var(--wood-lo); } }
+#bell.dot::after { content: ''; position: absolute; top: -4px; right: -4px; width: 12px; height: 12px; border-radius: 50%; background: var(--red); border: 2px solid var(--cream); }
 #stars .art.half { -webkit-mask: linear-gradient(90deg, #000 50%, rgb(0 0 0 / .28) 50%); mask: linear-gradient(90deg, #000 50%, rgb(0 0 0 / .28) 50%); }
 #stars .art.none { filter: grayscale(1); opacity: .35; }
 #vitals { display: flex; gap: 5px; }
@@ -76,22 +80,22 @@ button:has(> small) { flex-direction: column; gap: 1px; }
 /* ---------- kartu karcis di kiri ---------- */
 #side { position: fixed; top: calc(var(--top) + 10px); left: 10px; bottom: 98px; width: 224px; display: flex; flex-direction: column; gap: 9px; overflow: auto; scrollbar-width: none; pointer-events: none; padding-bottom: 4px; }
 #side > * { flex: none; pointer-events: auto; }
-.panel-side, #tracker > .order { background: var(--paper); border: 2px solid var(--wood); border-radius: 12px; box-shadow: 0 3px 0 var(--wood-lo); }
+.panel-side { background: var(--paper); border: 2px solid var(--wood); border-radius: 12px; box-shadow: 0 3px 0 var(--wood-lo); }
 .panel-side { padding: 7px 10px; font-size: .84rem; line-height: 1.3; }
 button.panel-side { display: block; text-align: left; }
 .panel-side h2 { font-size: .84rem; margin-bottom: 5px; }
 .panel-side strong { display: block; color: var(--muted); font-size: .78rem; }
-.note-line { justify-content: flex-start; text-align: left; background: var(--red); border-color: var(--red-lo); box-shadow: 0 3px 0 var(--red-lo); color: #fff; }
-@media (hover: hover) and (pointer: fine) { .note-line:hover:not(:disabled) { background-color: #b52f27; } }
-#lost strong { color: #a52a22; font-size: .9rem; }
 #stock { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
 #stock button { min-height: 34px; gap: 3px; padding: 0 2px; font-size: .84rem; }
 #stock button.low { background: #ffe0da; border-color: var(--red); box-shadow: 0 3px 0 var(--red); color: #8f1d17; }
-#player, #buyers { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; justify-items: start; }
-#player #xp { justify-self: stretch; }
-#player strong, #buyers strong { color: var(--ink); font-size: .86rem; }
-#player span, #buyers span { font-size: .78rem; color: var(--muted); }
-.order { display: grid; grid-template-columns: 1fr auto; column-gap: 8px; padding: 6px 10px; margin-bottom: 8px; font-size: .78rem; }
+#jobs summary { cursor: pointer; font-weight: 800; min-height: 30px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+#jobs summary::after { content: '▸'; transition: transform 160ms var(--ease-out); }
+#jobs[open] summary::after { transform: rotate(90deg); }
+#jobs summary:active::after { transform: scale(.9); }
+#jobs summary:focus-visible { outline: 3px solid var(--gold); }
+#jobs h3 { margin: 6px 0 0; font-size: .78rem; color: var(--muted); }
+#jobs > div { max-height: 26dvh; overflow: auto; scrollbar-width: none; }
+.order { display: grid; grid-template-columns: 1fr auto; column-gap: 8px; padding: 4px 0; border-top: 1px solid var(--line); font-size: .78rem; }
 .order span + span { font-weight: 800; }
 .order progress { grid-column: 1 / -1; width: 100%; height: 6px; accent-color: var(--mint); }
 
@@ -104,8 +108,8 @@ button.panel-side { display: block; text-align: left; }
 body:has(#sheet:not([hidden])) #toasts { right: 430px; }
 #message { padding: 4px 12px; border-radius: 10px; background: rgb(59 35 32 / .94); color: var(--cream); font-size: .84rem; line-height: 1.3; }
 #message:empty { display: none; }
-#alerts { display: grid; gap: 8px; width: 100%; max-height: 45dvh; overflow: auto; padding-bottom: 4px; scrollbar-width: none; }
-#alerts > * { pointer-events: auto; }
+#alerts { display: grid; gap: 8px; }
+#alerts:empty { display: none; }
 #alerts > button { justify-content: flex-start; text-align: left; font-size: .82rem; }
 .incident { display: grid; gap: 7px; padding: 10px; text-align: center; background: var(--paper); border: 2px solid var(--wood); border-top: 8px solid var(--red); border-radius: 12px; box-shadow: 0 8px 24px rgb(30 14 30 / .3); }
 
@@ -157,6 +161,43 @@ body:has(#sheet:not([hidden])) #toasts { right: 430px; }
 .meter { display: grid; grid-template-columns: 1fr auto; column-gap: 8px; font-size: .84rem; }
 .meter meter { grid-column: 1 / -1; width: 100%; height: 10px; }
 progress.wide { width: 100%; accent-color: var(--mint); }
+
+/* ---------- daftar bangunan ---------- */
+.build-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding-bottom: 3px; }
+.build-card { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 9px; padding: 7px 9px 7px 7px; text-align: left; }
+.build-card:disabled { opacity: 1; background: #f3e9d2; box-shadow: none; }
+.build-card:disabled .build-icon { filter: grayscale(1); opacity: .55; }
+.build-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 10px; background: #ffecc2; }
+.build-info, .build-price { display: grid; gap: 1px; }
+.build-info strong { font-size: .92rem; }
+.build-info em { margin-left: 6px; padding: 0 6px; border-radius: 99px; background: var(--gold); font-size: .68rem; font-style: normal; white-space: nowrap; }
+.build-info span { font-weight: 500; font-size: .76rem; line-height: 1.25; }
+.build-info small, .build-price small { font-size: .7rem; color: var(--muted); opacity: 1; }
+.build-price { justify-items: end; text-align: right; max-width: 96px; }
+.build-price strong { font-size: .84rem; }
+.build-price small.bad { color: #a52a22; font-weight: 700; line-height: 1.2; }
+.build-card small { display: block; }
+.build-card:has(> small) { flex-direction: row; }
+.build-locked summary { min-height: 36px; display: flex; align-items: center; cursor: pointer; font-weight: 800; color: var(--muted); }
+.build-locked summary::before { content: '▸'; margin-right: 6px; }
+.build-locked[open] summary::before { content: '▾'; }
+.build-locked summary:focus-visible { outline: 3px solid var(--gold); }
+
+/* ---------- kabar, penyewa, dan bursa ---------- */
+.feed { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; font-size: .86rem; }
+.feed .card-link { flex-direction: column; align-items: flex-start; gap: 1px; text-align: left; }
+.feed .tips li small { display: block; color: var(--muted); font-size: .72rem; }
+.offer { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; }
+.offer h3 { margin: 0; }
+.offer .story { font-style: italic; }
+.offer-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 7px; padding-bottom: 3px; }
+.offer-actions button { font-size: .82rem; }
+.quote { display: flex; justify-content: space-between; align-items: baseline; }
+.quote strong { font-size: 1.15rem; }
+.up { color: var(--mint); }
+.down { color: #a52a22; }
+.spark { width: 100%; height: 28px; fill: none; stroke: var(--wood); stroke-width: 2; }
+.spark polyline { vector-effect: non-scaling-stroke; }
 
 /* ---------- dialog ---------- */
 dialog { position: fixed; width: min(360px, calc(100% - 40px)); box-sizing: border-box; padding: 24px 18px 18px; text-align: center; color: var(--ink); background: var(--paper); border: 3px solid var(--wood); border-radius: 18px; box-shadow: 0 6px 0 var(--wood-lo), 0 18px 50px rgb(20 8 24 / .45); }
@@ -262,14 +303,17 @@ td.bad { color: #a52a22; font-weight: 800; }
   .tb-money { order: -1; flex: 1 1 100%; }
   .tb-time { flex: 1; width: auto; }
   .tb-state { order: 3; width: 100%; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; }
-  #stars .art { width: 16px; height: 16px; }
-  #vitals { gap: 4px; }
-  #vitals button { padding: 0 6px 0 2px; font-size: .76rem; }
-  #vitals .art { width: 22px; height: 22px; }
+  #stars .art { width: 13px; height: 13px; }
+  #stars { padding: 2px 4px; }
+  .tb-row { gap: 4px; }
+  #bell { width: 32px; }
+  #vitals { gap: 3px; }
+  #vitals button { padding: 0 4px 0 1px; gap: 1px; font-size: .72rem; }
+  #vitals .art { width: 19px; height: 19px; }
   #timeline, #day, #goal-text, #tonight { display: none; }
   .speeds button { min-width: 32px; padding: 2px 5px; }
-  #side { right: 66px; width: auto; bottom: auto; }
-  #side #mission, #side #player, #side h2, #tracker { display: none; }
+  #side { right: 66px; width: auto; bottom: auto; max-height: calc(100dvh - var(--top) - 160px); }
+  #side h2 { display: none; }
   #dock button .art { width: 30px; height: 30px; }
   #stock { display: flex; overflow-x: auto; padding-bottom: 4px; }
   #stock button { flex: none; padding: 0 8px; }
@@ -293,6 +337,5 @@ td.bad { color: #a52a22; font-weight: 800; }
   .stall .icon { display: none; }
 }
 @media (max-height: 560px) {
-  #side #mission, #side #player { display: none; }
   #clock, #money { font-size: 1.1rem; }
 }

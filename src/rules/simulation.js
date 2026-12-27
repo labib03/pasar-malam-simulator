@@ -3,6 +3,7 @@ import { CROWD_WINDOW, RAZIA_AT, crowded, factors, patience, permitDays, pull } 
 import { CLOSE, DELUXE_LEVEL, GOODS, OPEN, clamp } from './constants.js';
 import { marketFactor } from './market-events.js';
 import { marketPerk, perk } from './perks.js';
+import { tenantBonus } from './tenants.js';
 import { decorBonus, rankBonus } from './progress.js';
 import { buyChance, clockOf, deliver, wholesale } from './economy.js';
 import { INCIDENTS, INCIDENT_MINUTES, resolve } from './incidents.js';
@@ -29,7 +30,7 @@ export function crowdPerHour(s, hour) {
   const levels = s.stalls.reduce((sum, st) => sum + (st && !st.work ? Math.max(0, st.level - DELUXE_LEVEL) : 0), 0);
   const nightly = (10 + stallCount(s) * 7) * WEATHER[s.weather].crowd * (0.7 + 0.1 * s.rep) * (s.parking ? 1.25 : 1) *
     (1 + 0.08 * Math.min(4, s.stalls.filter(st => st?.level >= DELUXE_LEVEL).length)) * (1 + 0.03 * levels) *
-    (1 + marketPerk(s, 'ramai') + decorBonus(s) + rankBonus(s)) * marketFactor(s.day, 'crowd');
+    (1 + marketPerk(s, 'ramai') + decorBonus(s) + rankBonus(s) + tenantBonus(s)) * marketFactor(s.day, 'crowd');
   const factor = factors(s, hour).reduce((total, f) => total * f.value, 1);
   return (nightly * factor * HOUR_WEIGHT[hour]) / 8;
 }

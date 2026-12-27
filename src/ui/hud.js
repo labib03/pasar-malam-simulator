@@ -4,12 +4,11 @@ import { CLOSE, GOODS, ITEMS, MORNING, OPEN } from '../rules/constants.js';
 import { deliveryCost, saleValue } from '../rules/economy.js';
 import { forecast } from '../rules/insights.js';
 import { marketEventOn } from '../rules/market-events.js';
-import { RANKS, atCap, levelOf, xpFor } from '../rules/progress.js';
-import { eventOn, upcoming } from '../rules/events.js';
+import { RANKS, atCap, levelOf } from '../rules/progress.js';
 import { INCIDENTS, resolve } from '../rules/incidents.js';
 import { LEGACY, inLastCity } from '../rules/legacy.js';
-import { MISSIONS } from '../rules/missions.js';
-import { CITIES, WEATHER, cityOf } from '../rules/places.js';
+import { applicants, tenantInfo } from '../rules/tenants.js';
+import { CITIES, WEATHER, blockOf, cityOf } from '../rules/places.js';
 import { span } from './career.js';
 import { $, clock, icon, neededItems, rp } from './dom.js';
 import { art } from './icons.js';
@@ -41,19 +40,12 @@ export const hudMethods = {
     $('goal').value = Math.min(1, s.money / goal);
     const legacy = inLastCity(s) ? (s.ending ? `Tamat: ${s.ending.title}. ` : `Warisan ${s.legacy}/${LEGACY.length}. `) : '';
     $('goal-text').textContent = `${legacy}Target ${rp(goal)}${s.debt ? `, utang ${rp(s.debt)}` : ''}`;
-    const now = eventOn(s.day), next = upcoming(s.day);
-    $('agenda-line').hidden = !now && !next;
-    $('agenda-line').textContent = now ? `Acara hari ini: ${now.name}` : next ? `${next.event.name} ${next.ahead} hari lagi` : '';
-    const m = MISSIONS[s.mission];
-    $('mission').replaceChildren(m ? m.text : 'Semua misi selesai', Object.assign(document.createElement('strong'), { textContent: m ? `Hadiah ${rp(m.reward)}` : '' }));
     this.stockList();
     const night = s.time >= OPEN;
-    // Alasan pembeli pergi malam ini, supaya bisa langsung ditindak.
-    const lost = [['queued', 'antre'], ['soldOut', 'stok habis'], ['pricey', 'kemahalan']].filter(([key]) => s.night[key]);
-    $('lost').hidden = !night || !lost.length;
-    $('lost').replaceChildren('Pergi tanpa beli', ...lost.map(([key, label]) => Object.assign(document.createElement('strong'), { textContent: `${s.night[key]} ${label}` })));
     $('skip').hidden = this.place !== 'world' || s.time >= 990;
     $('open-now').hidden = this.place !== 'world' || s.time >= OPEN;
+    $('player-btn').lastChild.textContent = `Juragan Lv${levelOf(s)}`;
+    $('bell').classList.toggle('dot', this.unread);
     this.tracker();
     this.alerts();
     if (this.live?.stats.isConnected) this.live.fill();
@@ -63,8 +55,7 @@ export const hudMethods = {
   // Kartu level pemain dan pembeli: ramalan sebelum buka, hitungan langsung saat buka.
   career() {
     const s = this.state, level = levelOf(s), night = s.time >= OPEN;
-    $('rank').textContent = `Lv ${level} · ${RANKS[s.rank - 1]}`;
-    $('xp').value = level >= 100 || atCap(s) ? 1 : (s.xp - xpFor(level)) / (xpFor(level + 1) - xpFor(level));
+    $('rank-text').textContent = `Lv ${level} · ${RANKS[s.rank - 1]}`;
     $('rank-note').textContent = `${s.exam ? 'Malam Ujian malam ini!' : atCap(s) ? 'Siap ikut Malam Ujian' : `Balai Lv${s.balai}`} · ${s.coins} koin`;
     if (night) {
       const here = [...(this.world?.queues?.values() ?? [])].reduce((sum, q) => sum + q.length, 0);
@@ -122,13 +113,15 @@ export const hudMethods = {
     if (!rows.length) $('stock').textContent = 'Kosong';
   },
 
-  // Saat pasar buka dan ada bahan habis: tombol kurir kilat.
+  // Semua yang menunggu keputusan pemain, dalam satu tumpukan.
   alerts() {
     const s = this.state, open = s.time >= OPEN;
     const needed = neededItems(s);
     const empty = open ? needed.filter(k => !s.stock[k] && !s.orders.some(o => o.item === k)) : [];
     const expiring = s.stalls.some(Boolean) && permitDays(s) <= 2;
-    const shown = `${empty.join()}|${s.incident?.type ?? ''}|${expiring && permitCost(s)}`;
+    const kios = s.stalls.map((st, plot) => ({ st, plot })).filter(({ st, plot }) => st?.type === 'kiossewa' && !st.work && (st.tenant ? st.tenant.tawar : applicants(s, plot).length));
+    const exam = s.rank < 10 && atCap(s) && !s.exam;
+    const shown = JSON.stringify([empty, s.incident?.type, expiring && permitCost(s), kios.map(k => [k.plot, k.st.tenant?.id]), exam]);
     if (shown === this.shownAlerts) return;
     this.shownAlerts = shown;
     $('alerts').replaceChildren();
@@ -150,31 +143,48 @@ export const hudMethods = {
       this.button($('alerts'), `${ITEMS[k].name} habis! Kirim kilat 20, ${rp(cost)}${value === null ? '' : ` (${value >= cost ? 'untung' : 'rugi'} ${rp(Math.abs(value - cost))})`}`,
         () => this.express(k), 'gold', `icon_${k}`);
     });
+    kios.forEach(({ st, plot }) => this.button($('alerts'), st.tenant ? `Tawar ulang sewa ${tenantInfo(st.tenant.id).name}` : 'Kios Sewa kosong: pilih penyewa',
+      () => { this.select({ kind: 'plot', id: plot }); this.world.focus(blockOf(plot)); }));
+    if (exam) this.button($('alerts'), 'Siap ikut Malam Ujian', () => this.select({ kind: 'player' }), 'primary');
   },
 
-  // Daftar kiriman di jalan dengan sisa waktu dan bilah kemajuan.
+  // Satu kartu untuk semua yang sedang berjalan: kurir (yang tiba bersamaan digabung) dan pembangunan.
   tracker() {
-    const s = this.state, box = $('tracker'), now = s.day * 1440 + s.time;
-    const jobs = [
-      ...(s.balaiWork ? [{ name: 'Balai Pasar', left: s.balaiWork.work, max: s.balaiWork.total, at: '' }] : []),
-      ...s.orders.map(o => ({ name: `Kurir: ${o.qty} ${ITEMS[o.item].name}`, left: Math.max(0, o.at - now), max: o.dur, at: `tiba ${clock(o.at % 1440)}` })),
-      ...s.stalls.filter(st => st?.work).map(st => ({ name: `${st.next ? 'Tingkatkan' : 'Bangun'} ${GOODS[st.type].name}`, left: st.work, max: st.total, at: '' })),
-    ];
-    while (box.children.length > jobs.length) box.lastChild.remove();
-    jobs.forEach((job, n) => {
-      let row = box.children[n];
-      if (!row) {
-        row = document.createElement('div');
-        row.className = 'order';
-        row.append(document.createElement('span'), document.createElement('span'), document.createElement('progress'));
-        box.append(row);
-      }
-      const [name, eta, bar] = row.children;
-      name.textContent = job.name;
-      eta.textContent = `${span(job.left)}${job.at ? ', ' + job.at : ''}`;
-      bar.max = job.max;
-      bar.value = job.max - job.left;
-      bar.setAttribute('aria-label', `Progres ${job.name}`);
+    const s = this.state, now = s.day * 1440 + s.time;
+    const loads = new Map();
+    s.orders.forEach(o => {
+      const load = loads.get(o.at) ?? { names: [], left: Math.max(0, o.at - now), max: o.dur, at: `tiba ${clock(o.at % 1440)}` };
+      load.names.push(`${o.qty} ${ITEMS[o.item].name}`);
+      loads.set(o.at, load);
+    });
+    const couriers = [...loads.values()].map(l => ({ ...l, name: l.names.join(', ') })).sort((a, b) => a.left - b.left);
+    const builds = [
+      ...(s.balaiWork ? [{ name: 'Balai Pasar', left: s.balaiWork.work, max: s.balaiWork.total }] : []),
+      ...s.stalls.filter(st => st?.work).map(st => ({ name: `${st.next ? 'Tingkatkan' : 'Bangun'} ${GOODS[st.type].name}`, left: st.work, max: st.total })),
+    ].sort((a, b) => a.left - b.left);
+    const all = [...couriers, ...builds];
+    $('jobs').hidden = !all.length;
+    if (all.length) $('jobs').firstElementChild.textContent = `Sedang berjalan (${all.length}) · ${span(Math.min(...all.map(j => j.left)))}`;
+    [['couriers', couriers], ['builds', builds]].forEach(([id, jobs]) => {
+      const box = $(id);
+      box.hidden = !jobs.length;
+      // Anak pertama adalah judul kelompok.
+      while (box.children.length > jobs.length + 1) box.lastChild.remove();
+      jobs.forEach((job, n) => {
+        let row = box.children[n + 1];
+        if (!row) {
+          row = document.createElement('div');
+          row.className = 'order';
+          row.append(document.createElement('span'), document.createElement('span'), document.createElement('progress'));
+          box.append(row);
+        }
+        const [name, eta, bar] = row.children;
+        name.textContent = job.name;
+        eta.textContent = `${span(job.left)}${job.at ? ', ' + job.at : ''}`;
+        bar.max = job.max;
+        bar.value = job.max - job.left;
+        bar.setAttribute('aria-label', `Progres ${job.name}`);
+      });
     });
     // Lembar proyek yang sedang terbuka ikut diperbarui.
     if (this.work?.meter.isConnected && this.work.st.work) {
@@ -190,6 +200,6 @@ export const hudMethods = {
     this.state.won = true;
     this.save();
     this.popup('Juragan pasar malam!', [`Target ${city.name} tercapai.`,
-      this.state.city < CITIES.length - 1 ? 'Buka panel Kota untuk melihat syarat pindah.' : 'Ini kota terakhir. Buka panel Kota untuk membangun warisan dan menggelar Festival Akbar.']);
+      this.state.city < CITIES.length - 1 ? 'Buka Juragan, tab Kota, untuk melihat syarat pindah.' : 'Ini kota terakhir. Buka Juragan, tab Kota, untuk membangun warisan dan menggelar Festival Akbar.']);
   },
 };

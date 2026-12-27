@@ -22,3 +22,10 @@ Disepakati 28 Desember 2026. Dikerjakan bertahap; tiap tahap dicoba dulu sebelum
 - **Bangunan Lv1–10:** harga jual, kecepatan, kapasitas naik; 2 fitur unik per bangunan (Lv5 dan Lv10); 4 bentuk gambar (Lv1, 4, 7, 10), dibuat dari lantai, tiang, dan atap menurut kategori dan ukuran, bukan gambar terpisah per bangunan.
 - **Koin Lentera** hanya dari bermain (ujian, pencapaian, level kelipatan 5, target mingguan, event). Untuk percepatan (satu-satunya cara), tukang ke-3 sampai ke-5, dekorasi eksklusif. Tidak bisa membeli EXP, pangkat, atau kelulusan.
 - **Simpanan lama:** tidak ada yang turun atau terkunci; Lv3 tetap Lv3 dan Balai mulai di Lv3.
+
+## Penyewa, Bursa, Koran Pagi, dan HUD (28 Desember 2026)
+
+- **HUD:** tumpukan "Perlu tindakan" di kiri; lonceng berisi kabar, Koran Pagi, agenda, dan riwayat; kartu "Sedang berjalan" untuk kurir dan pembangunan; menu bawah Belanja, Kelola (+Saran), Juragan (+Kota), Bursa, Buka pasar.
+- **Penyewa:** Kios Sewa terbuka di Balai Lv3 (Rp1,5 juta). Tiga pelamar per hari, sewa tetap atau bagi hasil (15% lebih tinggi tetapi naik-turun dengan pengunjung), tawar naik 10% paling banyak 3 kali, kontrak 7 hari. Kios tanpa penyewa menghasilkan seperti dulu.
+- **Bursa:** 5 saham fiktif, pangkat 4, biaya 2% tiap transaksi, dividen tiap 7 hari, modal tertanam Rp1 juta (Balai Lv1) berlipat dua tiap level.
+- **Akibat yang diterima pemilik:** total pemasukan non-lapak bisa mencapai 65% laba lapak (25% + 40%), belum termasuk saham.

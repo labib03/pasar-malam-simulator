@@ -28,6 +28,10 @@ Siang: belanja bahan, bangun, atur harga. 17.00–23.00: pasar buka, pembeli dat
 | Misi | `src/rules/missions.js` | kartu samping | urutan tersimpan di `s.mission`: **tambahkan di akhir**, jangan disisipkan |
 | Kota, cabang, warisan, Festival | `src/rules/places.js`, `state.js`, `src/rules/legacy.js` | `panels.js`, `src/ui/views/screens.js` | target, harga komplek, modal bawaan, syarat pangkat |
 | Simpan, muat, offline, cadangan | `src/rules/state.js`, `offline.js` | `src/ui/persistence.js`, `src/store.js`, `server.js` | semua field state |
+| Penyewa Kios Sewa: pelamar, tawar-menawar, kontrak, cerita | `src/rules/tenants.js` | `src/ui/lease.js`, `hud.js` (Perlu tindakan) | sewa dibatasi `RENT_SHARE` di `night.js`, `incomeOf` (kios berpenyewa dilewati), keramaian (`tenantBonus`), validasi di `state.js`, Koran Pagi |
+| Bursa Pasar (saham fiktif) | `src/rules/stocks.js` | `src/ui/bursa.js` | event pasar, pangkat 4, batas modal ikut Balai, `today.sahamBeli/sahamJual` di laporan, dividen di `night.js`, dicairkan saat pindah kota |
+| Koran Pagi | `src/rules/news.js` (diturunkan, tidak disimpan) | `src/ui/inbox.js` | event pasar, acara, bursa, cerita penyewa |
+| HUD: Perlu tindakan, lonceng, Sedang berjalan, menu bawah | tidak punya aturan | `index.html`, `src/ui/hud.js`, `src/ui/inbox.js`, `core.js` (`tabs`) | setiap lembar baru harus punya tempat di menu bawah atau tab; teks bantuan yang menyebut nama menu |
 | NPC: jalan, antrean, pakaian, kurir | tidak memengaruhi aturan | `src/game/base.js`, `src/game/crowd.js`, `src/game/movement.js`, `queue.js` | rute, cuaca, acara |
 
 ## Berkas pendukung

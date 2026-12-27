@@ -11,6 +11,8 @@ import { TALLY, emptyDay, emptyNight } from './night.js';
 import { BLOCKS, BLOCK_SIZE, BH, BW, CITIES, LAYOUT, MOVE_BALAI, MOVE_REP, OLD_SIZE, PLOTS, WEATHER, cityOf, oldLotPrice } from './places.js';
 import { MAX_STAFF, TRAITS } from './staff.js';
 import { isStall } from './stalls.js';
+import { sellAll, stockInfo } from './stocks.js';
+import { MAX_HAGGLE, tenantInfo } from './tenants.js';
 
 // ---------- pindah kota ----------
 // Syarat selain sekadar uang, ditampilkan sebagai ceklis di panel Kota.
@@ -29,6 +31,7 @@ export const carryOver = s => Math.max(500000, Math.min(Math.round(s.money * 0.3
 
 export function moveCity(s) {
   if (!canMove(s)) return false;
+  sellAll(s); // saham dicairkan dulu, supaya ikut terkena batas modal bawaan
   s.branches.push({ city: s.city, income: branchIncome(s), level: 1 });
   const fresh = newState();
   Object.assign(s, {
@@ -58,7 +61,7 @@ export const newState = () => ({
   orders: [], night: emptyNight(), queue: 0, group: 1, lines: {}, traffic: {}, staff: [], help: null, legacy: 0, festival: false, ending: null,
   bersih: 100, warga: 70, lelah: 0, libur: false, izin: IZIN_DAYS, tarif: 'resmi', policy: Object.fromEntries(Object.keys(POLICIES).map(k => [k, false])),
   xp: 0, rank: 1, coins: 0, balai: 1, balaiWork: null, builders: 2, exam: false, examAfter: 0, eventsWon: 0, targets: 0, awards: [], decor: [],
-  city: 0, branches: [], recipes: {}, profits: [], debt: 0, incident: null, slow: null, history: [], today: emptyDay(250000), last: null,
+  city: 0, branches: [], saham: {}, recipes: {}, profits: [], debt: 0, incident: null, slow: null, history: [], today: emptyDay(250000), last: null,
 });
 
 export function loadNight(n) {
@@ -75,6 +78,17 @@ export function loadNight(n) {
 }
 
 const LEVELS = Array.from({ length: MAX_LEVEL }, (_, n) => n + 1);
+
+// Penyewa dan tawar-menawar hanya sah di Kios Sewa; yang rusak dibuang, kiosnya tetap ada.
+function loadStall(st) {
+  const { tenant: t, nego, ...rest } = st;
+  if (st.type !== 'kiossewa') return rest;
+  const num = v => Number.isFinite(v) && v >= 0;
+  if (tenantInfo(t?.id) && ['tetap', 'hasil'].includes(t.mode) && [t.amount, t.until, t.nights].every(num) &&
+    Number.isInteger(t.step) && t.step >= 0 && t.step <= MAX_HAGGLE && [t.tawar, t.senang].every(v => typeof v === 'boolean')) rest.tenant = t;
+  else if (num(nego?.day) && Array.isArray(nego.gone) && Object.values(nego.steps ?? {}).every(num)) rest.nego = nego;
+  return rest;
+}
 
 // Simpanan dengan 6 petak tetap per komplek: bangunan tetap di tempatnya, uang petak yang dibeli dikembalikan.
 function freeLand(s) {
@@ -134,7 +148,7 @@ export function load(json) {
       (st.next === undefined || LEVELS.includes(st.next)));
     // Save dengan blok lebih sedikit dilengkapi petak kosong.
     if (s.stalls.length !== PLOTS || !s.stalls.every(okStall) || !tidy(s.stalls) || !num(s.time) || s.time >= CLOSE) return fresh;
-    const stalls = fresh.stalls.map((_, i) => (s.stalls[i] ? { ...s.stalls[i], kondisi: clamp(s.stalls[i].kondisi ?? 100) } : null));
+    const stalls = fresh.stalls.map((_, i) => (s.stalls[i] ? { ...loadStall(s.stalls[i]), kondisi: clamp(s.stalls[i].kondisi ?? 100) } : null));
     const meter = (v, fallback) => (num(v) ? clamp(v) : fallback);
     const city = Number.isInteger(s.city) && s.city >= 0 && s.city < CITIES.length ? s.city : 0;
     // Simpanan sebelum ada Balai: tidak ada yang turun atau terkunci.
@@ -161,6 +175,8 @@ export function load(json) {
         [1, 2, 3, 4, 5].includes(p.skill) && num(p.wage) && num(p.stamina)).slice(0, MAX_STAFF)
         .map(p => ({ id: p.id, name: p.name, trait: p.trait, skill: p.skill, xp: num(p.xp) ? p.xp : 0, wage: p.wage, stamina: clamp(p.stamina), plot: isStall(stalls[p.plot]) || stalls[p.plot]?.work ? p.plot : null })),
       branches: (Array.isArray(s.branches) ? s.branches : []).filter(b => CITIES[b.city] && num(b.income) && [1, 2, 3].includes(b.level)),
+      saham: Object.fromEntries(Object.entries(s.saham ?? {}).filter(([id, h]) => stockInfo(id) && Number.isInteger(h?.n) && h.n > 0 && num(h.modal))
+        .map(([id, h]) => [id, { n: h.n, modal: h.modal }])),
       recipes: Object.fromEntries(Object.entries(s.recipes ?? {}).filter(([k, v]) => Object.hasOwn(GOODS, k) && LEVELS.includes(v))),
       profits: (Array.isArray(s.profits) ? s.profits : []).filter(Number.isFinite).slice(-7),
       incident: Object.hasOwn(INCIDENTS, s.incident?.type) && num(s.incident.until) ? s.incident : null,

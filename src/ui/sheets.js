@@ -11,8 +11,8 @@ import { placeBlock, spotFor } from '../rules/land.js';
 import { TRAITS, assign } from '../rules/staff.js';
 import { build, buildCost, buildTime, demolish, fairPrice, moveStall, setPrice, stallName, upgrade, upgradeCost, upgradeTime } from '../rules/stalls.js';
 import { $, CATEGORIES, categoryOf, goodFrame, icon, neededItems, rp } from './dom.js';
-import { agendaView } from './views/agenda.js';
-import { buildBlock, rushCost, upgradeBlock } from '../rules/balai.js';
+import { INBOX_TABS } from './inbox.js';
+import { UNLOCK, buildBlock, rushCost, upgradeBlock } from '../rules/balai.js';
 import { shoppingList } from '../rules/insights.js';
 import { PERKS, PERK_LEVELS, PERK_TEXT } from '../rules/perks.js';
 import { span } from './career.js';
@@ -67,13 +67,39 @@ export const sheetsMethods = {
     bar.setAttribute('aria-label', 'Kategori bangunan');
     CATEGORIES.forEach(([id, name]) => this.button(bar, name, () => { this.category = id; this.sheet(); }).setAttribute('aria-pressed', id === current));
     box.append(bar);
-    Object.entries(GOODS).filter(([type]) => current === 'all' || categoryOf(type) === current).forEach(([type, g]) => {
-      const reason = buildBlock(s, type);
-      const b = this.button(box, `${g.name} (${g.size}x${g.size}) ${rp(buildCost(s, type))}, ${buildTime(type)} mnt`,
-        () => this.startPlacing(type, block, sel.c, sel.r), '', goodFrame(type));
-      b.disabled = !!reason;
-      if (reason || g.income) b.append(el('small', '', reason || `±${rp(g.income * 100)} per 100 pengunjung`));
-    });
+    // Yang bisa dibangun sekarang di atas, termurah dulu; yang terkunci dilipat di bawah.
+    const list = Object.keys(GOODS).filter(type => current === 'all' || categoryOf(type) === current)
+      .sort((x, y) => buildCost(s, x) - buildCost(s, y));
+    const locked = list.filter(type => UNLOCK[type] > s.balai).sort((x, y) => UNLOCK[x] - UNLOCK[y]);
+    const open = list.filter(type => !locked.includes(type));
+    const shown = open.map(type => this.buildCard(type, block, sel)), cards = el('div', 'build-list wide', ...shown);
+    box.append(cards);
+    // Uang dan tukang berubah selagi lembar terbuka (lihat hud).
+    this.live = { stats: cards, fill: () => shown.forEach(card => card.refresh()) };
+    if (!open.length) cards.append(el('p', 'small', 'Belum ada yang terbuka di kategori ini.'));
+    if (locked.length) box.append(el('details', 'build-locked wide', el('summary', '', `Terkunci (${locked.length})`),
+      el('div', 'build-list', ...locked.map(type => this.buildCard(type, block, sel)))));
+  },
+
+  buildCard(type, block, sel) {
+    const s = this.state, g = GOODS[type], cost = buildCost(s, type), why = el('small', 'bad');
+    const owned = s.stalls.filter(st => st?.type === type).length;
+    const about = g.income ? `±${rp(g.income * 100)} per 100 pengunjung` : g.facility ? g.effect : `Jual ${rp(g.fair)} · butuh ${ITEMS[g.item].name}`;
+    const card = el('button', 'build-card');
+    card.append(el('span', 'build-icon', icon(goodFrame(type), 40)),
+      el('span', 'build-info',
+        el('strong', '', g.name, owned ? el('em', '', `punya ${owned}`) : ''),
+        el('span', '', about),
+        el('small', '', `${g.size}×${g.size} petak · ${span(buildTime(type))}${g.daya ? ` · listrik ${g.daya}` : ''}`)),
+      el('span', 'build-price', el('strong', '', rp(cost)), why));
+    card.refresh = () => {
+      const reason = buildBlock(s, type), short = cost - s.money;
+      why.textContent = reason || (short > 0 ? `kurang ${rp(short)}` : '');
+      card.disabled = !!reason || short > 0;
+    };
+    card.refresh();
+    card.onclick = () => this.startPlacing(type, block, sel.c, sel.r);
+    return card;
   },
 
   placeSheet(box, title, note) {
@@ -159,25 +185,24 @@ export const sheetsMethods = {
     const title = text => { $('title').textContent = text; };
     const note = text => { $('note').textContent = text; };
 
-    if (sel.kind === 'agenda') {
-      title('Agenda pasar');
-      note('Siapkan sebelum pasar dibuka untuk mendapat bonus.');
-      const wrap = document.createElement('div');
-      wrap.className = 'wide';
-      wrap.append(...agendaView(s));
-      box.append(wrap);
-      return;
+    if (INBOX_TABS.some(([kind]) => kind === sel.kind)) return this.inboxSheet(box, title, note, sel.kind);
+    if (sel.kind === 'player' || sel.kind === 'city') {
+      this.tabs(box, [['player', 'Juragan'], ['city', 'Kota']]);
+      return sel.kind === 'city' ? this.citySheet(box, note) : this.playerSheet(box, title, note);
     }
-    if (sel.kind === 'city') return this.citySheet(box, note);
-    if (sel.kind === 'player') return this.playerSheet(box, title, note);
-    if (sel.kind === 'advice') return this.adviceSheet(box, title, note);
-    if (sel.kind === 'manage') return this.manageSheet(box, title, note);
+    if (sel.kind === 'manage' || sel.kind === 'advice') {
+      this.tabs(box, [['manage', 'Kelola'], ['advice', 'Saran']]);
+      return sel.kind === 'advice' ? this.adviceSheet(box, title, note) : this.manageSheet(box, title, note);
+    }
+    if (sel.kind === 'bursa') return this.bursaSheet(box, title, note);
     if (sel.kind === 'staff') return this.staffSheet(box, title, note);
 
     if (sel.kind === 'vendor') {
       title(VENDORS[sel.id]);
       note(marketOpen(s) ? 'Harga hari ini. Besok bisa berubah.' : 'Kios sudah tutup.');
-      const sold = Object.entries(ITEMS).filter(([, item]) => item.vendor === sel.id);
+      const used = neededItems(s);
+      const sold = Object.entries(ITEMS).filter(([key, item]) => item.vendor === sel.id && used.includes(key));
+      if (!sold.length) box.append(el('p', 'wide small', 'Belum ada bangunanmu yang memakai bahan dari kios ini.'));
       if (marketOpen(s)) this.restockButton(box, sold.map(([key]) => key), (key, n) => wholesale(s, key) * n, (key, n) => buyMarket(s, key, n), 'Belanjaan masuk gudang.');
       sold.forEach(([key, item]) => this.shopRow(box, key, [10, 30], n => wholesale(s, key) * n,
         n => this.buyStock(key, n, wholesale(s, key) * n,
@@ -185,8 +210,9 @@ export const sheetsMethods = {
       return;
     }
     if (sel.kind === 'delivery') {
-      title('Jasa antar');
-      note(`Harga pasar +${Math.round((DELIVERY_MARKUP - 1) * 100)}% dan ongkir ${rp(deliveryFee(s))}${subscriptionDays(s) ? ' (potongan pelanggan 50%)' : ''}. Kurir butuh ${DELIVERY_MINUTES} menit, lacak di panel atas.`);
+      title('Belanja: jasa antar');
+      if (this.place === 'world') this.button(box, 'Pergi ke pasar induk (30 menit, tanpa ongkir)', () => this.travel(), 'gold wide');
+      note(`Harga pasar +${Math.round((DELIVERY_MARKUP - 1) * 100)}% dan ongkir ${rp(deliveryFee(s))}${subscriptionDays(s) ? ' (potongan pelanggan 50%)' : ''}. Kurir butuh ${DELIVERY_MINUTES} menit, lacak di kartu Sedang berjalan.`);
       const days = subscriptionDays(s);
       box.append(Object.assign(document.createElement('p'), { className: 'wide agenda-title', textContent: days
         ? `Langganan aktif sampai hari ke-${s.antar} (${days} hari lagi).` : 'Langganan belum aktif.' }));
@@ -196,7 +222,8 @@ export const sheetsMethods = {
           () => this.act(subscribe(s, plan.id), `Langganan diperpanjang ${plan.name}.`))));
       this.restockButton(box, Object.keys(ITEMS), (key, n) => deliveryCost(s, key, n), (key, n) => orderDelivery(s, key, n), 'Kurir berangkat membawa belanjaan.');
       const used = neededItems(s);
-      Object.entries(ITEMS).sort((a, b) => used.includes(b[0]) - used.includes(a[0])).forEach(([key, item]) => this.shopRow(box, key, [20, 50], n => deliveryCost(s, key, n),
+      if (!used.length) box.append(el('p', 'wide small', 'Belum ada bangunan yang butuh bahan. Bangun lapak dulu.'));
+      Object.entries(ITEMS).filter(([key]) => used.includes(key)).forEach(([key, item]) => this.shopRow(box, key, [20, 50], n => deliveryCost(s, key, n),
         n => this.buyStock(key, n, deliveryCost(s, key, n),
           () => this.act(orderDelivery(s, key, n), `Kurir berangkat membawa ${item.name}.`))));
       return;
@@ -250,6 +277,7 @@ export const sheetsMethods = {
       const g = GOODS[st.type];
       title(`${g.name} · Lv ${st.level}/${MAX_LEVEL}`);
       note(`${g.effect} Gaji petugas Rp8.000 per malam. Memakai listrik ${g.daya ?? 1}.`);
+      if (st.type === 'kiossewa') this.leaseSection(box, i, st);
       this.perkList(box, st);
       this.upgradeButton(box, i, st, '');
       this.moveButton(box, i, st);

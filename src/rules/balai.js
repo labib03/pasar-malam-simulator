@@ -8,7 +8,7 @@ export const UNLOCK = {
   esteh: 1, gulali: 1, cilok: 1, jagung: 1, gelang: 1, nasgor: 1, mainan: 1, pancing: 1,
   toilet: 1, sampah: 1, info: 1, keamanan: 1, lesehan: 1, wastafel: 1,
   bakso: 2, sate: 2, komidi: 2, panggung: 2, mushola: 2, damkar: 2, genset: 2,
-  toiletbayar: 1, atm: 2, capit: 2, photobooth: 3, pijat: 4, kiossewa: 5,
+  toiletbayar: 1, atm: 2, capit: 2, photobooth: 3, pijat: 4, kiossewa: 3,
   martabak: 3, hantu: 3, posko: 3, banksampah: 3,
   korakora: 4, pendingin: 4, bianglala: 5,
 };

@@ -71,7 +71,9 @@ export function reportView(e) {
   if (m.bills) line('Sewa, gaji, dan cicilan', `− ${rp(m.bills)}`, 'down');
   if (m.loan) line('Pinjaman koperasi', `+ ${rp(m.loan)}`, 'up');
   if (m.branches) line('Setoran cabang', `+ ${rp(m.branches)}`, 'up');
-  if (m.other) line('Parkir, daur ulang, bantuan', `+ ${rp(m.other)}`, 'up');
+  if (m.sahamJual) line('Jual saham', `+ ${rp(m.sahamJual)}`, 'up');
+  if (m.sahamBeli) line('Beli saham', `− ${rp(m.sahamBeli)}`, 'down');
+  if (m.other) line('Parkir, sewa, dividen, bantuan', `+ ${rp(m.other)}`, 'up');
   line('Uang sekarang', rp(m.end), 'total');
 
   const goal = el('progress');

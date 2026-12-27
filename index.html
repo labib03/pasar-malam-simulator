@@ -28,22 +28,27 @@
       <p id="goal-text" class="sub"></p>
     </div>
     <div class="tb-state">
-      <p id="stars" class="board" role="img"></p>
+      <div class="tb-row">
+        <p id="stars" class="board" role="img"></p>
+        <button id="bell" class="board" data-icon="bell" aria-label="Kabar pasar"></button>
+      </div>
       <div id="vitals" role="group" aria-label="Kondisi pasar"></div>
     </div>
   </header>
 
-  <aside id="side" aria-label="Ringkasan">
-    <button id="agenda-line" class="note-line" hidden></button>
-    <button id="player" class="panel-side"><strong id="rank"></strong><progress id="xp" max="1" aria-label="EXP"></progress><span id="rank-note"></span></button>
-    <button id="buyers" class="panel-side"><strong>Pembeli</strong><span id="buyers-text"></span></button>
-    <p id="mission" class="panel-side"></p>
-    <p id="lost" class="panel-side" hidden></p>
+  <aside id="side" aria-label="Perlu tindakan dan gudang">
+    <div id="alerts" role="alert"></div>
+    <details id="jobs" class="panel-side" hidden>
+      <summary></summary>
+      <div id="couriers"><h3>Kurir</h3></div>
+      <div id="builds"><h3>Pembangunan</h3></div>
+    </details>
     <section class="panel-side">
       <h2>Gudang</h2>
       <div id="stock"></div>
     </section>
-    <div id="tracker"></div>
+    <!-- Teks yang dibaca lembar Kabar. -->
+    <p hidden><span id="rank-text"></span><span id="rank-note"></span><span id="buyers-text"></span></p>
   </aside>
 
   <nav class="tools board" aria-label="Alat peta">
@@ -56,7 +61,6 @@
 
   <div id="toasts">
     <p id="message" aria-live="polite"></p>
-    <div id="alerts" role="alert"></div>
   </div>
 
   <section id="sheet" hidden>
@@ -68,13 +72,10 @@
 
   <nav id="dock" class="board" aria-label="Menu utama">
     <button id="travel"></button>
-    <button id="delivery" data-art="truck">Jasa antar</button>
+    <button id="delivery" data-art="basket">Belanja</button>
     <button id="manage-btn" data-art="manage">Kelola</button>
-    <button id="agenda-btn" data-art="calendar">Agenda</button>
-    <button id="city-btn" data-art="city">Kota</button>
-    <button id="history-btn" data-art="chart">Riwayat</button>
     <button id="player-btn" data-art="star">Juragan</button>
-    <button id="advice-btn" data-art="coin">Saran</button>
+    <button id="bursa-btn" data-art="chart">Bursa</button>
     <button id="open-now" data-art="lantern">Buka pasar malam</button>
   </nav>
 

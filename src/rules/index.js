@@ -19,3 +19,6 @@ export * from './balai.js';
 export * from './progress.js';
 export * from './insights.js';
 export * from './land.js';
+export * from './tenants.js';
+export * from './stocks.js';
+export * from './news.js';

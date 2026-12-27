@@ -44,3 +44,14 @@ Rancangan game, bukan dari riset. Di Hong Kong: tiga proyek warisan (Yayasan Ped
 ## Yang belum dimodelkan
 
 - Arus pejalan per orang (tabrakan dan rute). Kepadatan dihitung per blok.
+
+## Pemain betah, penyewa, dan saham (28 Desember 2026)
+
+| Temuan | Sumber | Mekanik di game |
+|---|---|---|
+| Daya tarik game terkait rasa mampu, bebas memilih, dan terhubung | [Ryan, Rigby & Przybylski 2006](https://www.doi.org/10.1007/S11031-006-9051-8) [ringkasan] | Penyewa bernama dengan cerita berlanjut, Koran Pagi |
+| Membangun dan menaikkan level berperan sebagai tujuan yang membuat pemain kembali | [Tesis Northeastern](https://repository.library.northeastern.edu/files/neu:bz61dv70z/fulltext.pdf) [ringkasan] | Bab cerita penyewa tiap 3 malam, kartu Sedang berjalan |
+| Game idle didatangi berulang kali sehari | [Alharthi dkk., taksonomi game idle](https://research.monash.edu/en/publications/playing-to-wait-a-taxonomy-of-idle-games/) [ringkasan] | Harga saham dan pelamar berganti tiap hari |
+| Penyewa jangkar membayar sewa lebih rendah karena mendatangkan pengunjung; kepergiannya merugikan tetangga | [Choi, Jarrow, Lebret & Liu 2023, draf](https://haas.berkeley.edu/wp-content/uploads/Co_tenancy_Paper_Choi_Jarrow_Lebret_Liu.pdf) [abstrak dan pendahuluan] | Penyewa yang meramaikan pasar menawar sewa lebih murah |
+| Pendapatan pedagang dipengaruhi lokasi, modal, jenis dagangan | [Skripsi Pasar Ketapang](https://repository.ar-raniry.ac.id/id/eprint/24014/1/Fera%20Agustina%2C%20160604036%2C%20FEBI%2C%20IE%2C%20082370533991.pdf) [ringkasan] | Sewa tetap dihitung dari keramaian semalam dan level kios |
+| Simulasi trading dengan pop-up soal diversifikasi dan overtrading menaikkan literasi sekitar 0,5 SD, lebih tinggi daripada tanpa pop-up (704 mahasiswa, kertas kerja belum ditelaah) | [Iannotta, Hartinger & Agasisti 2026](https://download.uni-mainz.de/RePEc/pdf/Discussion_Paper_2603.pdf) [abstrak] | Lima saham berbeda pemicu, biaya transaksi, batas modal, peringatan bahwa harga bisa turun |

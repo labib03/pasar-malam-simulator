@@ -749,3 +749,114 @@ test('pelanggan jasa antar membayar ongkir setengah', () => {
   s.day++;
   assert.equal(r.deliveryFee(s), r.DELIVERY_FEE, 'langganan habis');
 });
+
+const withKios = () => {
+  const s = r.newState();
+  s.money = 1e7;
+  s.stalls[0] = { type: 'kiossewa', level: 1, price: 0, kondisi: 100, c: 0, r: 0 };
+  return s;
+};
+
+test('penyewa: tawar-menawar terbatas, lalu diterima atau tersinggung', () => {
+  const s = withKios();
+  const [first, second] = r.applicants(s, 0);
+  assert.equal(r.applicants(s, 0).length, 3);
+  let result, raises = 0;
+  while ((result = r.haggle(s, 0, first.id)) === 'naik') raises++;
+  assert(raises <= r.MAX_HAGGLE);
+  if (result === 'pergi') assert(!r.applicants(s, 0).some(a => a.id === first.id), 'yang tersinggung tidak kembali hari itu');
+  assert(r.acceptTenant(s, 0, second.id, 'tetap'));
+  assert.equal(s.stalls[0].tenant.amount, second.tetap);
+  assert.equal(r.applicants(s, 0).length, 0);
+  assert.equal(r.incomeOf(s, 100), 0, 'kios berpenyewa tidak lagi dibayar per pengunjung');
+  assert.deepEqual(r.load(JSON.stringify(s)), s);
+  assert(r.evict(s, 0));
+  assert.equal(r.incomeOf(s, 100), r.GOODS.kiossewa.income * 100, 'kios kosong kembali seperti semula');
+});
+
+test('penyewa: kontrak habis bisa ditawar ulang, dan saat offline tidak ada yang pergi', () => {
+  const s = withKios();
+  r.acceptTenant(s, 0, r.applicants(s, 0)[0].id, 'hasil');
+  s.rep = 1;
+  s.day = s.stalls[0].tenant.until;
+  r.ageLeases(s, true);
+  assert(s.stalls[0].tenant.tawar);
+  const before = s.stalls[0].tenant.amount;
+  assert(r.renewTenant(s, 0, true));
+  assert(s.stalls[0].tenant.amount < before && s.stalls[0].tenant.senang);
+  s.day = s.stalls[0].tenant.until;
+  r.ageLeases(s, false);
+  assert.equal(s.stalls[0].tenant, undefined, 'reputasi buruk: pindah saat pemain hadir');
+});
+
+test('penyewa: sewa masuk laporan dan dibatasi 40% laba lapak', () => {
+  const s = withKios();
+  assert(r.build(s, 1, 'esteh', { c: 4, r: 0 }));
+  r.finishWork(s);
+  r.acceptTenant(s, 0, r.applicants(s, 0)[0].id, 'tetap');
+  s.stalls[0].tenant.amount = 1e9;
+  s.stalls[0].tenant.senang = true;
+  s.stock.teh = 500;
+  s.day = 8;
+  s.time = r.OPEN;
+  const report = r.tick(s, r.CLOSE - r.OPEN, () => 0.3).find(e => e.kind === 'close');
+  assert.equal(report.money.other, Math.round((report.revenue - report.cost) * r.RENT_SHARE));
+});
+
+test('bursa: pangkat, batas modal, biaya, jual, dan bertahan di save', () => {
+  const s = r.newState();
+  s.money = 1e9;
+  s.balai = 1;
+  assert(!r.buyStock(s, 'es', 1), 'terkunci sebelum pangkat 4');
+  s.rank = r.BURSA_RANK;
+  const max = r.maxBuy(s, 'es');
+  assert(!r.buyStock(s, 'es', max + 1), 'batas modal');
+  const money = s.money;
+  assert(r.buyStock(s, 'es', max));
+  assert(r.invested(s) <= r.CAPITAL_LIMIT[0] && money - s.money === r.invested(s));
+  assert.deepEqual(r.load(JSON.stringify(s)), s);
+  assert(r.sellStock(s, 'es', max));
+  assert(s.money < money, 'jual beli di hari yang sama rugi biaya');
+  assert.deepEqual(s.saham, {});
+  assert.equal(r.invested(s), 0);
+});
+
+test('bursa: harga tetap per hari, selalu positif, dan dividen tiap 7 hari', () => {
+  for (let day = 1; day < 400; day++) for (const x of r.STOCKS) assert(r.stockPrice(x.id, day) > x.base * 0.5);
+  assert.equal(r.stockPrice('es', 33), r.stockPrice('es', 33));
+  const s = r.newState();
+  s.saham = { es: { n: 100, modal: 1e6 } };
+  s.day = 6;
+  assert.equal(r.dividends(s), 0);
+  s.day = 7;
+  assert(r.dividends(s) > 0);
+});
+
+test('bursa: pindah kota mencairkan saham sebelum modal dibawa', () => {
+  const s = r.newState();
+  s.money = 2e8;
+  s.rep = 5;
+  s.blocks = s.blocks.map((_, b) => b < 4);
+  s.saham = { es: { n: 1000, modal: 1e7 } };
+  assert(r.moveCity(s));
+  assert.deepEqual(s.saham, {});
+  assert(s.money <= 20000000);
+});
+
+test('save: penyewa dan saham yang rusak dibuang, permainan tetap', () => {
+  const s = withKios();
+  s.stalls[0].tenant = { id: 'tidak-ada' };
+  s.saham = { es: { n: -1, modal: 0 }, palsu: { n: 1, modal: 1 } };
+  const back = r.load(JSON.stringify(s));
+  assert.equal(back.stalls[0].type, 'kiossewa');
+  assert.equal(back.stalls[0].tenant, undefined);
+  assert.deepEqual(back.saham, {});
+  assert.equal(back.money, s.money);
+});
+
+test('koran pagi: memuat cerita penyewa', () => {
+  const s = withKios();
+  const [a] = r.applicants(s, 0);
+  r.acceptTenant(s, 0, a.id, 'tetap');
+  assert(r.morningNews(s).some(n => n.title.startsWith(a.name) && n.text === a.story[0]));
+});

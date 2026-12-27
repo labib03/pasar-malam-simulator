@@ -49,7 +49,9 @@ Game simulasi mengelola pasar malam di browser, berbahasa Indonesia. JavaScript 
 - Gaya HUD "properti pasar malam": papan kayu, tenda bergaris, kertas karcis, ikon clay. Scrollbar tidak boleh terlihat bawaan browser. Layar HP harus tetap bisa dipakai.
 - Semua pembelian lewat konfirmasi (`ui.ask` / `ui.askCoins`).
 - Santai tetapi menantang: level pemain 1–100 tidak boleh cepat tamat.
-- Berjualan adalah inti: pemasukan non-lapak paling banyak 25% laba lapak.
+- Berjualan adalah inti: pemasukan non-lapak paling banyak 25% laba lapak. Sewa penyewa punya batas sendiri 40% laba lapak; untung dan dividen saham di luar kedua batas, dibatasi lewat modal tertanam.
+- Tanpa hukuman bolos, hadiah acak berbayar, atau hitung mundur yang menekan.
+- HUD: yang menunggu keputusan ada di tumpukan "Perlu tindakan", informasi ada di lonceng.
 - Koin Lentera hanya dari bermain; tidak bisa membeli EXP, pangkat, atau kelulusan.
 - Pakaian karakter menyatu dengan model (dirender), bukan gambar tempelan.
 - Animasi: hanya `transform`/`opacity`, di bawah 300 ms untuk UI, hormati `prefers-reduced-motion`, umpan balik `:active` pada tombol.

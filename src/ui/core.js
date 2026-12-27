@@ -63,12 +63,12 @@ export const ui = {
         else if (e.price && Math.random() < 0.15) sfx('coin');
       } else if (e.kind === 'delivery') {
         const text = `+${e.qty} ${ITEMS[e.item].icon} diantar`;
-        this.say(`Kiriman tiba: ${e.qty} ${ITEMS[e.item].name}.`);
+        this.notify(`Kiriman tiba: ${e.qty} ${ITEMS[e.item].name}.`);
         if (world) this.world.arrive(text);
         if (this.selected?.kind === 'delivery') this.sheet();
       } else if (e.kind === 'built') {
         const st = s.stalls[e.plot], name = st && GOODS[st.type].name;
-        this.say(`${name} ${e.upgraded ? `naik ke level ${st.level}` : 'selesai dibangun'}!${e.mission ? ` Misi selesai! +${rp(e.mission.reward)}` : ''}`);
+        this.notify(`${name} ${e.upgraded ? `naik ke level ${st.level}` : 'selesai dibangun'}!${e.mission ? ` Misi selesai! +${rp(e.mission.reward)}` : ''}`);
         sfx('built');
         if (world) {
           this.world.sync(s, this.selected);
@@ -76,19 +76,19 @@ export const ui = {
         }
         if (this.selected?.kind === 'plot' && this.selected.id === e.plot) this.sheet();
       } else if (e.kind === 'balai') {
-        this.say(`Balai Pasar naik ke level ${e.level}!`);
+        this.notify(`Balai Pasar naik ke level ${e.level}!`);
         sfx('fanfare');
         if (world) this.world.signature = '';
         if (this.selected) this.sheet();
       } else if (e.kind === 'incident') {
         this.speed = 1; // beri waktu untuk memutuskan
-        this.say(INCIDENTS[e.type].title);
+        this.notify(INCIDENTS[e.type].title);
         sfx('alert');
         this.render();
       } else if (e.kind === 'expired') {
-        this.say(e.text);
+        this.notify(e.text);
       } else if (e.kind === 'open') {
-        this.say(s.stalls.some(Boolean) ? 'Jam 17.00, pasar malam dibuka!' : 'Sudah jam 17.00, tapi belum ada lapak.');
+        this.notify(s.stalls.some(Boolean) ? 'Jam 17.00, pasar malam dibuka!' : 'Sudah jam 17.00, tapi belum ada lapak.');
       } else this.report(e);
     });
     if (hour !== Math.floor(s.time / 60)) this.save();
@@ -102,7 +102,7 @@ export const ui = {
     this.popup(`Laporan hari ke-${e.day}`, reportView(e));
     if (e.ending) sfx('fanfare');
     if (e.ending) this.popup('Tamat: Lentera Abadi', endingView(this.state)); // antre setelah laporan
-    this.say('Selamat pagi! Pasar induk buka sampai jam 15.00.');
+    this.notify('Selamat pagi! Koran Pagi sudah terbit. Pasar induk buka sampai jam 15.00.');
     this.world.signature = '';
   },
 
@@ -132,9 +132,18 @@ export const ui = {
     $('mute').setAttribute('aria-pressed', isMuted());
     document.querySelectorAll('[data-speed]').forEach(b => b.setAttribute('aria-pressed', Number(b.dataset.speed) === this.speed));
     const home = this.place === 'world';
-    $('travel').replaceChildren(art(home ? 'basket' : 'lantern', 36), home ? 'Pasar induk' : 'Pulang');
+    $('travel').replaceChildren(art('lantern', 36), 'Pulang');
+    $('travel').hidden = home; // pergi ke pasar induk ada di lembar Belanja
     this.sheet();
     this.sync();
+  },
+
+  // Deretan tab di atas lembar; tiap tab adalah jenis lembar tersendiri.
+  tabs(box, list) {
+    const bar = Object.assign(document.createElement('div'), { className: 'tabs wide' });
+    bar.setAttribute('role', 'group');
+    list.forEach(([kind, label]) => this.button(bar, label, () => this.select({ kind })).setAttribute('aria-pressed', this.selected?.kind === kind));
+    box.append(bar);
   },
 
   select(target) {

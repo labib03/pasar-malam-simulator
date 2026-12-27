@@ -7,13 +7,10 @@ import { savePage } from './persistence.js';
 
 document.querySelectorAll('[data-icon]').forEach(b => b.prepend(svg(b.dataset.icon)));
 document.querySelectorAll('[data-art]').forEach(b => b.prepend(art(b.dataset.art, b.closest('#dock') ? 36 : 30)));
-$('agenda-line').onclick = () => ui.select({ kind: 'agenda' });
-$('agenda-btn').onclick = () => ui.select({ kind: 'agenda' });
-$('city-btn').onclick = () => ui.select({ kind: 'city' });
 $('manage-btn').onclick = () => ui.select({ kind: 'manage' });
-$('history-btn').onclick = () => ui.showHistory();
-$('player-btn').onclick = $('player').onclick = () => ui.select({ kind: 'player' });
-$('advice-btn').onclick = $('buyers').onclick = () => ui.select({ kind: 'advice' });
+$('player-btn').onclick = () => ui.select({ kind: 'player' });
+$('bursa-btn').onclick = () => ui.select({ kind: 'bursa' });
+$('bell').onclick = () => ui.bell();
 const current = () => (ui.place === 'world' ? ui.world : ui.market);
 document.querySelectorAll('[data-speed]').forEach(b => { b.onclick = () => { ui.speed = Number(b.dataset.speed); ui.render(); }; });
 $('skip').onclick = () => {

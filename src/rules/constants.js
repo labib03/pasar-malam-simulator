@@ -79,7 +79,7 @@ Object.assign(GOODS, {
   capit:       { name: 'Mesin Capit', size: 2, build: 700000, facility: true, income: 700, daya: 2, effect: 'Anak-anak sulit melewatinya.' },
   photobooth:  { name: 'Photobooth', size: 2, build: 900000, facility: true, income: 900, daya: 2, effect: 'Foto kenangan pasar malam.' },
   pijat:       { name: 'Kursi Pijat', size: 2, build: 1200000, facility: true, income: 1000, daya: 2, effect: 'Kaki pegal setelah keliling pasar.' },
-  kiossewa:    { name: 'Kios Sewa', size: 2, build: 2500000, facility: true, income: 1400, daya: 1, effect: 'Disewakan ke pedagang lain; kamu terima uang sewa.' },
+  kiossewa:    { name: 'Kios Sewa', size: 2, build: 1500000, facility: true, income: 1400, daya: 1, effect: 'Disewakan ke pedagang lain. Pilih penyewa dan tawar sewanya.' },
 });
 
 // ---------- kondisi pasar: kebersihan, warga, listrik, izin, kelaikan, tenaga ----------

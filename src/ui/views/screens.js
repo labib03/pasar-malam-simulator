@@ -26,7 +26,7 @@ export function awayView(away) {
   add('p', `${away.sold} pembeli dilayani, omzet ${rp(away.revenue)}.`);
   add('p', `Uang ${away.money < 0 ? 'berkurang' : 'bertambah'} ${rp(Math.abs(away.money))}.`);
   add('p', away.bought.qty ? `Kurir langganan membeli ${away.bought.qty} bahan seharga ${rp(away.bought.cost)}.`
-    : away.subscribed ? 'Langganan jasa antar aktif; stok masih cukup.' : 'Stok tidak dibeli otomatis. Sewa jasa antar di menu "Jasa antar".', 'small');
+    : away.subscribed ? 'Langganan jasa antar aktif; stok masih cukup.' : 'Stok tidak dibeli otomatis. Sewa jasa antar di menu "Belanja".', 'small');
   if (days) {
     add('p', `${days} hari game ditutup (hari ke-${away.reports[0].day} sampai ${away.reports[days - 1].day}). Rinciannya ada di Riwayat.`, 'badge');
     // Peristiwa yang sama cukup disebut sekali.

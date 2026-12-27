@@ -9,10 +9,12 @@ import { INCIDENTS, resolve } from './incidents.js';
 import { grade } from './legacy.js';
 import { claim } from './missions.js';
 import { TIRED, skillAt } from './staff.js';
+import { dividends } from './stocks.js';
+import { RENT_SHARE, ageLeases, collectRent } from './tenants.js';
 import { advanceWork, count, fairPrice, has, isStall, stallCount } from './stalls.js';
 
 // Dipanggil sekali saat tutup: memperbarui kondisi dan mengembalikan peristiwa malam itu.
-export function settle(s, night, random) {
+export function settle(s, night, random, away = false) {
   const notes = [], scale = s.city + 1;
   let fine = 0, rep = 0, other = 0;
   const posko = has(s, 'posko'), open = !s.libur && night.visitors > 0;
@@ -43,6 +45,19 @@ export function settle(s, night, random) {
   if (open && s.parking) other += Math.round(night.visitors * 0.4) * PARKIR[s.tarif];
   if (open && has(s, 'banksampah')) other += night.sold * 150 * count(s, 'banksampah');
   if (open) other += Math.min(marketPerk(s, 'untung') + incomeOf(s, night.visitors), Math.round(Math.max(0, night.revenue - night.cost) * INCOME_SHARE));
+  if (open) {
+    const rent = collectRent(s, night.visitors, random);
+    const got = Math.min(rent.total, Math.round(Math.max(0, night.revenue - night.cost) * RENT_SHARE));
+    other += got;
+    if (got) notes.push(`Sewa kios masuk Rp${got.toLocaleString('id-ID')}${got < rent.total ? ' (dibatasi 40% laba lapak)' : ''}.`);
+    if (rent.late.length) notes.push(`${rent.late.join(', ')} belum bisa bayar sewa malam ini.`);
+    notes.push(...ageLeases(s, away));
+  }
+  const dividend = dividends(s);
+  if (dividend) {
+    other += dividend;
+    notes.push(`Dividen saham masuk Rp${dividend.toLocaleString('id-ID')}.`);
+  }
   const cleanedBy = marketPerk(s, 'sampah') + 20 + 45 * count(s, 'sampah') + 35 * count(s, 'banksampah') + (s.libur ? 30 : 0);
   s.bersih = clamp(s.bersih + cleanedBy);
 
@@ -72,7 +87,7 @@ export const tally = () => Object.fromEntries(TALLY.map(k => [k, 0]));
 
 export const emptyNight = () => ({ ...tally(), sesak: 0, forecast: 0, hours: [0, 0, 0, 0, 0, 0], stalls: {} });
 
-export const emptyDay = money => ({ start: money, supplies: 0, invest: 0, refund: 0, bills: 0, loan: 0, other: 0 });
+export const emptyDay = money => ({ start: money, supplies: 0, invest: 0, refund: 0, bills: 0, loan: 0, other: 0, sahamBeli: 0, sahamJual: 0 });
 
 // Saran dari angka malam itu, yang paling banyak merugikan disebut duluan.
 export function advice(report) {
@@ -90,7 +105,7 @@ export function advice(report) {
   }));
   tips.sort((a, b) => b.lost - a.lost);
   const looked = rows.reduce((sum, r) => sum + (r.browsing ?? 0), 0);
-  if (looked >= 5 && looked >= report.visitors * 0.2) tips.push({ lost: 0, text: `${looked} pembeli cuma lihat-lihat. Turunkan harga sedikit (lihat Saran), atau tingkatkan lapak supaya harga wajarnya naik.` });
+  if (looked >= 5 && looked >= report.visitors * 0.2) tips.push({ lost: 0, text: `${looked} pembeli cuma lihat-lihat. Turunkan harga sedikit (lihat tab Saran di Kelola), atau tingkatkan lapak supaya harga wajarnya naik.` });
   const spoiledValue = (report.spoiled ?? []).reduce((sum, x) => sum + x.value, 0);
   if (spoiledValue) tips.push({ lost: 0, text: `Bahan basi senilai Rp${spoiledValue.toLocaleString('id-ID')}. Beli bahan segar secukupnya, atau bangun Gudang Es.` });
   if (report.incident) tips.push({ lost: 0, text: report.incident.text });
@@ -147,7 +162,7 @@ export function closeNight(s, random, events, away = false) {
       agenda = { name: event.name, won, reward };
     } else agenda = { name: event.name, won, reward: 0 };
   }
-  const { notes, fine, rep, other } = settle(s, night, random);
+  const { notes, fine, rep, other } = settle(s, night, random, away);
   s.rep = Math.min(5, Math.max(1, s.rep + rep));
   s.money += other;
   s.today.other += other;
@@ -192,14 +207,14 @@ export function closeNight(s, random, events, away = false) {
     if (st && (!total.fair || st.price / fairPrice(st) > total.price / total.fair)) Object.assign(total, { price: st.price, fair: fairPrice(st) });
   });
   const rows = Object.values(byType).sort((a, b) => b.revenue - a.revenue);
-  const { start, supplies, invest, refund, bills: spent, loan, other: extra } = s.today;
+  const { start, supplies, invest, refund, bills: spent, loan, other: extra, sahamBeli, sahamJual } = s.today;
   const report = {
     kind: 'close', day: s.day, ...night, rows, spoiled, mission: done, last: s.last,
     rep: s.rep, repChange: s.rep - before,
     ending, agenda, xp, levels, exam, target, reviews: opinions, debt: s.debt, notes, libur: s.libur, warnings: warnings(s),
     kondisi: { bersih: Math.round(s.bersih), warga: Math.round(s.warga), lelah: Math.round(s.lelah), izin: permitDays(s) - 1 },
-    money: { start, end: s.money, supplies, invest, refund, bills: spent, loan, branches, other: extra,
-      rewards: s.money - start - night.revenue + supplies + invest + spent - refund - loan - branches - extra },
+    money: { start, end: s.money, supplies, invest, refund, bills: spent, loan, branches, other: extra, sahamBeli, sahamJual,
+      rewards: s.money - start - night.revenue + supplies + invest + spent - refund - loan - branches - extra + sahamBeli - sahamJual },
   };
   report.tips = advice(report);
   report.awards = claimAwards(s).map(a => a.name);

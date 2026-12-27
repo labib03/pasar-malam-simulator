@@ -133,7 +133,7 @@ export function saleValue(s, item, qty) {
 export function incomeOf(s, visitors) {
   const seen = {};
   return s.stalls.reduce((sum, st) => {
-    if (!st || st.work || !GOODS[st.type].income) return sum;
+    if (!st || st.work || st.tenant || !GOODS[st.type].income) return sum;
     const share = seen[st.type] ? 0.5 : 1;
     seen[st.type] = true;
     return sum + Math.round(visitors * GOODS[st.type].income * FAIR_BY_LEVEL[st.level - 1] * share);
