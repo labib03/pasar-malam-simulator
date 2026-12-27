@@ -2,6 +2,7 @@
 import * as Phaser from 'phaser';
 import { Base } from './base.js';
 import { effectsMethods } from './effects.js';
+import { groundMethods } from './ground.js';
 import { TH, TW, center, corners, inRect, iso, still, tileAt } from './iso.js';
 import { BH, GATE, BLOCK_AT, BW, LOOK, PARK, RIVER, ROAD, blockRect, plotRect } from './layout.js';
 import { GATE_HALF, gatesOf } from './routes.js';
@@ -18,13 +19,6 @@ import { placeBlock } from '../rules/land.js';
 import { BLOCKS, blockOf, cityOf } from '../rules/places.js';
 import { ui } from '../ui/core.js';
 import { rp } from '../ui/dom.js';
-
-// Warna ubin dirapatkan ke warna dasar supaya tanah jadi latar yang tenang.
-const calm = ([base, ...rest], n) => {
-  if (!n) return base;
-  const to = rest[n - 1];
-  return [16, 8, 0].reduce((out, k) => out | (Math.round(((base >> k) & 255) * 0.65 + ((to >> k) & 255) * 0.35) << k), 0);
-};
 
 export class World extends Base {
   constructor() {
@@ -57,39 +51,6 @@ export class World extends Base {
       this.time.addEvent({ delay: 450, loop: true, callback: () => this.firework() });
     }
     ui.attach(this);
-  }
-
-  drawMap() {
-    this.paintGround('ground', this.bounds, [-10, this.edge + 14, -8, 36], (c, r, odd) => {
-      if (ROAD.includes(r)) return 0xc29385;
-      if (r === ROAD[0] - 1 || r === ROAD[1] + 1) return odd ? 0xf6e8dc : 0xf0dfd2;
-      if (r >= RIVER) return r === RIVER ? this.look.shore : this.look.water;
-      if (inRect({ c, r }, PARK)) return 0xdcc0d0;
-      if (BLOCK_AT.slice(0, this.blocks).some((b, n) => inRect({ c, r }, blockRect(n)))) return calm(this.look.lot, (c * 7 + r * 13 + 999) % 3);
-      if (ui.state.city < 2 && r <= -3) return (c + 999) % 5 ? (r % 2 ? 0xc8e680 : 0xbcde76) : 0xcfa686; // sawah berpematang
-      return calm(this.look.grass, (c * 5 + r * 11 + 999) % 4);
-    }, g => {
-      // Bercak halus supaya tanah tidak terlihat seperti bidang rata, lalu kerikil, riak sungai, lis trotoar.
-      const rnd = new Phaser.Math.RandomDataGenerator(['tanah']);
-      for (let n = 0; n < 5200; n++) {
-        const p = iso(rnd.realInRange(-8, this.edge + 12), rnd.realInRange(-6, RIVER - 0.5)), w = rnd.between(6, 34);
-        g.fillStyle(rnd.pick([0xffffff, 0x4a5a30]), rnd.realInRange(0.025, 0.06)).fillEllipse(p.x, p.y, w, w * 0.5);
-      }
-      for (let n = 0; n < 1400; n++) {
-        const c = rnd.realInRange(-8, this.edge + 12), r = rnd.realInRange(-6, 34), p = iso(c, r);
-        if (r >= RIVER + 1) g.lineStyle(2, 0xbfe6f5, 0.45).lineBetween(p.x - 9, p.y, p.x + 9, p.y);
-        else if (BLOCK_AT.some((b, i) => inRect({ c, r }, blockRect(i)))) g.fillStyle(rnd.pick([0xe8c4a4, 0xfff0dc]), 0.8).fillEllipse(p.x, p.y, rnd.between(3, 7), rnd.between(2, 4));
-      }
-      [ROAD[0] - 1, ROAD[0], ROAD[1] + 1, ROAD[1] + 2, RIVER].forEach(r => {
-        const a = iso(-10, r), b = iso(this.edge + 14, r);
-        g.lineStyle(3, r === RIVER ? 0xf2ddb8 : 0xaa7d70).lineBetween(a.x, a.y, b.x, b.y);
-      });
-      g.lineStyle(2, 0xfff6e6, 0.9);
-      for (let c = -10; c < this.edge + 14; c += 2) {
-        const a = iso(c, ROAD[1]), b = iso(c + 1, ROAD[1]);
-        g.lineBetween(a.x, a.y, b.x, b.y);
-      }
-    });
   }
 
   decorate() {
@@ -174,7 +135,8 @@ export class World extends Base {
     }
     // Burung dan awan untuk siang hari.
     this.clouds = [0, 1, 2, 3].map(n => {
-      const cloud = this.add.ellipse(-1300 + n * 750, -100 + n * 260, 240, 80, 0xffffff, 0.16).setDepth(8000);
+      // Bayangan awan yang lembut, bukan bidang putih bertepi tegas.
+      const cloud = this.add.image(-1300 + n * 750, -100 + n * 260, 'glow').setDisplaySize(620, 300).setTint(0x2f4a3a).setAlpha(0.13).setDepth(8000);
       if (!still) this.tweens.add({ targets: cloud, x: cloud.x + 900, duration: 60000, yoyo: true, repeat: -1 });
       return cloud;
     });
@@ -215,15 +177,16 @@ export class World extends Base {
 
     BLOCK_AT.slice(0, this.blocks).forEach((b, n) => {
       if (s.blocks[n]) return;
-      // Lahan yang belum dibeli: tanah kosong berumput, bukan bidang gelap.
+      // Lahan yang belum dibeli: hamparan rumput rapi.
       const shade = this.add.graphics().setDepth(-6);
-      this.quad(shade, 0x6f7f45, corners(blockRect(n)), 0.3);
+      this.quad(shade, this.look.grass[0], corners(blockRect(n)));
+      this.quad(shade, 0x3f6b2a, corners(blockRect(n)), 0.1);
       shade.lineStyle(3, 0xfff1d6, 0.45).strokePoints(corners(blockRect(n)), true);
       add(shade);
       const wild = new Phaser.Math.RandomDataGenerator(['kosong' + n]);
       for (let k = 0; k < 40; k++) {
         const t = iso(b.c + wild.realInRange(0.5, BW - 0.5), b.r + wild.realInRange(0.5, BH - 0.5));
-        add(this.art(t.x, t.y, wild.pick(['tuft', 'tuft', 'tuft', 'flower', 'rock'])).setDepth(-5.5));
+        add(this.art(t.x, t.y, wild.pick(['tuft', 'tuft', 'tuft', 'flower'])).setDepth(-5.5));
       }
       const p = center(blockRect(n));
       sign(p.x, p.y, `${BLOCKS[n].name}\n${rp(BLOCKS[n].price)}`);
@@ -240,7 +203,7 @@ export class World extends Base {
       if (!st || !s.blocks[blockOf(i)]) return;
       const area = plotRect(i, st), p = center(area);
       const edge = add(this.add.graphics().setDepth(-6));
-      edge.fillStyle(0xe8cf9c, 0.7).fillPoints(corners(area), true)
+      edge.fillStyle(0xffffff, 0.35).fillPoints(corners(area), true)
         .lineStyle(2, 0xfff1d6, 0.8).strokePoints(corners(area), true);
       const first = this.items.length;
       this.stallView(s, st, i, p, open, add);
@@ -283,12 +246,25 @@ export class World extends Base {
       add(this.label(p.x + 10, p.y - 70, w.name, '#ffffff', '#2f7d4a', 11));
     });
 
-    // Sampah berserakan sebanding dengan kotornya pasar.
+    // Lapak makanan yang kotor (sama dengan label "kotor") menodai lantai di sekelilingnya.
+    const grime = add(this.add.graphics().setDepth(-5.8)), spots = new Phaser.Math.RandomDataGenerator(['noda']);
+    s.stalls.forEach((st, i) => {
+      if (!st || st.work || !s.blocks[blockOf(i)] || !GOODS[st.type].food || st.kondisi >= 45) return;
+      const area = plotRect(i, st);
+      for (let k = 0; k < 9; k++) {
+        const t = iso(area.c + spots.realInRange(-0.2, area.w + 0.2), area.r + spots.realInRange(-0.2, area.h + 0.8));
+        this.stain(grime, spots, t.x, t.y, 34);
+        if (k < 3) add(this.art(t.x, t.y, `litter${k % 2}`).setDepth(-3));
+      }
+    });
+
+    // Sampah dan noda berserakan sebanding dengan kotornya pasar.
     const rnd = new Phaser.Math.RandomDataGenerator(['sampah']);
     const owned = BLOCK_AT.slice(0, this.blocks).filter((b, n) => s.blocks[n]);
     for (let n = 0; n < Math.round((100 - s.bersih) / 4) * owned.length; n++) {
       const b = owned[n % owned.length], t = iso(b.c + rnd.realInRange(0, BW), b.r + rnd.realInRange(0, BH));
       add(this.art(t.x, t.y, `litter${n % 2}`).setDepth(-3));
+      this.stain(grime, spots, t.x, t.y, 30);
     }
 
     const p = center(PARK);
@@ -390,4 +366,4 @@ export class World extends Base {
   }
 }
 
-Object.assign(World.prototype, lightMethods, movementMethods, effectsMethods, stallViewsMethods, queueMethods);
+Object.assign(World.prototype, groundMethods, lightMethods, movementMethods, effectsMethods, stallViewsMethods, queueMethods);

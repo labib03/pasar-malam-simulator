@@ -71,7 +71,11 @@ export class Base extends Phaser.Scene {
       g.scaleCanvas(0.5, 0.5);
       g.translateCanvas(-x0, -y0);
       for (let r = r0; r < r1; r++) {
-        for (let c = c0; c < c1; c++) this.quad(g, colorOf(c, r, (c + r) & 1), corners({ c, r, w: 1, h: 1 }));
+        for (let c = c0; c < c1; c++) {
+          const color = colorOf(c, r, (c + r) & 1), tile = corners({ c, r, w: 1, h: 1 });
+          this.quad(g, color, tile);
+          g.lineStyle(2, color).strokePoints(tile, true); // menutup celah antialias antar-ubin
+        }
       }
       extra?.(g);
       g.generateTexture(key, Math.ceil(w / 2), Math.ceil(h / 2));
