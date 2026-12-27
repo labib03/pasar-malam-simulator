@@ -3,8 +3,9 @@ import { UNLOCK, buildBlock, upgradeBlock } from './balai.js';
 import { FAIR_BY_LEVEL, FACILITY_MIN_STALLS, GOODS, ITEMS, OPEN, PATIENCE } from './constants.js';
 import { buyChance, wholesale } from './economy.js';
 import { marketFactor } from './market-events.js';
+import { freeSlot, spotFor } from './land.js';
 import { crowdPerHour, stallWeights } from './simulation.js';
-import { fairPrice, fits, has, isOpen, isStall, stallCount, upgradeCost } from './stalls.js';
+import { fairPrice, has, isOpen, isStall, stallCount, upgradeCost } from './stalls.js';
 
 // Perkiraan pengunjung satu malam, dengan rentang ±12%.
 export function forecast(s) {
@@ -76,9 +77,9 @@ export function buildTips(s) {
     const gain = (visitors / count) * 0.6 * GOODS[st.type].fair * (FAIR_BY_LEVEL[st.level] - FAIR_BY_LEVEL[st.level - 1] + 0.08);
     tips.push({ kind: 'upgrade', plot, type: st.type, cost: upgradeCost(st), nights: Math.ceil(upgradeCost(st) / gain) });
   });
-  const free = s.stalls.map((st, i) => (!st && s.lots[i] ? i : -1)).filter(i => i >= 0);
+  const free = s.blocks.map((own, b) => (own ? freeSlot(s, b) : -1)).filter(i => i >= 0);
   Object.keys(UNLOCK).filter(type => !GOODS[type].facility && !buildBlock(s, type)).forEach(type => {
-    const plot = free.find(i => fits(type, i));
+    const plot = free.find(i => spotFor(s, i, type));
     if (plot === undefined) return;
     const g = GOODS[type], have = s.stalls.some(st => st?.type === type);
     const gain = (visitors / (count + 1)) * (have ? 0.3 : 0.7) * (g.fair - ITEMS[g.item].cost);

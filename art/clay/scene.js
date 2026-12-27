@@ -9,6 +9,8 @@ import { FACILITIES, KIOSKS, VEHICLES } from './pack3.js';
 import { DECOR } from './pack4.js';
 import { UI_ICONS } from './ui.js';
 import { TIER_SETS } from './tiers.js';
+import { EXTRA_SETS } from './extras.js';
+Object.assign(TIER_SETS, EXTRA_SETS);
 
 const query = new URLSearchParams(location.search);
 const SET = query.get('set'), SAMPLES = Number(query.get('samples'));

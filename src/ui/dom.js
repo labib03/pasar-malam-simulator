@@ -11,10 +11,14 @@ export const clock = t => `${String(Math.floor(t / 60)).padStart(2, '0')}.${Stri
 
 export const $ = id => document.getElementById(id);
 
+// Bangunan pemasukan tidak ada di lembar aset.
+const EXTRA = import.meta.glob('../assets/tier/*.png', { eager: true, import: 'default' });
+
 // Gambar dari lembar aset untuk dipakai di panel HTML.
 document.head.insertAdjacentHTML('beforeend', `<style>${SHEETS.map((url, n) => `.icon.p${n}{background-image:url("${url}")}`).join('')}</style>`);
 
 export function icon(name, size = 30) {
+  if (!FRAMES[name]) return Object.assign(new Image(size, size), { src: EXTRA[`../assets/tier/${name}.png`], alt: '', className: 'art contain' });
   const [x, y, w, h, , , page] = FRAMES[name], k = size / Math.max(w, h);
   const span = document.createElement('span');
   span.className = `icon p${page}`;
@@ -25,9 +29,9 @@ export function icon(name, size = 30) {
 
 export const neededItems = s => [...new Set(s.stalls.filter(st => st && !GOODS[st.type].facility).map(st => GOODS[st.type].item))];
 
-export const CATEGORIES = [['all', 'Semua'], ['food', 'Kuliner'], ['fun', 'Permainan'], ['ride', 'Wahana'], ['facility', 'Fasilitas']];
+export const CATEGORIES = [['all', 'Semua'], ['food', 'Kuliner'], ['fun', 'Permainan'], ['ride', 'Wahana'], ['facility', 'Fasilitas'], ['income', 'Pemasukan']];
 
-export const categoryOf = type => (GOODS[type].facility ? 'facility' : GOODS[type].size === 4 ? 'ride' : GOODS[type].food ? 'food' : 'fun');
+export const categoryOf = type => (GOODS[type].income ? 'income' : GOODS[type].facility ? 'facility' : GOODS[type].size === 4 ? 'ride' : GOODS[type].food ? 'food' : 'fun');
 
 export const goodFrame = type => GOODS[type].facility ? type : ({ komidi: 'horse0', bianglala: 'gondola1', hantu: 'hantu_ghost' }[type] ?? `icon_${GOODS[type].item}`);
 

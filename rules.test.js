@@ -5,17 +5,12 @@ import * as rules from './src/rules/index.js';
 // Sebagian besar tes menguji hal lain daripada progresi: Balai dan tukang dibuka penuh.
 const r = { ...rules, newState: () => ({ ...rules.newState(), balai: 10, rank: 1, builders: 5 }) };
 
-test('petak beda ukuran hanya menerima lapak yang muat', () => {
+test('bangun di komplek milik sendiri, di ruang yang cukup', () => {
   const s = r.newState();
-  assert(!r.build(s, 0, 'nasgor'), '3x3 tidak muat di 2x2');
   assert(r.build(s, 0, 'esteh'));
-  r.finishWork(s);
-  assert(!r.build(s, 1, 'esteh'), 'petak belum dibeli');
-  assert(r.buyLot(s, 1));
-  assert(r.build(s, 1, 'gulali'), 'lapak kecil boleh di petak besar');
-  r.finishWork(s);
-  assert(r.demolish(s, 1));
-  assert.equal(s.stalls[1], null);
+  assert.deepEqual([s.stalls[0].c, s.stalls[0].r], [1, 1], 'posisi bawaan');
+  assert(r.build(s, 1, 'nasgor'), 'tidak ada lagi petak berukuran tetap');
+  assert(!r.build(s, r.BLOCK_SIZE, 'gulali'), 'komplek belum dibeli');
 });
 
 test('petak tidak saling menempel', () => {
@@ -167,7 +162,6 @@ test('acara diumumkan lalu memberi bonus kalau siap', () => {
   const s = r.newState();
   s.money = 5e6;
   s.day = 6;
-  [0, 1, 2, 3].forEach(i => r.buyLot(s, i));
   r.build(s, 1, 'panggung');
   r.finishWork(s);
   r.build(s, 0, 'toilet');
@@ -261,9 +255,8 @@ const dayOfStalls = (types, patch = {}) => {
   const s = r.newState();
   s.money = 1e9;
   s.blocks = s.blocks.map(() => true);
-  s.lots = s.lots.map(() => true);
   types.forEach(type => {
-    const i = s.stalls.findIndex((st, n) => !st && r.fits(type, n));
+    const i = s.stalls.findIndex((st, n) => !st && s.blocks[r.blockOf(n)] && r.spotFor(s, n, type));
     assert(r.build(s, i, type), type);
     r.finishWork(s); // tukang terbatas
   });
@@ -366,7 +359,8 @@ test('save menyimpan kondisi baru; save 8 blok tanpa kondisi dilengkapi', () => 
   assert.deepEqual(r.load(JSON.stringify(s)), s);
   const old = r.newState();
   old.day = 40;
-  old.stalls = old.stalls.slice(0, 48);
+  delete old.land;
+  old.stalls = Array(48).fill(null);
   old.stalls[0] = { type: 'esteh', level: 1, price: 4000 };
   ['bersih', 'warga', 'lelah', 'izin', 'policy', 'tarif', 'libur'].forEach(k => delete old[k]);
   const loaded = r.load(JSON.stringify(old));
@@ -571,7 +565,6 @@ test('daftar belanja mengikuti ramalan, nilai jual mengikuti harga lapak', () =>
 test('Balai membatasi level dan jenis bangunan, tukang membatasi pekerjaan', () => {
   const s = rules.newState();
   s.money = 1e9;
-  s.lots.fill(true);
   assert(!rules.build(s, 3, 'bianglala'), 'terkunci di Balai 1');
   assert(rules.build(s, 0, 'esteh') && rules.build(s, 2, 'gulali'));
   assert(!rules.build(s, 4, 'cilok'), 'dua tukang sedang sibuk');
@@ -623,6 +616,8 @@ test('fitur unik bangunan aktif di level 5 dan 10', () => {
 test('simpanan lama tidak kehilangan apa pun', () => {
   const old = rules.newState();
   for (const key of ['xp', 'rank', 'coins', 'balai', 'balaiWork', 'builders']) delete old[key];
+  delete old.land;
+  old.stalls = Array(72).fill(null);
   old.stalls[0] = { type: 'esteh', level: 3, price: 6000 };
   const s = rules.load(JSON.stringify(old));
   assert.equal(s.stalls[0].level, 3);
@@ -658,4 +653,54 @@ test('saran harga ramai menaikkan peluang beli tanpa diminta balik ke harga waja
   assert.equal(s.stalls[0].price, tip.crowd.price);
   assert.deepEqual(r.browserTips(s), []);
   assert.deepEqual(r.priceTips(s), []);
+});
+
+test('lahan bebas: tidak menimpa, tidak menutup depan, pintu, atau jalan', () => {
+  const s = r.newState();
+  s.stalls[0] = { type: 'esteh', level: 1, price: 4000, c: 1, r: 1 };
+  const block = (c, row, type = 'gulali') => r.placeBlock(s, 0, type, c, row);
+  assert.equal(block(8, 3), '');
+  assert.match(block(2, 2), /Menimpa/);
+  assert.match(block(1, 3), /depan/, 'menutup antrean esteh');
+  assert.match(block(5, 9), /Keluar/);
+  assert.match(r.placeBlock(s, 2, 'gulali', 3, 0), /pintu/);
+  assert.match(block(14, 1), /Keluar/);
+  // Dinding penuh selebar komplek menutup jalan ke bangunan di atasnya.
+  [0, 3, 6, 9, 12].forEach((c, n) => { if (n < 4) s.stalls[n + 1] = { type: 'nasgor', level: 1, price: 18000, c, r: 4 }; });
+  assert.match(r.placeBlock(s, 0, 'nasgor', 12, 4), /jalan|depan/);
+  assert(!r.build(s, 9, 'gulali', { c: 1, r: 1 }), 'build menolak posisi buruk');
+});
+
+test('pindah bangunan hanya siang hari ke tempat yang sah', () => {
+  const s = r.newState();
+  s.stalls[0] = { type: 'esteh', level: 1, price: 4000, c: 1, r: 1 };
+  assert(r.moveStall(s, 0, 2, 1), 'boleh menimpa posisinya sendiri');
+  assert(!r.moveStall(s, 0, 14, 1));
+  s.time = r.OPEN;
+  assert(!r.moveStall(s, 0, 5, 1));
+});
+
+test('simpanan petak tetap: posisi bertahan dan uang petak kembali', () => {
+  const old = rules.newState();
+  delete old.land;
+  old.stalls = Array(72).fill(null);
+  old.lots = Array(72).fill(false);
+  old.lots[0] = old.lots[2] = old.lots[1] = true;
+  old.blocks[1] = true;
+  old.stalls[7] = { type: 'esteh', level: 2, price: 4500 };
+  old.staff = [{ id: 'a', name: 'Sari', trait: 'cepat', skill: 1, wage: 12000, stamina: 100, plot: 7 }];
+  const s = rules.load(JSON.stringify(old));
+  assert.equal(s.money, 250000 + 60000);
+  const moved = r.BLOCK_SIZE + 1;
+  assert.deepEqual([s.stalls[moved].type, s.stalls[moved].c, s.stalls[moved].r], ['esteh', 5, 1]);
+  assert.equal(s.staff[0].plot, moved);
+  assert(!('lots' in s));
+  assert.deepEqual(rules.load(JSON.stringify(s)), s, 'uang tidak dikembalikan dua kali');
+});
+
+test('bangunan pemasukan dibayar dari pengunjung, salinan kedua setengah', () => {
+  const s = r.newState();
+  s.stalls[0] = { type: 'atm', level: 1 };
+  s.stalls[1] = { type: 'atm', level: 1 };
+  assert.equal(r.incomeOf(s, 100), 60000);
 });

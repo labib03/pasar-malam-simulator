@@ -5,6 +5,7 @@ import { buyMarket, deliveryPrice, marketOpen, orderDelivery, wholesale } from '
 import { applyCrowdPrices, applyPrices, browserTips, buildTips, cautions, demand, forecast, priceTips, shoppingList } from '../rules/insights.js';
 import { marketEventOn } from '../rules/market-events.js';
 import { AWARDS, DECORATIONS, EXAMS, EXAM_FEE, RANKS, RANK_PERKS, atCap, buyDecor, dailyTarget, examBlock, levelOf, rankBonus, takeExam, xpFor } from '../rules/progress.js';
+import { spotFor } from '../rules/land.js';
 import { blockOf } from '../rules/places.js';
 import { $, rp } from './dom.js';
 
@@ -146,7 +147,12 @@ export const careerMethods = {
     if (ideas.length) {
       this.section(box, 'Bangunan berikutnya', el('p', 'small', 'Diurutkan menurut perkiraan balik modal tercepat.'));
       ideas.forEach(t => this.button(box, `${t.kind === 'build' ? 'Bangun' : 'Tingkatkan'} ${GOODS[t.type].name} ${rp(t.cost)}`,
-        () => { this.select({ kind: 'plot', id: t.plot }); this.world.focus(blockOf(t.plot)); }, 'wide')
+        () => {
+          const spot = t.kind === 'build' && spotFor(s, t.plot, t.type);
+          if (spot) this.startPlacing(t.type, blockOf(t.plot), spot.c, spot.r);
+          else this.select({ kind: 'plot', id: t.plot });
+          this.world.focus(blockOf(t.plot));
+        }, 'wide')
         .append(el('small', '', `balik modal ±${t.nights} malam${t.cost > s.money ? ', uang belum cukup' : ''}`)));
     }
   },

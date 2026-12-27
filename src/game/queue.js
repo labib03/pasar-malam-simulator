@@ -4,6 +4,7 @@ import { iso, still } from './iso.js';
 import { pose } from './base.js';
 import { queueSpot, routesFor } from './routes.js';
 import { MS_PER_MINUTE } from '../rules/offline.js';
+import { GOODS } from '../rules/constants.js';
 import { ui } from '../ui/core.js';
 import { $ } from '../ui/dom.js';
 
@@ -15,14 +16,38 @@ export const queueMethods = {
   visit(event, speed) {
     const view = this.stallViews.find(v => v.i === event.plot);
     if (!view || this.people.length >= MAX_PEOPLE) return;
-    const line = this.queueAt(event.plot), place = line.length;
-    const route = routesFor(event.plot, place), enter = toWorld(route.enter);
+    const line = this.queueAt(event.plot), place = line.length, st = ui.state.stalls[event.plot];
+    // Dua baris saja yang terlihat; lebih dari itu orang akan menumpuk di satu titik (angka antrean tetap tampil).
+    if (!st) return;
+    // Yang cuma lihat mengisi titik dari ujung belakang, masing-masing satu, supaya tidak berdiri menumpuk.
+    const spots = GOODS[st.type].size * 4, looking = this.people.filter(p => p.looking === event.plot).length;
+    const stand = event.price ? place : spots - 1 - looking;
+    if (stand < 0 || place + looking >= spots) return;
+    const route = routesFor(ui.state, event.plot, stand), enter = toWorld(route.enter);
+    this.extraVisit();
     const [gate, lane] = route.enter[0];
     enter.unshift(iso(gate + (Math.random() < 0.5 ? -6 : 5), lane)); // datang dari arah mana saja di trotoar
     const pace = Math.sqrt(speed);
     const person = this.walker(enter, pace, () => this.arrive_(entry));
-    const entry = { person, plot: event.plot, event, pace, place, arrived: false, left: event.serve ?? 0 };
+    if (!event.price) person.looking = event.plot;
+    const entry = { person, plot: event.plot, event, pace, place: stand, arrived: false, left: event.serve ?? 0 };
     if (event.price) line.push(entry);
+  },
+
+  // Sebagian pengunjung juga mampir ke bangunan pemasukan (hanya tampilan; uangnya dihitung saat tutup).
+  extraVisit() {
+    const s = ui.state;
+    if (Math.random() > 0.15 || this.people.length >= MAX_PEOPLE) return;
+    const spots = s.stalls.map((st, i) => (st && !st.work && GOODS[st.type].income ? i : -1)).filter(i => i >= 0);
+    const plot = spots[Math.floor(Math.random() * spots.length)];
+    if (plot === undefined) return;
+    const route = routesFor(s, plot, Math.floor(Math.random() * 3)), [gate, lane] = route.enter[0], enter = toWorld(route.enter);
+    enter.unshift(iso(gate + (Math.random() < 0.5 ? -6 : 5), lane));
+    const entry = { plot, place: 0, pace: Math.sqrt(ui.speed || 1) };
+    entry.person = this.walker(enter, entry.pace, person => {
+      this.face(person, 1, -1);
+      this.time.delayedCall(1800 / entry.pace, () => person.sprite.active && this.goHome(entry, 0));
+    });
   },
 
   queueAt(plot) {
@@ -49,8 +74,10 @@ export const queueMethods = {
   },
 
   goHome(entry, place) {
-    const leave = toWorld(routesFor(entry.plot, place).leave);
-    const [gate, lane] = routesFor(entry.plot, place).leave.at(-1);
+    entry.person.looking = undefined;
+    if (!ui.state.stalls[entry.plot]) return this.leave(entry.person); // bangunannya sudah dibongkar
+    const route = routesFor(ui.state, entry.plot, place), leave = toWorld(route.leave);
+    const [gate, lane] = route.leave.at(-1);
     leave.push(iso(gate + (Math.random() < 0.5 ? -6 : 7), lane));
     leave[0] = { x: entry.person.sprite.x, y: entry.person.sprite.y };
     this.move(entry.person, leave, entry.pace * 0.85, p => this.leave(p));
@@ -62,7 +89,8 @@ export const queueMethods = {
       const { person } = entry;
       if (!entry.arrived || person.moving || entry.place === k) return;
       entry.place = k;
-      const to = iso(...queueSpot(plot, k));
+      if (!ui.state.stalls[plot]) return;
+      const to = iso(...queueSpot(ui.state, plot, k));
       this.move(person, [{ x: person.sprite.x, y: person.sprite.y }, to], entry.pace, p => {
         this.face(p, 1, -1);
         this.lineUp(plot);

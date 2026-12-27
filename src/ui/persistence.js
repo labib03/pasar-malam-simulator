@@ -112,7 +112,8 @@ export const persistenceMethods = {
         data = JSON.parse(await input.files[0].text());
         state = load(JSON.stringify(data));
       } catch {}
-      if (!state || data.money !== state.money || data.day !== state.day) return this.say('File itu bukan simpanan Lentera Malam yang valid.');
+      // Uang boleh bertambah: simpanan lama mendapat kembali uang petaknya.
+      if (!state || state.money < data.money || data.day !== state.day) return this.say('File itu bukan simpanan Lentera Malam yang valid.');
       if (window.confirm(`Ganti permainan sekarang dengan simpanan hari ke-${state.day}?`)) this.replace(state);
     };
     input.click();

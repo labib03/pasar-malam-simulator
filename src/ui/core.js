@@ -4,7 +4,8 @@ import { isMuted, sfx } from '../audio.js';
 import { GOODS, ITEMS, OPEN } from '../rules/constants.js';
 import { INCIDENTS } from '../rules/incidents.js';
 import { claim } from '../rules/missions.js';
-import { PLOTS, blockOf } from '../rules/places.js';
+import { BH, BW, blockOf } from '../rules/places.js';
+import { freeSlot, sizeOfType } from '../rules/land.js';
 import { tick } from '../rules/simulation.js';
 import { load } from '../rules/state.js';
 import { $, SAVE, icon, neededItems, rp } from './dom.js';
@@ -30,7 +31,7 @@ export const ui = {
   attach(world) {
     this.world = world;
     const s = this.state;
-    this.say(s.stalls.some(Boolean) ? 'Selamat datang kembali, juragan!' : 'Ketuk petak hijau untuk membangun, lalu beli bahan di pasar.');
+    this.say(s.stalls.some(Boolean) ? 'Selamat datang kembali, juragan!' : 'Ketuk lahan kosong untuk membangun, lalu beli bahan di pasar.');
     this.render();
     if (this.away) this.welcomeBack(this.away);
     setInterval(() => this.beat(100), 100);
@@ -137,6 +138,7 @@ export const ui = {
   },
 
   select(target) {
+    if (target?.kind !== 'place') this.placing = null;
     this.selected = target;
     if (target) sfx('tap');
     this.render();
@@ -204,14 +206,39 @@ export const ui = {
     return b;
   },
 
-  // Tombol ‹ ›: cara memilih petak tanpa mengetuk peta.
+  // Tombol ‹ ›: cara memilih bangunan atau lahan tanpa mengetuk peta.
   step(delta) {
-    if (this.place !== 'world') return;
-    const open = [...Array(PLOTS).keys()].filter(i => this.state.blocks[blockOf(i)]);
-    const at = this.selected?.kind === 'plot' ? open.indexOf(this.selected.id) : delta > 0 ? -1 : 0;
-    const id = open[(at + delta + open.length) % open.length];
-    this.select({ kind: 'plot', id });
-    this.world.focus(blockOf(id));
+    if (this.place !== 'world' || this.placing) return;
+    const s = this.state;
+    const list = s.blocks.flatMap((own, b) => (own ? [
+      ...s.stalls.map((st, id) => (st && blockOf(id) === b ? { kind: 'plot', id } : null)).filter(Boolean),
+      { kind: 'tile', id: b, c: 7, r: 5 },
+    ] : []));
+    const at = list.findIndex(t => t.kind === this.selected?.kind && t.id === this.selected.id);
+    const next = list[(at < 0 ? (delta > 0 ? 0 : list.length - 1) : at + delta + list.length) % list.length];
+    this.select(next);
+    this.world.focus(next.kind === 'tile' ? next.id : blockOf(next.id));
+  },
+
+  // Mode taruh: bangunan baru (from kosong) atau pindahan (from = petaknya).
+  startPlacing(type, block, c, r, from) {
+    this.placing = { type, block, from };
+    this.selected = { kind: 'place' };
+    this.movePlacing(block, c, r);
+    this.world.showPlacing();
+  },
+
+  movePlacing(block, c, r) {
+    const p = this.placing;
+    if (p.from !== undefined && blockOf(p.from) !== block) return this.say('Bangunan hanya bisa dipindahkan di komplek yang sama.');
+    const n = sizeOfType(p.type), clamp = (v, max) => Math.min(max, Math.max(0, v));
+    this.placing = { ...p, block, c: clamp(c, BW - n), r: clamp(r, BH - n - 1) };
+    this.render();
+  },
+
+  // Nomor petak untuk bangunan baru di komplek yang sedang dipilih.
+  placingSlot() {
+    return freeSlot(this.state, this.placing.block);
   },
 
   popup(title, lines) {

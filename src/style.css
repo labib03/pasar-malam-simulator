@@ -117,7 +117,7 @@ body:has(#sheet:not([hidden])) #toasts { right: 430px; }
 
 /* ---------- lembar panel: tenda di atas, kertas di bawah ---------- */
 #sheet { position: fixed; top: calc(var(--top) + 10px); right: 64px; z-index: 6; box-sizing: border-box; width: min(360px, calc(100% - 80px)); height: fit-content;
-  max-height: calc(100dvh - var(--top) - 114px); overflow: auto; padding: 0 12px 14px; background: var(--paper); border: 3px solid var(--wood); border-radius: 16px; box-shadow: 0 5px 0 var(--wood-lo), 0 14px 34px rgb(30 14 30 / .3); scrollbar-width: thin; }
+  max-height: calc(100dvh - var(--top) - 114px); overflow: auto; padding: 0 12px 14px; background: var(--paper); border: 3px solid var(--wood); border-radius: 16px; box-shadow: 0 5px 0 var(--wood-lo), 0 14px 34px rgb(30 14 30 / .3); }
 .sheet-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 -12px; padding: 16px 10px 4px 12px; background: var(--paper); }
 .sheet-head::before, dialog::before { content: ''; position: absolute; inset: 0 0 auto; height: 12px; background: var(--awning); border-bottom: 2px solid var(--wood); }
 #close { flex: none; width: 34px; min-height: 34px; padding: 0; }
@@ -167,7 +167,7 @@ dialog[open] { display: flex; flex-direction: column; max-height: calc(100dvh - 
 #confirm form button { min-width: 110px; }
 #popup-title { margin: 0; }
 #popup-body:focus-visible { outline: 2px solid var(--wood); outline-offset: 2px; }
-#popup-body { white-space: pre-line; margin: 10px 0 14px; min-height: 0; overflow: auto; scrollbar-width: thin; }
+#popup-body { white-space: pre-line; margin: 10px 0 14px; min-height: 0; overflow: auto; }
 #popup form button { min-width: 180px; }
 dialog:has(.report) { width: min(940px, calc(100% - 20px)); padding: 24px 16px 16px; }
 #popup-body:has(.report) { white-space: normal; text-align: left; margin: 10px -6px 12px; padding: 0 6px; }
@@ -225,6 +225,26 @@ td.bad { color: #a52a22; font-weight: 800; }
 .day[open] summary strong::before { content: '▾ '; }
 .day summary:focus-visible { outline: 3px solid var(--gold); }
 
+/* ---------- area gulir: gagang kayu membulat, tanpa tombol bawaan ---------- */
+#sheet, #popup-body, .panel, .scroll-x, #stock { scrollbar-color: #b5743a transparent; }
+@supports selector(::-webkit-scrollbar) {
+  #sheet, #popup-body, .panel, .scroll-x, #stock { scrollbar-color: auto; }
+  :is(#sheet, #popup-body, .panel, .scroll-x, #stock)::-webkit-scrollbar { width: 12px; height: 10px; }
+  :is(#sheet, #popup-body, .panel, .scroll-x, #stock)::-webkit-scrollbar-track { background: transparent; }
+  :is(#sheet, #popup-body, .panel, .scroll-x, #stock)::-webkit-scrollbar-thumb { background: linear-gradient(90deg, var(--wood-hi), var(--wood)) padding-box; border: 3px solid transparent; border-radius: 99px; min-height: 44px; }
+  :is(#sheet, #popup-body, .panel, .scroll-x, #stock)::-webkit-scrollbar-thumb:hover { background: var(--wood-lo) padding-box; }
+  :is(#sheet, #popup-body, .panel, .scroll-x, #stock)::-webkit-scrollbar-button { display: none; }
+  /* gagang tidak menabrak sudut membulat dan tenda */
+  #sheet::-webkit-scrollbar-track { margin: 18px 0 10px; }
+}
+/* bayangan tipis di tepi menandakan masih ada isi di atas atau bawahnya */
+#popup-body { background: linear-gradient(var(--paper) 30%, transparent) top / 100% 36px no-repeat local, linear-gradient(transparent, var(--paper) 70%) bottom / 100% 36px no-repeat local,
+  radial-gradient(farthest-side at 50% 0, rgb(91 52 36 / .22), transparent) top / 100% 10px no-repeat scroll, radial-gradient(farthest-side at 50% 100%, rgb(91 52 36 / .22), transparent) bottom / 100% 10px no-repeat scroll; }
+.sheet-tail { position: sticky; bottom: -14px; height: 14px; margin: 0 -12px -14px; pointer-events: none; background: linear-gradient(transparent, var(--paper)); }
+.pad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+.pad button { font-size: 1.2rem; }
+.art.contain { object-fit: contain; }
+
 @media (prefers-reduced-motion: no-preference) {
   #sheet, dialog[open] { transition: opacity 180ms var(--ease-out), transform 220ms var(--ease-out); }
   @starting-style { #sheet { opacity: 0; transform: translateX(14px); } dialog[open] { opacity: 0; transform: scale(.95); } }
@@ -261,6 +281,11 @@ td.bad { color: #a52a22; font-weight: 800; }
   #toasts { right: 10px; bottom: 140px; }
   body:has(#sheet:not([hidden])) :is(#toasts, .tools) { display: none; }
   #sheet { top: auto; right: 8px; left: 8px; bottom: 140px; width: auto; max-height: 50dvh; }
+  /* saat menaruh bangunan, peta harus terlihat */
+  body:has(#sheet:not([hidden]) .pad) #side { display: none; }
+  body:has(#sheet .pad) #note { display: none; }
+  body:has(#sheet .pad) #actions > button.wide { grid-column: span 1; }
+  body:has(#sheet .pad) #actions { margin-top: 4px; }
   .stars-only { display: none; }
 }
 @media (max-width: 640px) {

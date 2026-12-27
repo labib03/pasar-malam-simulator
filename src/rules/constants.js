@@ -72,6 +72,16 @@ Object.assign(GOODS, {
   posko:      { name: 'Posko Medis', size: 2, build: 220000, facility: true, effect: 'Kerugian keracunan dan kecelakaan wahana jauh berkurang.' },
 });
 
+// Bangunan pemasukan: tanpa stok, penghasilan = pengunjung x tarif (lihat incomeOf). Jauh di bawah lapak.
+Object.assign(GOODS, {
+  toiletbayar: { name: 'Toilet VIP Berbayar', size: 2, build: 400000, facility: true, income: 500, effect: 'Sebagian pengunjung membayar untuk toilet bersih.' },
+  atm:         { name: 'Mesin ATM', size: 2, build: 300000, facility: true, income: 400, daya: 1, effect: 'Pengunjung tarik tunai, kamu dapat bagi hasil.' },
+  capit:       { name: 'Mesin Capit', size: 2, build: 700000, facility: true, income: 700, daya: 2, effect: 'Anak-anak sulit melewatinya.' },
+  photobooth:  { name: 'Photobooth', size: 2, build: 900000, facility: true, income: 900, daya: 2, effect: 'Foto kenangan pasar malam.' },
+  pijat:       { name: 'Kursi Pijat', size: 2, build: 1200000, facility: true, income: 1000, daya: 2, effect: 'Kaki pegal setelah keliling pasar.' },
+  kiossewa:    { name: 'Kios Sewa', size: 2, build: 2500000, facility: true, income: 1400, daya: 1, effect: 'Disewakan ke pedagang lain; kamu terima uang sewa.' },
+});
+
 // ---------- kondisi pasar: kebersihan, warga, listrik, izin, kelaikan, tenaga ----------
 export const clamp = (n, lo = 0, hi = 100) => Math.min(hi, Math.max(lo, n));
 

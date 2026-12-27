@@ -1,10 +1,11 @@
 // Lapak: bangun, tingkatkan, bongkar, dan hitungannya.
 import { WORK_MINUTES, buildBlock, upgradeBlock } from './balai.js';
-import { DELUXE_LEVEL, FAIR_BY_LEVEL, GOODS, SPEED_BY_LEVEL, UPGRADE_FACTOR, isRide } from './constants.js';
+import { DELUXE_LEVEL, FAIR_BY_LEVEL, GOODS, OPEN, SPEED_BY_LEVEL, UPGRADE_FACTOR, isRide } from './constants.js';
 import { perk } from './perks.js';
 import { pay } from './economy.js';
 import { claim } from './missions.js';
-import { sizeOf } from './places.js';
+import { placeBlock, spotFor } from './land.js';
+import { blockOf } from './places.js';
 
 // ---------- acara ----------
 export const has = (s, type) => s.stalls.some(st => st?.type === type && !st.work);
@@ -74,13 +75,15 @@ export const stallName = st => (st.level >= DELUXE_LEVEL && GOODS[st.type].delux
 
 export const upgradeCost = st => GOODS[st.type].build * UPGRADE_FACTOR[st.level - 1];
 
-export const fits = (type, i) => GOODS[type].size <= sizeOf(i);
-
-export function build(s, i, type) {
-  if (!s.lots[i] || s.stalls[i] || !fits(type, i) || buildBlock(s, type) || !pay(s, GOODS[type].build)) return false;
+// at = { c, r } pilihan pemain; tanpa itu dipakai ruang kosong pertama.
+export function build(s, i, type, at) {
+  const b = blockOf(i);
+  if (!s.blocks[b] || s.stalls[i] || buildBlock(s, type)) return false;
+  const spot = at ?? spotFor(s, i, type);
+  if (!spot || placeBlock(s, b, type, spot.c, spot.r) || !pay(s, GOODS[type].build)) return false;
   const level = GOODS[type].facility ? 1 : Math.min(s.balai, s.recipes[type] ?? 1);
   const work = buildTime(type);
-  s.stalls[i] = { type, level, price: GOODS[type].facility ? 0 : fairPrice({ type, level }), kondisi: 100, work, total: work };
+  s.stalls[i] = { type, level, price: GOODS[type].facility ? 0 : fairPrice({ type, level }), kondisi: 100, work, total: work, c: spot.c, r: spot.r };
   return true;
 }
 
@@ -89,6 +92,14 @@ export function upgrade(s, i) {
   if (!st || st.work || upgradeBlock(s, st) || !pay(s, upgradeCost(st))) return false;
   st.work = st.total = upgradeTime(st);
   st.next = st.level + 1;
+  return true;
+}
+
+// Memindahkan bangunan gratis, hanya siang hari dan tidak sedang dikerjakan.
+export function moveStall(s, i, c, r) {
+  const st = s.stalls[i];
+  if (!st || st.work || s.time >= OPEN || placeBlock(s, blockOf(i), st.type, c, r, i)) return false;
+  Object.assign(st, { c, r });
   return true;
 }
 

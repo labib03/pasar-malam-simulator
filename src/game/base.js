@@ -1,5 +1,8 @@
 // Bagian yang dipakai kedua peta.
 import * as Phaser from 'phaser';
+import { PASS_MS, PATIENCE_MS, blocked, ground, keepRight, nudge } from './crowd.js';
+import { ACC_FRAME } from './tier-frames.js';
+import { ui } from '../ui/core.js';
 import { FRAMES, SHEETS } from '../assets/frames.js';
 import { FONT, corners, still } from './iso.js';
 
@@ -9,6 +12,14 @@ export const pose = (sprite, name) => sprite.setTexture(sheetKey(name), name);
 
 // Tahapan bangunan dan Balai: satu gambar per berkas (lihat art/clay/tiers.js).
 const TIERS = import.meta.glob('../assets/tier/*.png', { eager: true, import: 'default' });
+
+// Aksesori yang cocok dengan cuaca; null = tidak memakai apa-apa.
+const WEAR = {
+  gerimis: ['acc_payung0', 'acc_payung1', 'acc_payung2', 'acc_jas'],
+  gerah: ['acc_topi', 'acc_es', 'acc_kipas', null],
+  minggu: ['acc_balon0', 'acc_balon1', 'acc_bando', null, null],
+  cerah: ['acc_syal', null, null, null],
+};
 
 export class Base extends Phaser.Scene {
   preload() {
@@ -72,8 +83,10 @@ export class Base extends Phaser.Scene {
 
   walk(frames, points, speed, done) {
     const sprite = this.art(points[0].x, points[0].y, `${frames}0`, 0.95).setDepth(points[0].y);
-    const person = { sprite, frames, step: 0, up: false, moving: false };
+    const person = { sprite, frames, step: 0, up: false, moving: false, id: (this.born = (this.born ?? 0) + 1), hx: 0, hy: 1, waited: 0, pass: 0, ox: 0, oy: 0 };
+    person.origin = [sprite.displayOriginX, sprite.displayOriginY];
     this.people.push(person);
+    if (frames.startsWith('walker')) this.dress(person);
     return this.move(person, points, speed, done);
   }
 
@@ -81,16 +94,23 @@ export class Base extends Phaser.Scene {
   move(person, points, speed, done) {
     const { sprite } = person;
     person.moving = true;
+    points = keepRight(points);
     const tweens = points.slice(1).map((p, n) => ({
       x: p.x, y: p.y,
       duration: Math.max(60, Phaser.Math.Distance.Between(points[n].x, points[n].y, p.x, p.y) * 11 / speed),
       // Arah dihitung tiap pembaruan: onStart pada rangkaian tween tidak selalu terpanggil.
       onUpdate: () => {
         this.face(person, p.x - points[n].x, p.y - points[n].y);
+        const [hx, hy] = ground(p.x - points[n].x, p.y - points[n].y), length = Math.hypot(hx, hy) || 1;
+        person.hx = hx / length;
+        person.hy = hy / length;
         sprite.setDepth(sprite.y);
       },
     }));
-    this.tweens.chain({
+    person.walk?.destroy();
+    person.held = false;
+    person.waited = 0;
+    person.walk = this.tweens.chain({
       targets: sprite, tweens,
       onComplete: () => {
         person.moving = false;
@@ -123,6 +143,43 @@ export class Base extends Phaser.Scene {
     sprite.once('destroy', () => timer.remove());
   }
 
+  // Aksesori mengikuti orangnya dan hilang bersamanya.
+  dress(person) {
+    const list = WEAR[ui.state.weather], name = list[Phaser.Math.Between(0, list.length - 1)];
+    if (!name) return;
+    person.extra = this.plate(person.sprite.x, person.sprite.y, name, ACC_FRAME).setScale(0.475);
+    person.sprite.once('destroy', () => person.extra.destroy());
+  }
+
+  // Etika jalan tiap frame: menahan langkah di belakang orang searah, menggeser gambar supaya tidak menumpuk.
+  queueUp(delta) {
+    // Posisi yang terlihat = posisi jalur + geseran.
+    const spots = this.people.filter(p => p.sprite.active)
+      .map(p => ({ p, id: p.id, x: p.sprite.x + p.ox, y: p.sprite.y + p.oy, hx: p.hx, hy: p.hy, moving: p.moving }));
+    spots.forEach(me => {
+      const p = me.p;
+      if (p.moving && p.walk) {
+        p.pass = Math.max(0, p.pass - delta);
+        const stop = !p.pass && blocked(me, spots);
+        p.waited = stop ? p.waited + delta : 0;
+        if (p.waited > PATIENCE_MS) p.pass = PASS_MS;
+        const hold = stop && !p.pass;
+        if (hold !== p.held) {
+          p.held = hold;
+          p.walk[hold ? 'pause' : 'resume']();
+          if (hold) pose(p.sprite, `${p.frames}${p.up ? 'up_' : ''}4`);
+        }
+      }
+      // Yang sudah sampai kembali ke titik berdirinya; geseran dibuat halus, tidak meloncat.
+      const [tx, ty] = p.moving ? nudge(me, spots) : [0, 0], k = Math.min(1, delta / 140);
+      p.ox += (tx - p.ox) * k;
+      p.oy += (ty - p.oy) * k;
+      const { sprite, origin: [ax, ay] } = p;
+      sprite.setDisplayOrigin(ax - p.ox / sprite.scaleX, ay - p.oy / sprite.scaleY).setDepth(sprite.y + p.oy);
+      p.extra?.setPosition(sprite.x + p.ox, sprite.y + p.oy).setDepth(sprite.depth + 0.5).setAlpha(sprite.alpha);
+    });
+  }
+
   leave(person) {
     const at = this.people.indexOf(person);
     if (at < 0) return;
@@ -132,9 +189,10 @@ export class Base extends Phaser.Scene {
   }
 
   animatePeople(time) {
+    this.queueUp(this.game.loop.delta);
     const step = Math.floor(time / 130) % 4;
     this.people.forEach(p => {
-      if (!p.moving || p.step === step) return;
+      if (!p.moving || p.held || p.step === step) return;
       p.step = step;
       this.stance(p);
     });

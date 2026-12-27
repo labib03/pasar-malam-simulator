@@ -46,3 +46,7 @@ Dihitung saat game dibuka lagi: 1 menit game untuk tiap setengah detik nyata, pa
 Level pemain (1–100) terbagi 10 pangkat; naik pangkat lewat Malam Ujian. Balai Pasar membatasi level bangunan (1–10), tukang membatasi pekerjaan yang berjalan bersamaan, dan Koin Lentera (hanya dari bermain) mempercepatnya. Rancangannya di `docs/rancangan.md`, aturannya di `src/rules/{progress,balai,perks,market-events,insights}.js`.
 
 Sprite tahapan bangunan dan ikon HUD: `python art/clay/render.py 48 balai,tier2,tier3,tier4` dan `... 96 ui`, lalu pindahkan PNG dari `art/clay/out` ke `src/assets/tier` dan `src/assets/ui`.
+
+## Lahan bebas dan jalan NPC
+
+Bangunan boleh ditaruh di ubin mana saja dalam komplek (aturannya di `src/rules/land.js`): tidak menimpa, depannya kosong, dan semua tetap bisa didatangi dari pintu masuk. NPC menunggu orang di depannya (`src/game/crowd.js`) dan memakai aksesori sesuai cuaca. Sprite bangunan pemasukan dan aksesori: `python art/clay/render.py 64 income,acc`, lalu pindahkan PNG-nya ke `src/assets/tier`.

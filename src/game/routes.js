@@ -1,53 +1,56 @@
 // Denah blok dan rute pengunjung, dalam koordinat ubin [kolom, baris]. Tanpa Phaser supaya bisa dites.
-import { BLOCK_SIZE, LAYOUT, blockOf } from '../rules/places.js';
+import { areaOf, pathTo } from '../rules/land.js';
+import { BH, BW, blockOf, gatesAt } from '../rules/places.js';
+
+export { BH, BW };
 
 // Denah: dua blok di utara jalan, dua di selatan, dan seterusnya ke timur.
-export const BW = 15, BH = 11, ROAD = [13, 14];
+export const ROAD = [13, 14];
 export const BLOCK_AT = [{ c: 1, r: 0 }, { c: 18, r: 0 }, { c: 1, r: 17 }, { c: 18, r: 17 },
   { c: 35, r: 0 }, { c: 35, r: 17 }, { c: 52, r: 0 }, { c: 52, r: 17 },
   { c: 69, r: 0 }, { c: 69, r: 17 }, { c: 86, r: 0 }, { c: 86, r: 17 }];
 
-export const plotRect = i => {
-  const b = BLOCK_AT[blockOf(i)], [c, r, n] = LAYOUT[i % BLOCK_SIZE];
+export const plotRect = (i, st) => {
+  const b = BLOCK_AT[blockOf(i)], { c, r, n } = areaOf(st);
   return { c: b.c + c, r: b.r + r, w: n, h: n };
 };
 
 export const GATE_HALF = 0.8;
-const CORRIDOR = 5; // lorong mendatar di antara dua baris petak (baris lokal)
-const LOW_ROW = BH - 0.4; // lorong di bawah baris petak paling bawah
 
 // Tiap blok punya pintu masuk dan pintu keluar di sisi yang menghadap jalan.
 export function gatesOf(b) {
-  return BLOCK_AT[b].r < ROAD[0]
-    ? { north: true, edge: BH, in: 6, out: 10, lane: ROAD[0] - 0.5 }
-    : { north: false, edge: 0, in: 4, out: 10, lane: ROAD[1] + 1.5 };
+  const g = gatesAt(b);
+  return { ...g, edge: g.north ? BH : 0, lane: g.north ? ROAD[0] - 0.5 : ROAD[1] + 1.5 };
 }
 
 // Titik antre ke-k di depan lapak (koordinat lokal blok): berjajar di depan meja, lalu baris kedua.
-function localSpot(plot, k) {
-  const [c, r, n] = LAYOUT[plot % BLOCK_SIZE], perRow = 2 * n;
-  const at = Math.min(k, perRow * 2 - 1); // lebih dari dua baris menumpuk di ujung
-  return [c + n * 0.9 - (at % perRow) * 0.48, Math.min(r + n + 0.2 + Math.floor(at / perRow) * 0.4, BH - 0.3)];
+function localSpot(st, k) {
+  const { c, r, n } = areaOf(st), perRow = 2 * n, at = Math.min(k, perRow * 2 - 1);
+  return [c + n - 0.25 - (at % perRow) * 0.48, r + n + 0.25 + Math.floor(at / perRow) * 0.4];
 }
-export function queueSpot(plot, k) {
-  const at = BLOCK_AT[blockOf(plot)], [c, r] = localSpot(plot, k);
+
+export function queueSpot(s, plot, k) {
+  const at = BLOCK_AT[blockOf(plot)], [c, r] = localSpot(s.stalls[plot], k);
   return [at.c + c, at.r + r];
 }
 
+// Buang titik tengah pada ruas lurus.
+const straighten = points => points.filter((p, n) => {
+  const a = points[n - 1], b = points[n + 1];
+  return !a || !b || !((a[0] === p[0] && p[0] === b[0]) || (a[1] === p[1] && p[1] === b[1]));
+});
+
 // Rute masuk (dari jalan sampai depan lapak) dan keluar (dari depan lapak sampai jalan).
-export function routesFor(plot, slot = 0) {
-  const b = blockOf(plot), at = BLOCK_AT[b], g = gatesOf(b);
-  const [c, r, n] = LAYOUT[plot % BLOCK_SIZE];
-  const [col, front] = localSpot(plot, slot);
-  const low = r >= CORRIDOR; // petak baris bawah
-  let inner; // dari mulut lorong tengah ke depan lapak: [mulut, ...titik]
-  if (!low) inner = [[col, CORRIDOR], [col, front]];
-  else if (g.north) inner = [[col, LOW_ROW], [col, front]];
-  else inner = [[c + n + 0.5, CORRIDOR], [c + n + 0.5, front], [col, front]];
-  const mouth = column => [column, low && g.north ? LOW_ROW : CORRIDOR];
-  const local = points => points.map(([x, y]) => [at.c + x, at.r + y]);
+export function routesFor(s, plot, slot = 0) {
+  const b = blockOf(plot), at = BLOCK_AT[b], g = gatesOf(b), st = s.stalls[plot];
+  const [col, row] = localSpot(st, slot), front = areaOf(st).r + areaOf(st).n, cell = Math.floor(col);
+  // Jalur antar-tengah ubin, lalu menyamping ke titik antre di baris depan lapak.
+  const walk = exit => pathTo(s, b, cell, front, exit).map(([c, r]) => [c + 0.5, r + 0.5]);
+  const stitch = (gate, cells) => [[gate, g.edge], [gate, cells[0][1]], ...cells, [col, front + 0.5], [col, row]];
+  const world = points => straighten(points.filter((p, n) => !n || p[0] !== points[n - 1][0] || p[1] !== points[n - 1][1]))
+    .map(([c, r]) => [at.c + c, at.r + r]);
   return {
-    enter: [[at.c + g.in, g.lane], ...local([[g.in, g.edge], mouth(g.in), ...inner])],
-    leave: [...local([...inner.slice().reverse(), mouth(g.out), [g.out, g.edge]]), [at.c + g.out, g.lane]],
+    enter: [[at.c + g.in, g.lane], ...world(stitch(g.in, walk(false)))],
+    leave: [...world(stitch(g.out, walk(true))).reverse(), [at.c + g.out, g.lane]],
   };
 }

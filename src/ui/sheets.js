@@ -3,12 +3,13 @@ import { PATIENCE } from '../rules/constants.js';
 import { queueInfo, serveMinutes } from '../rules/staff.js';
 import { AWAY_HOURS } from '../rules/offline.js';
 import { GATE_PULL, NOISE_BY_BLOCK, PARKIR, care, careCost } from '../rules/conditions.js';
-import { DELIVERY_FEE, DELIVERY_MARKUP, DELIVERY_MINUTES, GOODS, ITEMS, MAX_LEVEL, VENDORS } from '../rules/constants.js';
-import { buyBlock, buyLot, buyMarket, buyParking, deliveryPrice, marketOpen, marketPrice, orderDelivery, saleValue, wholesale } from '../rules/economy.js';
+import { DELIVERY_FEE, DELIVERY_MARKUP, DELIVERY_MINUTES, GOODS, ITEMS, MAX_LEVEL, OPEN, VENDORS } from '../rules/constants.js';
+import { buyBlock, buyMarket, buyParking, deliveryPrice, marketOpen, marketPrice, orderDelivery, saleValue, wholesale } from '../rules/economy.js';
 import { PLANS, planPrice, subscribe, subscriptionDays } from '../rules/offline.js';
-import { BLOCKS, BLOCK_SIZE, blockOf, cityOf, lotPrice, sizeOf } from '../rules/places.js';
+import { BH, BLOCKS, BLOCK_SIZE, BW, blockOf, cityOf } from '../rules/places.js';
+import { placeBlock, spotFor } from '../rules/land.js';
 import { TRAITS, assign } from '../rules/staff.js';
-import { build, buildTime, demolish, fairPrice, fits, setPrice, stallName, upgrade, upgradeCost, upgradeTime } from '../rules/stalls.js';
+import { build, buildTime, demolish, fairPrice, moveStall, setPrice, stallName, upgrade, upgradeCost, upgradeTime } from '../rules/stalls.js';
 import { $, CATEGORIES, categoryOf, goodFrame, icon, neededItems, rp } from './dom.js';
 import { agendaView } from './views/agenda.js';
 import { buildBlock, rushCost, upgradeBlock } from '../rules/balai.js';
@@ -54,6 +55,61 @@ export const sheetsMethods = {
     update();
     row.append(name, controls);
     box.append(row);
+  },
+
+  // Lahan kosong: pilih bangunan, lalu taruh.
+  tileSheet(box, title, note, sel) {
+    const s = this.state, block = sel.id;
+    title(BLOCKS[block].name);
+    note(`Pilih bangunan, lalu atur posisinya di peta. Letak komplek: daya tarik ×${GATE_PULL[block]}, bising ke warga ×${NOISE_BY_BLOCK[block]}.`);
+    const current = CATEGORIES.some(([id]) => id === this.category) ? this.category : 'all';
+    const bar = el('div', 'tabs wide');
+    bar.setAttribute('role', 'group');
+    bar.setAttribute('aria-label', 'Kategori bangunan');
+    CATEGORIES.forEach(([id, name]) => this.button(bar, name, () => { this.category = id; this.sheet(); }).setAttribute('aria-pressed', id === current));
+    box.append(bar);
+    Object.entries(GOODS).filter(([type]) => current === 'all' || categoryOf(type) === current).forEach(([type, g]) => {
+      const reason = buildBlock(s, type);
+      const b = this.button(box, `${g.name} (${g.size}x${g.size}) ${rp(g.build)}, ${buildTime(type)} mnt`,
+        () => this.startPlacing(type, block, sel.c, sel.r), '', goodFrame(type));
+      b.disabled = !!reason;
+      if (reason || g.income) b.append(el('small', '', reason || `±${rp(g.income * 100)} per 100 pengunjung`));
+    });
+  },
+
+  placeSheet(box, title, note) {
+    const s = this.state, p = this.placing;
+    if (!p) return this.select(null);
+    const { type, block, c, r, from } = p, g = GOODS[type], moving = from !== undefined;
+    const slot = moving ? from : this.placingSlot();
+    const reason = slot < 0 ? 'Komplek ini sudah penuh' : placeBlock(s, block, type, c, r, from);
+    title(`${moving ? 'Pindahkan' : 'Taruh'} ${g.name}`);
+    note(reason || 'Posisi ini bisa. Ketuk peta atau pakai tombol panah untuk menggeser.');
+    const pad = el('div', 'pad wide');
+    [['←', 'kiri', -1, 0], ['↑', 'atas', 0, -1], ['↓', 'bawah', 0, 1], ['→', 'kanan', 1, 0]].forEach(([arrow, name, dc, dr]) =>
+      this.button(pad, arrow, () => this.movePlacing(block, c + dc, r + dr)).setAttribute('aria-label', `Geser ke ${name}`));
+    box.append(pad);
+    const done = () => { this.placing = null; this.selected = { kind: 'plot', id: slot }; };
+    const ok = this.button(box, moving ? 'Pindahkan ke sini' : `Bangun di sini ${rp(g.build)}`, () => {
+      if (moving) {
+        const moved = moveStall(s, slot, c, r);
+        if (moved) done();
+        return this.act(moved, `${g.name} dipindahkan.`, 'Tidak bisa dipindahkan ke situ.');
+      }
+      this.ask(`Bangun ${g.name}?`, g.build, () => {
+        const built = build(s, slot, type, { c, r });
+        if (built) done();
+        this.act(built, g.facility ? `Tukang mulai membangun ${g.name}.` : `Tukang mulai membangun ${g.name}. Siapkan ${ITEMS[g.item].name}.`, 'Tidak bisa dibangun di situ.');
+      });
+    }, 'primary wide');
+    ok.disabled = !!reason;
+    this.button(box, 'Batal', () => this.select(moving ? { kind: 'plot', id: from } : null), 'wide');
+  },
+
+  moveButton(box, i, st) {
+    const b = this.button(box, 'Pindahkan', () => this.startPlacing(st.type, blockOf(i), st.c, st.r, i), 'wide');
+    b.disabled = this.state.time >= OPEN;
+    if (b.disabled) b.append(el('small', '', 'Hanya siang hari, sebelum pasar buka'));
   },
 
   perkList(box, st) {
@@ -161,7 +217,7 @@ export const sheetsMethods = {
       title(b.name);
       if (s.blocks[sel.id]) return note('Blok sudah milikmu. Ketuk petaknya.');
       if (!s.blocks[sel.id - 1]) return note(`Beli ${BLOCKS[sel.id - 1].name} dulu.`);
-      note(`${BLOCK_SIZE} petak baru, ukuran 2x2 sampai 4x4.`);
+      note(`Lahan ${BW}×${BH} ubin, bebas ditata, sampai ${BLOCK_SIZE} bangunan.`);
       if (sel.id >= cityOf(s).blocks) return;
       this.button(box, `Beli blok ${rp(b.price)}`, () => this.ask(`Beli ${b.name}?`, b.price, () => {
         const ok = buyBlock(s, sel.id);
@@ -171,36 +227,13 @@ export const sheetsMethods = {
       return;
     }
 
-    const i = sel.id, size = sizeOf(i), st = s.stalls[i];
-    const where = `${BLOCKS[blockOf(i)].name}, petak ${size}x${size}`;
-    if (!s.lots[i]) {
-      title(where);
-      note(`Muat lapak sampai ukuran ${size}x${size}.`);
-      this.button(box, `Beli petak ${rp(lotPrice(i))}`, () => this.ask('Beli petak ini?', lotPrice(i), () => this.act(buyLot(s, i), 'Petak dibeli. Pilih lapaknya!')), 'primary');
-    } else if (!st) {
-      title(where);
-      note(`Mau diisi apa? Petak lebih besar bisa menampung wahana.\nLetak: daya tarik ×${GATE_PULL[blockOf(i)]}, bising ke warga ×${NOISE_BY_BLOCK[blockOf(i)]}.`);
-      const options = Object.entries(GOODS).filter(([type]) => fits(type, i));
-      // Tab hanya untuk kategori yang punya isi di petak seukuran ini.
-      const tabs = CATEGORIES.filter(([id]) => id === 'all' || options.some(([type]) => categoryOf(type) === id));
-      const current = tabs.some(([id]) => id === this.category) ? this.category : 'all';
-      const bar = document.createElement('div');
-      bar.className = 'tabs wide';
-      bar.setAttribute('role', 'group');
-      bar.setAttribute('aria-label', 'Kategori bangunan');
-      tabs.forEach(([id, name]) => {
-        const count = options.filter(([type]) => id === 'all' || categoryOf(type) === id).length;
-        this.button(bar, `${name} ${count}`, () => { this.category = id; this.sheet(); }).setAttribute('aria-pressed', id === current);
-      });
-      box.append(bar);
-      options.filter(([type]) => current === 'all' || categoryOf(type) === current).forEach(([type, g]) => {
-        const reason = buildBlock(s, type);
-        const b = this.button(box, `${g.name} (${g.size}x${g.size}) ${rp(g.build)}, ${buildTime(type)} mnt`,
-          () => this.ask(`Bangun ${g.name}?`, g.build,
-            () => this.act(build(s, i, type), g.facility ? `Tukang mulai membangun ${g.name}.` : `Tukang mulai membangun ${g.name}. Siapkan ${ITEMS[g.item].name}.`)), '', goodFrame(type));
-        b.disabled = !!reason;
-        if (reason) b.append(el('small', '', reason));
-      });
+    if (sel.kind === 'tile') return this.tileSheet(box, title, note, sel);
+    if (sel.kind === 'place') return this.placeSheet(box, title, note);
+
+    const i = sel.id, st = s.stalls[i];
+    if (!st) return this.select(null);
+    const size = GOODS[st.type].size;
+    if (st.work) {
     } else if (st.work) {
       const g = GOODS[st.type];
       title(`${g.name}: ${st.next ? `naik ke level ${st.next}` : 'sedang dibangun'}`);
@@ -219,6 +252,7 @@ export const sheetsMethods = {
       note(`${g.effect} Gaji petugas Rp8.000 per malam. Memakai listrik ${g.daya ?? 1}.`);
       this.perkList(box, st);
       this.upgradeButton(box, i, st, '');
+      this.moveButton(box, i, st);
       this.button(box, `Bongkar (+${rp(g.build / 2)})`, () => {
         if (window.confirm(`Bongkar ${g.name}? Uang kembali setengah.`)) this.act(demolish(s, i), 'Fasilitas dibongkar.');
       }, 'wide');
@@ -271,6 +305,7 @@ export const sheetsMethods = {
         this.button(box, `Tugaskan ${p.name}: ${TRAITS[p.trait].name} ${'★'.repeat(p.skill)}`, () => this.act(assign(s, p.id, i), `${p.name} bertugas di ${g.name}.`), 'wide')
           .append(el('small', '', after < queue.each ? `Layanan ${queue.each} jadi ${after} menit` : TRAITS[p.trait].effect));
       });
+      this.moveButton(box, i, st);
       if (!s.staff.length) this.button(box, 'Cari karyawan', () => this.select({ kind: 'staff' }), 'wide');
       this.button(box, `Bongkar (+${rp(g.build / 2)})`, () => {
         if (window.confirm(`Bongkar ${g.name}? Uang kembali setengah.`)) this.act(demolish(s, i), 'Lapak dibongkar.');

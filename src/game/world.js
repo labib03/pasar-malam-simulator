@@ -13,7 +13,8 @@ import { GOODS } from '../rules/constants.js';
 import { LEGACY, inLastCity } from '../rules/legacy.js';
 import { DECORATIONS } from '../rules/progress.js';
 import { BALAI_FRAME } from './tier-frames.js';
-import { BLOCKS, BLOCK_SIZE, blockOf, cityOf, lotPrice } from '../rules/places.js';
+import { placeBlock } from '../rules/land.js';
+import { BLOCKS, blockOf, cityOf } from '../rules/places.js';
 import { ui } from '../ui/core.js';
 import { rp } from '../ui/dom.js';
 
@@ -174,8 +175,8 @@ export class World extends Base {
     const open = s.time >= 960 && !s.libur;
     const litter = Math.round((100 - s.bersih) / 4);
     const packed = s.blocks.map((own, b) => own && crowded(s, b));
-    const signature = JSON.stringify([s.legacy, s.balai, !!s.balaiWork, s.decor, s.festival, s.blocks, s.lots, s.parking, selected, open, s.day, litter, packed, s.staff.map(p => p.plot),
-      s.stalls.map(st => st && [st.type, st.level, !!st.work, !!s.stock[GOODS[st.type].item], st.kondisi < 45, st.kondisi <= 0])]);
+    const signature = JSON.stringify([s.legacy, s.balai, !!s.balaiWork, s.decor, s.festival, s.blocks, ui.placing, s.parking, selected, open, s.day, litter, packed, s.staff.map(p => p.plot),
+      s.stalls.map(st => st && [st.c, st.r, st.type, st.level, !!st.work, !!s.stock[GOODS[st.type].item], st.kondisi < 45, st.kondisi <= 0])]);
     if (signature !== this.signature) {
       this.signature = signature;
       this.rebuild(s, selected, open);
@@ -206,14 +207,17 @@ export class World extends Base {
 
     const before = this.known;
     this.known = s.stalls.map(st => st?.type);
+    BLOCK_AT.slice(0, this.blocks).forEach((b, n) => {
+      if (!s.blocks[n] || s.stalls.some((st, i) => st && blockOf(i) === n)) return;
+      const p = center(blockRect(n));
+      add(this.label(p.x, p.y, '+ Ketuk lahan untuk membangun', '#ffffff', '#2f7d4a', 14).setDepth(p.y));
+    });
     s.stalls.forEach((st, i) => {
-      if (!s.blocks[blockOf(i)]) return;
-      const area = plotRect(i), p = center(area);
+      if (!st || !s.blocks[blockOf(i)]) return;
+      const area = plotRect(i, st), p = center(area);
       const edge = add(this.add.graphics().setDepth(-6));
-      edge.fillStyle(s.lots[i] ? 0xe8cf9c : 0x9c8a68, 0.7).fillPoints(corners(area), true)
+      edge.fillStyle(0xe8cf9c, 0.7).fillPoints(corners(area), true)
         .lineStyle(2, 0xfff1d6, 0.8).strokePoints(corners(area), true);
-      if (!s.lots[i]) return sign(p.x, p.y, `${area.w}x${area.h} dijual\n${rp(lotPrice(i))}`);
-      if (!st) return add(this.label(p.x, p.y, `+ ${area.w}x${area.h}`, '#ffffff', '#2f7d4a', 14).setDepth(p.y));
       const first = this.items.length;
       this.stallView(s, st, i, p, open, add);
       if (before && before[i] !== st.type && !still) {
@@ -246,7 +250,7 @@ export class World extends Base {
     if (open) s.staff.forEach(w => {
       const st = s.stalls[w.plot];
       if (!st || st.work || !s.blocks[blockOf(w.plot)]) return;
-      const area = plotRect(w.plot), p = iso(area.c, area.r + area.h);
+      const area = plotRect(w.plot, st), p = iso(area.c, area.r + area.h);
       const look = `walker${w.name.length % 8}_4`;
       const worker = add(this.art(p.x + 10, p.y - 4, look, 0.9).setDepth(p.y + 40).setFlipX(true));
       this.idle(worker, 1400 + (w.plot % 5) * 260, () => worker.setFlipX(Math.random() < 0.7));
@@ -270,11 +274,23 @@ export class World extends Base {
     } else sign(p.x, p.y, `Parkiran\n${rp(400000)}`);
 
     this.marker.clear();
-    if (selected && ['plot', 'block', 'parking'].includes(selected.kind)) {
-      const area = selected.kind === 'plot' ? plotRect(selected.id) : selected.kind === 'block' ? blockRect(selected.id) : PARK;
-      this.marker.fillStyle(0xfff1a8, 0.3).fillPoints(corners(area), true)
-        .lineStyle(5, 0xffd35c).strokePoints(corners(area), true);
-    }
+    const mark = (area, color, line) => this.marker.fillStyle(color, 0.3).fillPoints(corners(area), true).lineStyle(5, line).strokePoints(corners(area), true);
+    const st = selected?.kind === 'plot' && s.stalls[selected.id];
+    if (st) mark(plotRect(selected.id, st), 0xfff1a8, 0xffd35c);
+    else if (selected?.kind === 'block') mark(blockRect(selected.id), 0xfff1a8, 0xffd35c);
+    else if (selected?.kind === 'parking') mark(PARK, 0xfff1a8, 0xffd35c);
+    else if (selected?.kind === 'tile') mark({ c: BLOCK_AT[selected.id].c + selected.c, r: BLOCK_AT[selected.id].r + selected.r, w: 1, h: 1 }, 0xfff1a8, 0xffd35c);
+    if (ui.placing) this.ghost(s, ui.placing, mark, add);
+  }
+
+  // Bayangan bangunan yang sedang ditaruh: hijau boleh, merah tidak. Baris depan = tempat antre.
+  ghost(s, { type, block, c, r, from }, mark, add) {
+    const n = GOODS[type].size, area = { c: BLOCK_AT[block].c + c, r: BLOCK_AT[block].r + r, w: n, h: n }, p = center(area);
+    const bad = !!placeBlock(s, block, type, c, r, from);
+    mark(area, bad ? 0xe4483f : 0x57c27a, bad ? 0xc4302b : 0x2f7d4a);
+    this.marker.fillStyle(bad ? 0xe4483f : 0x57c27a, 0.18).fillPoints(corners({ ...area, r: area.r + n, h: 1 }), true);
+    add(this.building(p.x, p.y, type).setDepth(9460).setAlpha(0.7));
+    if (!GOODS[type].facility && GOODS[type].size < 4) add(this.art(p.x, p.y, `${type}_front`).setDepth(9461).setAlpha(0.7));
   }
 
   update(time, delta) {
@@ -292,15 +308,31 @@ export class World extends Base {
     } else cam.pan(p.x, p.y + 20, still ? 0 : 450, 'Sine.easeInOut');
   }
 
+  // Kamera ke bayangan bangunan; di layar sempit digeser ke atas karena panel menutupi bagian bawah.
+  showPlacing() {
+    const { type, block, c, r } = ui.placing, n = GOODS[type].size, cam = this.cameras.main;
+    const p = center({ c: BLOCK_AT[block].c + c, r: BLOCK_AT[block].r + r, w: n, h: n });
+    const lift = this.scale.width <= 900 ? (this.scale.height * 0.1) / cam.zoom : 0;
+    cam.pan(p.x, p.y + lift, still ? 0 : 300, 'Sine.easeInOut');
+  }
+
   tap(x, y) {
+    const t = tileAt(x, y), s = ui.state;
+    const block = BLOCK_AT.slice(0, this.blocks).findIndex((b, n) => inRect(t, blockRect(n)));
+    const own = block >= 0 && s.blocks[block];
+    if (ui.placing) {
+      if (!own) return;
+      const n = GOODS[ui.placing.type].size, at = BLOCK_AT[block];
+      return ui.movePlacing(block, Math.round(t.c - at.c - n / 2), Math.round(t.r - at.r - n / 2));
+    }
     // Atap menjorok ke belakang, jadi gambar lapak diperiksa dulu (yang terdepan menang).
     const hit = [...this.stallViews].sort((a, b) => b.p.y - a.p.y)
       .find(v => Math.abs(x - v.p.x) < 36 + GOODS[v.type].size * 6 && y > v.p.y - 100 && y < v.p.y + 20);
     if (hit) return ui.select({ kind: 'plot', id: hit.i });
-    const t = tileAt(x, y), s = ui.state;
-    const block = BLOCK_AT.slice(0, this.blocks).findIndex((b, n) => inRect(t, blockRect(n)));
-    if (block >= 0 && !s.blocks[block]) return ui.select({ kind: 'block', id: block });
-    for (let i = 0; i < this.blocks * BLOCK_SIZE; i++) if (s.blocks[blockOf(i)] && inRect(t, plotRect(i))) return ui.select({ kind: 'plot', id: i });
+    const under = s.stalls.findIndex((st, i) => st && s.blocks[blockOf(i)] && inRect(t, plotRect(i, st)));
+    if (under >= 0) return ui.select({ kind: 'plot', id: under });
+    if (block >= 0 && !own) return ui.select({ kind: 'block', id: block });
+    if (own) return ui.select({ kind: 'tile', id: block, c: Math.floor(t.c - BLOCK_AT[block].c), r: Math.floor(t.r - BLOCK_AT[block].r) });
     ui.select(inRect(t, PARK) ? { kind: 'parking' } : null);
   }
 }

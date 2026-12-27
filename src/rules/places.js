@@ -33,13 +33,19 @@ export const BLOCKS = [
 // Posisi petak di dalam blok (kolom, baris, sisi). Sengaja beda ukuran dan berjarak.
 export const LAYOUT = [[1, 1, 2], [5, 1, 3], [11, 1, 2], [1, 6, 4], [7, 7, 2], [11, 6, 3]];
 
-export const BLOCK_SIZE = LAYOUT.length, PLOTS = BLOCKS.length * BLOCK_SIZE;
+// Tiap komplek berukuran BW x BH ubin dan punya paling banyak BLOCK_SIZE bangunan; petak = komplek * BLOCK_SIZE + urutan.
+export const BW = 15, BH = 11;
+
+export const BLOCK_SIZE = 24, PLOTS = BLOCKS.length * BLOCK_SIZE;
+
+// Komplek di utara jalan pintunya di sisi bawah, yang di selatan di sisi atas. in/out = garis antarubin.
+export const gatesAt = b => ([0, 1, 4, 6, 8, 10].includes(b) ? { north: true, in: 6, out: 10, row: BH - 1 } : { north: false, in: 4, out: 10, row: 0 });
 
 export const blockOf = i => Math.floor(i / BLOCK_SIZE);
 
-export const sizeOf = i => LAYOUT[i % BLOCK_SIZE][2];
-
-export const lotPrice = i => BLOCKS[blockOf(i)].lot * { 2: 1, 3: 2, 4: 4 }[sizeOf(i)];
+// Denah lama (6 petak tetap per komplek) hanya dipakai untuk memindahkan simpanan lama.
+export const OLD_SIZE = LAYOUT.length;
+export const oldLotPrice = i => BLOCKS[Math.floor(i / OLD_SIZE)].lot * { 2: 1, 3: 2, 4: 4 }[LAYOUT[i % OLD_SIZE][2]];
 
 // demand = seberapa dicari tiap jualan; crowd = pengali jumlah pengunjung.
 export const WEATHER = {

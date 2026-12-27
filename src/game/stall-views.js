@@ -4,19 +4,24 @@ import * as Phaser from 'phaser';
 import { center, iso, still } from './iso.js';
 import { plotRect } from './layout.js';
 import { DELUXE_LEVEL, GOODS } from '../rules/constants.js';
-import { tierFrame, tierOf } from './tier-frames.js';
-import { sizeOf } from '../rules/places.js';
+import { INCOME_FRAME, tierFrame, tierOf } from './tier-frames.js';
+import { ui } from '../ui/core.js';
 import { stallName } from '../rules/stalls.js';
 
 export const stallViewsMethods = {
   // Lantai, tiang, dan atap tambahan sesuai level, di belakang dan di depan lapak.
   tier(st, i, p, add) {
-    const stage = tierOf(st.level), g = GOODS[st.type], n = sizeOf(i);
+    const stage = tierOf(st.level), g = GOODS[st.type], n = g.size;
     if (stage === 1) return;
     const kind = g.facility ? 'fac' : g.size === 4 ? 'ride' : g.food ? 'food' : 'fun';
     const size = kind === 'ride' ? 4 : Math.min(3, Math.max(2, g.size));
     add(this.plate(p.x, p.y, `tier${stage}_${kind}${size}`, tierFrame(size)).setDepth(p.y - 1));
     add(this.plate(p.x, p.y, `tier${stage}_${kind}${size}_front`, tierFrame(size)).setDepth(p.y + 6));
+  },
+
+  // Bangunan pemasukan punya gambar sendiri di luar lembar aset.
+  building(x, y, type) {
+    return GOODS[type].income ? this.plate(x, y, type, INCOME_FRAME) : this.art(x, y, type);
   },
 
   stallView(s, st, i, p, open, add) {
@@ -84,8 +89,8 @@ export const stallViewsMethods = {
 
   // Lokasi proyek: bangunan naik sedikit demi sedikit, ada perancah, tukang, dan debu.
   siteView(st, i, p, add) {
-    const n = sizeOf(i), half = n * 24, top = 70 + n * 14;
-    const image = add(this.art(p.x, p.y, st.type).setDepth(p.y));
+    const n = GOODS[st.type].size, half = n * 24, top = 70 + n * 14;
+    const image = add(this.building(p.x, p.y, st.type).setDepth(p.y));
     const poles = add(this.add.graphics().setDepth(p.y + 1));
     [[-half, 0], [half, 0], [0, n * 12]].forEach(([dx, dy]) => {
       poles.lineStyle(5, 0x8a6a2f).lineBetween(p.x + dx, p.y + dy, p.x + dx, p.y + dy - top)
@@ -128,7 +133,9 @@ export const stallViewsMethods = {
 
   // Serpihan warna-warni saat pekerjaan selesai.
   celebrate(plot, message) {
-    const p = center(plotRect(plot));
+    const st = ui.state.stalls[plot];
+    if (!st) return;
+    const p = center(plotRect(plot, st));
     this.pop(p.x, p.y - 100, message, '#b9ffb0');
     if (still) return;
     for (let k = 0; k < 24; k++) {
@@ -143,7 +150,7 @@ export const stallViewsMethods = {
 
   facilityView(type, i, p, open, add) {
     this.stallViews.push({ i, type, p, open: false, parts: [] });
-    add(this.art(p.x, p.y, type).setDepth(p.y));
+    add(this.building(p.x, p.y, type).setDepth(p.y));
     if (type !== 'panggung' || !open) return;
     // Penyanyi dan penonton bergoyang di depan panggung.
     [-30, 0, 30].forEach((dx, n) => {
@@ -152,7 +159,7 @@ export const stallViewsMethods = {
       this.idle(singer, 260 + n * 30, () => pose(singer, `walker${(i + n * 3) % 8}_${[1, 4, 3, 4][beat++ % 4]}`).setFlipX(beat % 8 < 4 && n !== 1));
       if (!still) this.tweens.add({ targets: singer, y: singer.y - 7, angle: n % 2 ? 7 : -7, duration: 300 + n * 40, yoyo: true, repeat: -1 });
     });
-    const area = plotRect(i);
+    const area = plotRect(i, ui.state.stalls[i]);
     [0, 1, 2, 3, 4].forEach(n => {
       const spot = iso(area.c + 0.5 + n * 0.55, area.r + area.h + 0.05 + (n % 2) * 0.4), name = `walker${(i + n * 5) % 8}_up_4`;
       const fan = add(this.art(spot.x, spot.y, name, 0.9).setDepth(spot.y));

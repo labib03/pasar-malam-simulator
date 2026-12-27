@@ -1,6 +1,6 @@
 // Uang: tagihan, koperasi, belanja, pengiriman, dan kebijakan.
-import { DELIVERY_FEE, DELIVERY_MARKUP, DELIVERY_MINUTES, EXPRESS_FEE, EXPRESS_MARKUP, EXPRESS_MINUTES, FACILITY_WAGE, GOODS, ITEMS, LOAN, MARKET_CLOSE, MARKET_OPEN, DELUXE_LEVEL, PARKING_PRICE } from './constants.js';
-import { BLOCKS, blockOf, cityOf, lotPrice, sizeOf } from './places.js';
+import { DELIVERY_FEE, DELIVERY_MARKUP, DELIVERY_MINUTES, EXPRESS_FEE, EXPRESS_MARKUP, EXPRESS_MINUTES, FACILITY_WAGE, FAIR_BY_LEVEL, GOODS, ITEMS, LOAN, MARKET_CLOSE, MARKET_OPEN, DELUXE_LEVEL, PARKING_PRICE } from './constants.js';
+import { BLOCKS, cityOf } from './places.js';
 import { wagesOf } from './staff.js';
 import { marketFactor } from './market-events.js';
 import { rankBonus } from './progress.js';
@@ -28,7 +28,7 @@ export function policyCost(s, revenue = 0) {
 }
 
 export function bills(s) {
-  const rent = s.lots.reduce((sum, own, i) => sum + (own && s.stalls[i] ? 1000 * sizeOf(i) : 0), 0);
+  const rent = s.stalls.reduce((sum, st) => sum + (st ? 1000 * GOODS[st.type].size : 0), 0);
   const wages = s.stalls.reduce((sum, st) => sum + (!st ? 0 : GOODS[st.type].facility ? FACILITY_WAGE : st.level >= DELUXE_LEVEL ? 10000 : 0), 0);
   return rent + wages + policyCost(s) + wagesOf(s);
 }
@@ -57,8 +57,6 @@ export function pay(s, amount, kind = 'invest') {
 }
 
 export const buyBlock = (s, b) => b < cityOf(s).blocks && !s.blocks[b] && !!s.blocks[b - 1] && pay(s, BLOCKS[b].price) && (s.blocks[b] = true);
-
-export const buyLot = (s, i) => !s.lots[i] && s.blocks[blockOf(i)] && pay(s, lotPrice(i)) && (s.lots[i] = true);
 
 export const buyParking = s => !s.parking && pay(s, PARKING_PRICE) && (s.parking = true);
 
@@ -112,3 +110,14 @@ export function saleValue(s, item, qty) {
   return prices.length ? Math.min(...prices) * qty : null;
 }
 
+
+// Pemasukan bangunan non-lapak semalam. Salinan kedua dan seterusnya hanya setengahnya.
+export function incomeOf(s, visitors) {
+  const seen = {};
+  return s.stalls.reduce((sum, st) => {
+    if (!st || st.work || !GOODS[st.type].income) return sum;
+    const share = seen[st.type] ? 0.5 : 1;
+    seen[st.type] = true;
+    return sum + Math.round(visitors * GOODS[st.type].income * FAIR_BY_LEVEL[st.level - 1] * share);
+  }, 0);
+}

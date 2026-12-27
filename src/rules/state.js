@@ -7,9 +7,9 @@ import { AWARDS, DECORATIONS, xpFor } from './progress.js';
 import { INCIDENTS } from './incidents.js';
 import { GRADES } from './legacy.js';
 import { TALLY, emptyDay, emptyNight } from './night.js';
-import { BLOCKS, BLOCK_SIZE, CITIES, MOVE_REP, PLOTS, WEATHER, cityOf } from './places.js';
+import { BLOCKS, BLOCK_SIZE, BH, BW, CITIES, LAYOUT, MOVE_REP, OLD_SIZE, PLOTS, WEATHER, cityOf, oldLotPrice } from './places.js';
 import { MAX_STAFF, TRAITS } from './staff.js';
-import { fits, isStall } from './stalls.js';
+import { isStall } from './stalls.js';
 
 // ---------- pindah kota ----------
 export const canMove = s => s.city < CITIES.length - 1 && s.money >= cityOf(s).target && s.rep >= MOVE_REP;
@@ -24,7 +24,7 @@ export function moveCity(s) {
   s.branches.push({ city: s.city, income: branchIncome(s), level: 1 });
   const fresh = newState();
   Object.assign(s, {
-    city: s.city + 1, money: carryOver(s), blocks: fresh.blocks, lots: fresh.lots, stalls: fresh.stalls,
+    city: s.city + 1, money: carryOver(s), blocks: fresh.blocks, stalls: fresh.stalls,
     stock: fresh.stock, orders: [], night: fresh.night, lines: {}, traffic: {}, staff: [], help: null, profits: [], parking: false, won: false, incident: null, slow: null, rep: 3, time: MORNING,
     bersih: 100, warga: 70, lelah: 0, libur: false, izin: s.day + IZIN_DAYS - 1,
   });
@@ -45,7 +45,7 @@ export function upgradeBranch(s, n) {
 
 export const newState = () => ({
   v: 2, run: 0, savedAt: 0, antar: 0, money: 250000, day: 1, time: MORNING, rep: 3, weather: 'cerah', mission: 0, won: false, parking: false,
-  blocks: BLOCKS.map((_, b) => b === 0), lots: Array.from({ length: PLOTS }, (_, i) => i === 0 || i === 2),
+  blocks: BLOCKS.map((_, b) => b === 0), land: 2,
   stalls: Array(PLOTS).fill(null), stock: Object.fromEntries(Object.keys(ITEMS).map(k => [k, 0])),
   orders: [], night: emptyNight(), queue: 0, group: 1, lines: {}, traffic: {}, staff: [], help: null, legacy: 0, festival: false, ending: null,
   bersih: 100, warga: 70, lelah: 0, libur: false, izin: IZIN_DAYS, tarif: 'resmi', policy: Object.fromEntries(Object.keys(POLICIES).map(k => [k, false])),
@@ -68,11 +68,43 @@ export function loadNight(n) {
 
 const LEVELS = Array.from({ length: MAX_LEVEL }, (_, n) => n + 1);
 
+// Simpanan dengan 6 petak tetap per komplek: bangunan tetap di tempatnya, uang petak yang dibeli dikembalikan.
+function freeLand(s) {
+  if (s.land === 2 || !Array.isArray(s.stalls) || s.stalls.length % OLD_SIZE || s.stalls.length > BLOCKS.length * OLD_SIZE) return s;
+  const moved = i => (Number.isInteger(i) && i >= 0 ? Math.floor(i / OLD_SIZE) * BLOCK_SIZE + (i % OLD_SIZE) : i);
+  const stalls = Array(PLOTS).fill(null);
+  s.stalls.forEach((st, i) => {
+    if (st) stalls[moved(i)] = { ...st, c: LAYOUT[i % OLD_SIZE][0], r: LAYOUT[i % OLD_SIZE][1] };
+  });
+  // Petak 0 dan 2 gratis sejak awal.
+  const refund = (s.lots ?? []).reduce((sum, own, i) => sum + (own === true && i !== 0 && i !== 2 && i < s.stalls.length ? oldLotPrice(i) : 0), 0);
+  const { lots, ...rest } = s;
+  return {
+    ...rest, land: 2, stalls, money: s.money + refund,
+    today: s.today && { ...s.today, refund: (s.today.refund ?? 0) + refund },
+    staff: (s.staff ?? []).map(p => ({ ...p, plot: p.plot === null ? null : moved(p.plot) })),
+    night: s.night && { ...s.night, stalls: Object.fromEntries(Object.entries(s.night.stalls ?? {}).map(([plot, row]) => [moved(Number(plot)), row])) },
+    lines: {},
+  };
+}
+
+// Posisi dalam komplek harus utuh di dalamnya dan tidak saling menimpa.
+function tidy(stalls) {
+  const taken = new Set();
+  return stalls.every((st, i) => {
+    if (!st) return true;
+    const n = GOODS[st.type].size;
+    if (![st.c, st.r].every(v => Number.isInteger(v) && v >= 0) || st.c + n > BW || st.r + n > BH) return false;
+    return Array.from({ length: n * n }, (_, k) => `${Math.floor(i / BLOCK_SIZE)}:${st.c + (k % n)}:${st.r + Math.floor(k / n)}`)
+      .every(cell => !taken.has(cell) && taken.add(cell));
+  });
+}
+
 // Save dari localStorage bisa rusak atau diedit; kalau tidak valid, mulai baru.
 export function load(json) {
   const fresh = newState();
   try {
-    const s = JSON.parse(json);
+    let s = JSON.parse(json);
     const num = n => Number.isFinite(n) && n >= 0;
     if (!num(s.money) || !num(s.day) || !Array.isArray(s.stalls)) return fresh;
     const common = {
@@ -87,11 +119,13 @@ export function load(json) {
       const refund = s.stalls.reduce((sum, st) => sum + (Object.hasOwn(GOODS, st?.type) ? GOODS[st.type].build : 0), 0);
       return { ...fresh, ...common, money: s.money + refund, today: emptyDay(s.money + refund) };
     }
-    const okStall = (st, i) => st === null || (Object.hasOwn(GOODS, st.type) && fits(st.type, i) &&
+    s = freeLand(s);
+    common.money = s.money;
+    const okStall = st => st === null || (Object.hasOwn(GOODS, st.type) &&
       num(st.price) && (st.kondisi === undefined || num(st.kondisi)) && LEVELS.includes(st.level) && (st.work === undefined || (num(st.work) && num(st.total))) &&
       (st.next === undefined || LEVELS.includes(st.next)));
     // Save dengan blok lebih sedikit dilengkapi petak kosong.
-    if (s.stalls.length < 4 * BLOCK_SIZE || s.stalls.length > PLOTS || s.stalls.length % BLOCK_SIZE || !s.stalls.every(okStall) || !num(s.time) || s.time >= CLOSE) return fresh;
+    if (s.stalls.length !== PLOTS || !s.stalls.every(okStall) || !tidy(s.stalls) || !num(s.time) || s.time >= CLOSE) return fresh;
     const stalls = fresh.stalls.map((_, i) => (s.stalls[i] ? { ...s.stalls[i], kondisi: clamp(s.stalls[i].kondisi ?? 100) } : null));
     const meter = (v, fallback) => (num(v) ? clamp(v) : fallback);
     const city = Number.isInteger(s.city) && s.city >= 0 && s.city < CITIES.length ? s.city : 0;
@@ -133,7 +167,6 @@ export function load(json) {
           items: Object.fromEntries(Object.entries(d.items ?? {}).filter(([k, v]) => Object.hasOwn(GOODS, k) && num(v?.sold) && num(v?.revenue))),
         })).slice(-HISTORY_DAYS),
       mission: Number.isInteger(s.mission) && s.mission >= 0 ? s.mission : 0,
-      lots: fresh.lots.map((own, i) => own || s.lots?.[i] === true),
       stock: Object.fromEntries(Object.keys(ITEMS).map(k => [k, num(s.stock?.[k]) ? Math.floor(s.stock[k]) : 0])),
       orders: (s.orders ?? []).filter(o => Object.hasOwn(ITEMS, o.item) && num(o.qty) && num(o.at))
         .map(o => ({ item: o.item, qty: Math.floor(o.qty), at: o.at, dur: o.dur === EXPRESS_MINUTES ? EXPRESS_MINUTES : DELIVERY_MINUTES })),
