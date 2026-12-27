@@ -387,7 +387,8 @@ class World extends Base {
     this.trackCouriers(s);
     const open = s.time >= 960 && !s.libur;
     const litter = Math.round((100 - s.bersih) / 4);
-    const signature = JSON.stringify([s.blocks, s.lots, s.parking, selected, open, s.day, litter,
+    const packed = s.blocks.map((own, b) => own && crowded(s, b));
+    const signature = JSON.stringify([s.blocks, s.lots, s.parking, selected, open, s.day, litter, packed, s.staff.map(p => p.plot),
       s.stalls.map(st => st && [st.type, st.level, !!st.work, !!s.stock[GOODS[st.type].item], st.kondisi < 45, st.kondisi <= 0])]);
     if (signature !== this.signature) {
       this.signature = signature;
@@ -436,6 +437,20 @@ class World extends Base {
     });
 
     this.eventDecor(s, add);
+
+    BLOCK_AT.slice(0, this.blocks).forEach((b, n) => {
+      if (!s.blocks[n] || !crowded(s, n)) return;
+      const p = center(blockRect(n));
+      add(this.label(p.x, p.y - 30, 'Sesak!', '#ffffff', '#c4402f', 16));
+    });
+    // Karyawan berdiri di samping lapaknya dengan nama.
+    if (open) s.staff.forEach(w => {
+      const st = s.stalls[w.plot];
+      if (!st || st.work || !s.blocks[blockOf(w.plot)]) return;
+      const area = plotRect(w.plot), p = iso(area.c, area.r + area.h);
+      add(this.art(p.x + 10, p.y - 4, `walker${w.name.length % 8}_0`, 0.9).setDepth(p.y + 40),
+        this.label(p.x + 10, p.y - 70, w.name, '#ffffff', '#2f7d4a', 11));
+    });
 
     // Sampah berserakan sebanding dengan kotornya pasar.
     const rnd = new Phaser.Math.RandomDataGenerator(['sampah']);

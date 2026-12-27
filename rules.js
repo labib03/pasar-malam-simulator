@@ -63,12 +63,12 @@ Object.assign(GOODS, {
 // ---------- kota ----------
 const CITIES = [
   { name: 'Sidomulyo', kind: 'Kampung, Jawa', blocks: 4, crowd: 1, target: 8000000, demand: {} },
-  { name: 'Teluk Biru', kind: 'Kota pesisir', blocks: 6, crowd: 1.5, target: 25000000, demand: { esteh: 1.6, pancing: 1.4 } },
-  { name: 'Kota Raya', kind: 'Alun-alun kota besar', blocks: 8, crowd: 2, target: 60000000, demand: { nasgor: 1.4, bianglala: 1.4 } },
-  { name: 'Kuala Lumpur', kind: 'Pasar malam Malaysia', blocks: 10, crowd: 2.4, target: 120000000, demand: { nasgor: 1.6, gulali: 1.3 } },
-  { name: 'Bangkok', kind: 'Pasar malam Thailand', blocks: 10, crowd: 2.8, target: 250000000, demand: { esteh: 1.8, mainan: 1.3, sate: 1.3 } },
-  { name: 'Taipei', kind: 'Gang jajanan Taiwan', blocks: 12, crowd: 3.3, target: 500000000, demand: { martabak: 1.5, bakso: 1.5, gelang: 1.4 } },
-  { name: 'Hong Kong', kind: 'Pasar malam pelabuhan', blocks: 12, crowd: 3.8, target: 900000000, demand: { sate: 1.6, hantu: 1.5, korakora: 1.3 } },
+  { name: 'Teluk Biru', kind: 'Kota pesisir', blocks: 6, crowd: 1.5, target: 60000000, demand: { esteh: 1.6, pancing: 1.4 } },
+  { name: 'Kota Raya', kind: 'Alun-alun kota besar', blocks: 8, crowd: 2, target: 200000000, demand: { nasgor: 1.4, bianglala: 1.4 } },
+  { name: 'Kuala Lumpur', kind: 'Pasar malam Malaysia', blocks: 10, crowd: 2.4, target: 450000000, demand: { nasgor: 1.6, gulali: 1.3 } },
+  { name: 'Bangkok', kind: 'Pasar malam Thailand', blocks: 10, crowd: 2.8, target: 900000000, demand: { esteh: 1.8, mainan: 1.3, sate: 1.3 } },
+  { name: 'Taipei', kind: 'Gang jajanan Taiwan', blocks: 12, crowd: 3.3, target: 1500000000, demand: { martabak: 1.5, bakso: 1.5, gelang: 1.4 } },
+  { name: 'Hong Kong', kind: 'Pasar malam pelabuhan', blocks: 12, crowd: 3.8, target: 2500000000, demand: { sate: 1.6, hantu: 1.5, korakora: 1.3 } },
 ];
 const MOVE_REP = 4;
 const cityOf = s => CITIES[s.city];
@@ -131,6 +131,7 @@ const POLICIES = {
   shift: { name: 'Shift bergilir', effect: 'Penjual jauh lebih jarang kelelahan. Upah Rp8.000 per lapak per malam.' },
   latih: { name: 'Pelatihan higiene', effect: 'Lapak makanan lebih lama bersih. Rp4.000 per lapak makanan per malam.' },
   kas:   { name: 'Kas RT & warga', effect: 'Hubungan warga naik tiap malam. Iuran Rp20.000 dikali tingkat kota.' },
+  searah: { name: 'Lorong searah', effect: 'Tiap blok menampung 50% lebih banyak orang. Petugas Rp15.000 dikali tingkat kota.' },
 };
 const count = (s, type) => s.stalls.filter(st => st?.type === type && !st.work).length;
 const isRide = type => GOODS[type].size === 4;
@@ -204,8 +205,64 @@ const slowness = s => (s.lelah > 60 ? 1.25 : 1) * (s.policy.qris ? 0.85 : 1);
 function policyCost(s, revenue = 0) {
   const food = s.stalls.filter(st => isStall(st) && GOODS[st.type].food).length;
   return (s.policy.shift ? 8000 * stallCount(s) : 0) + (s.policy.latih ? 4000 * food : 0) +
-    (s.policy.kas ? 20000 * (s.city + 1) : 0) + (s.policy.qris ? Math.round(revenue * 0.007) : 0);
+    (s.policy.kas ? 20000 * (s.city + 1) : 0) + (s.policy.searah ? 15000 * (s.city + 1) : 0) + (s.policy.qris ? Math.round(revenue * 0.007) : 0);
 }
+
+// ---------- karyawan ----------
+const TRAITS = {
+  cepat:  { name: 'Cekatan', effect: 'melayani jauh lebih cepat' },
+  ramah:  { name: 'Ramah', effect: 'menarik lebih banyak pembeli' },
+  rapi:   { name: 'Rapi', effect: 'lapak makanan lebih lama bersih' },
+  teliti: { name: 'Teliti', effect: 'wahana lebih awet' },
+};
+const STAFF_NAMES = ['Sari', 'Budi', 'Wati', 'Joko', 'Rina', 'Agus', 'Dewi', 'Bayu', 'Tari', 'Eko', 'Lina', 'Dodi', 'Maya', 'Raka'];
+const MAX_STAFF = 24, TIRED = 30;
+// Tiga pelamar per hari, sama sepanjang hari itu.
+function candidates(day) {
+  return [0, 1, 2].map(n => {
+    const h = (day * 2654435761 + n * 40503) >>> 0, skill = 1 + ((h >>> 9) % 3);
+    return { id: `${day}-${n}`, name: STAFF_NAMES[(day * 3 + n) % STAFF_NAMES.length], trait: Object.keys(TRAITS)[(h >>> 4) % 4], skill, wage: 12000 * skill };
+  });
+}
+function hire(s, id) {
+  const c = candidates(s.day).find(c => c.id === id);
+  if (!c || s.staff.length >= MAX_STAFF || s.staff.some(p => p.id === id) || !pay(s, c.wage, 'bills')) return false;
+  s.staff.push({ ...c, stamina: 100, plot: null });
+  return true;
+}
+function assign(s, id, plot) {
+  const person = s.staff.find(p => p.id === id);
+  if (!person || (plot !== null && !isStall(s.stalls[plot]))) return false;
+  if (plot !== null) s.staff.forEach(p => { if (p.plot === plot) p.plot = null; });
+  person.plot = plot;
+  return true;
+}
+function dismiss(s, id) {
+  const before = s.staff.length;
+  s.staff = s.staff.filter(p => p.id !== id);
+  return s.staff.length < before;
+}
+// Seberapa kuat sifat karyawan di petak itu (0 = tidak ada atau terlalu lelah).
+const skillAt = (s, plot, trait) => {
+  const p = s.staff.find(p => p.plot === plot);
+  return p && p.stamina >= TIRED && p.trait === trait ? p.skill : 0;
+};
+const serveSpeed = (s, plot) => {
+  const p = s.staff.find(p => p.plot === plot);
+  return !p || p.stamina < TIRED ? 1 : 1 - (p.trait === 'cepat' ? 0.12 : 0.04) * p.skill;
+};
+const wagesOf = s => s.staff.reduce((sum, p) => sum + p.wage, 0);
+
+// ---------- kepadatan dan bising ----------
+const CROWD_WINDOW = 15;
+// Orang per 15 menit yang masih nyaman di satu blok.
+const blockCapacity = s => Math.round(16 * cityOf(s).crowd * (s.policy.searah ? 1.5 : 1));
+const recentIn = (s, b) => (s.traffic[b] ?? []).filter(t => t > s.time - CROWD_WINDOW).length;
+const crowded = (s, b) => recentIn(s, b) >= blockCapacity(s);
+// Kampung warga ada di sisi barat: blok barat paling terasa bisingnya.
+const NOISE_BY_BLOCK = [2, 1.5, 2, 1.5, 1, 1, 0.8, 0.8, 0.5, 0.5, 0.4, 0.4];
+const loudness = type => (type === 'panggung' ? 3 : type === 'genset' || GOODS[type].size === 4 ? 2 : 0);
+const noiseOf = s => Math.round(s.stalls.reduce((sum, st, i) => sum + (st && !st.work ? loudness(st.type) * NOISE_BY_BLOCK[blockOf(i)] : 0), 0));
 
 // Dipanggil sekali saat tutup: memperbarui kondisi dan mengembalikan peristiwa malam itu.
 function settle(s, night, random) {
@@ -223,7 +280,7 @@ function settle(s, night, random) {
     notes.push(`Pembeli sakit perut setelah jajan di lapak ${GOODS[dirty.type].name}. Bersihkan lapak sebelum terlalu kotor.`);
   }
   if (open) selling.filter(st => isRide(st.type) && st.kondisi > 0).forEach(st => {
-    st.kondisi = clamp(st.kondisi - (s.weather === 'gerimis' ? 14 : 9));
+    st.kondisi = clamp(st.kondisi - (s.weather === 'gerimis' ? 14 : 9) * (1 - 0.2 * skillAt(s, s.stalls.indexOf(st), 'teliti')));
     if (st.kondisi >= 40 || random() >= (40 - st.kondisi) / 40) return;
     st.kondisi = 0;
     fine += (posko ? 75000 : 200000) * scale;
@@ -241,13 +298,23 @@ function settle(s, night, random) {
   const cleanedBy = 20 + 45 * count(s, 'sampah') + 35 * count(s, 'banksampah') + (s.libur ? 30 : 0);
   s.bersih = clamp(s.bersih + cleanedBy);
 
-  const noise = open ? 3 * count(s, 'panggung') + 2 * selling.filter(st => isRide(st.type)).length + 2 * count(s, 'genset') : 0;
+  // Dibatasi 12, supaya pasar besar masih bisa diimbangi Kas RT (+6) dan lapangan kerja (+7).
+  const noise = open ? Math.min(12, noiseOf(s)) : 0;
   const trash = s.bersih < 50 ? 6 : 0;
   const parking = !open ? 0 : s.parking ? (s.tarif === 'mahal' ? 5 : 0) : night.visitors > 60 ? 4 : 0;
   const good = open ? Math.min(6, Math.floor(stallCount(s) / 2)) + 1 : 5;
   s.warga = clamp(s.warga + good + (s.policy.kas ? 6 : 0) - noise - trash - parking);
 
   s.lelah = clamp(s.libur ? s.lelah - 60 : open ? s.lelah + (s.policy.shift ? 3 : 10) : s.lelah - 20);
+  // Yang sudah terlalu lelah beristirahat sendiri (tanpa bonus) sampai pulih; pemain tidak perlu mengurusnya.
+  const tired = [];
+  s.staff.forEach(p => {
+    const before = p.stamina;
+    p.stamina = clamp(before + (s.libur ? 60 : p.plot === null || before < TIRED ? 40 : !open ? 20 : s.policy.shift ? -5 : -12));
+    if (before >= TIRED && p.stamina < TIRED) tired.push(p.name);
+  });
+  if (tired.length) notes.push(`${tired.slice(0, 3).join(', ')}${tired.length > 3 ? ` dan ${tired.length - 3} lainnya` : ''} kelelahan dan akan memulihkan diri dulu.`);
+  if (night.sesak) notes.push(`${night.sesak} pembeli terjebak di blok yang sesak. Sebar lapak laris ke blok lain atau pakai lorong searah.`);
   return { notes, fine, rep, other };
 }
 
@@ -317,7 +384,7 @@ const isStall = st => !!st && !st.work && !GOODS[st.type].facility;
 function bills(s) {
   const rent = s.lots.reduce((sum, own, i) => sum + (own && s.stalls[i] ? 1000 * sizeOf(i) : 0), 0);
   const wages = s.stalls.reduce((sum, st) => sum + (!st ? 0 : GOODS[st.type].facility ? FACILITY_WAGE : st.level === MAX_LEVEL ? 10000 : 0), 0);
-  return rent + wages + policyCost(s);
+  return rent + wages + policyCost(s) + wagesOf(s);
 }
 function borrow(s) {
   if (s.debt > 0) return false;
@@ -336,13 +403,15 @@ function repay(s) {
 // ---------- pindah kota ----------
 const canMove = s => s.city < CITIES.length - 1 && s.money >= cityOf(s).target && s.rep >= MOVE_REP;
 const branchIncome = s => Math.round(Math.max(0, s.profits.reduce((a, b) => a + b, 0) / Math.max(1, s.profits.length)) * 0.4);
+// 30% uang dibawa, dibatasi supaya kota baru tidak langsung terbeli semua.
+const carryOver = s => Math.max(500000, Math.min(Math.round(s.money * 0.3), 3000000 * (s.city + 1) ** 2));
 function moveCity(s) {
   if (!canMove(s)) return false;
   s.branches.push({ city: s.city, income: branchIncome(s), level: 1 });
   const fresh = newState();
   Object.assign(s, {
-    city: s.city + 1, money: Math.max(500000, Math.round(s.money * 0.3)), blocks: fresh.blocks, lots: fresh.lots, stalls: fresh.stalls,
-    stock: fresh.stock, orders: [], night: fresh.night, lines: {}, profits: [], parking: false, won: false, incident: null, slow: null, rep: 3, time: MORNING,
+    city: s.city + 1, money: carryOver(s), blocks: fresh.blocks, lots: fresh.lots, stalls: fresh.stalls,
+    stock: fresh.stock, orders: [], night: fresh.night, lines: {}, traffic: {}, staff: [], profits: [], parking: false, won: false, incident: null, slow: null, rep: 3, time: MORNING,
     bersih: 100, warga: 70, lelah: 0, libur: false, izin: s.day + IZIN_DAYS - 1,
   });
   s.today = emptyDay(s.money);
@@ -441,13 +510,13 @@ const MISSIONS = [
 
 const TALLY = ['visitors', 'sold', 'revenue', 'soldOut', 'pricey', 'browsing', 'queued', 'cost'];
 const tally = () => Object.fromEntries(TALLY.map(k => [k, 0]));
-const emptyNight = () => ({ ...tally(), hours: [0, 0, 0, 0, 0, 0], stalls: {} });
+const emptyNight = () => ({ ...tally(), sesak: 0, hours: [0, 0, 0, 0, 0, 0], stalls: {} });
 const emptyDay = money => ({ start: money, supplies: 0, invest: 0, refund: 0, bills: 0, loan: 0, other: 0 });
 const newState = () => ({
   v: 2, money: 250000, day: 1, time: MORNING, rep: 3, weather: 'cerah', mission: 0, won: false, parking: false,
   blocks: BLOCKS.map((_, b) => b === 0), lots: Array.from({ length: PLOTS }, (_, i) => i === 0 || i === 2),
   stalls: Array(PLOTS).fill(null), stock: Object.fromEntries(Object.keys(ITEMS).map(k => [k, 0])),
-  orders: [], night: emptyNight(), queue: 0, group: 1, lines: {},
+  orders: [], night: emptyNight(), queue: 0, group: 1, lines: {}, traffic: {}, staff: [],
   bersih: 100, warga: 70, lelah: 0, libur: false, izin: IZIN_DAYS, tarif: 'resmi', policy: Object.fromEntries(Object.keys(POLICIES).map(k => [k, false])),
   city: 0, branches: [], recipes: {}, profits: [], debt: 0, incident: null, slow: null, history: [], today: emptyDay(250000), last: null,
 });
@@ -492,6 +561,7 @@ function demolish(s, i) {
   s.money += GOODS[s.stalls[i].type].build / 2;
   s.today.refund += GOODS[s.stalls[i].type].build / 2;
   s.stalls[i] = null;
+  s.staff.forEach(p => { if (p.plot === i) p.plot = null; });
   return true;
 }
 
@@ -543,6 +613,7 @@ function visit(s, random) {
     const o = s.stalls[i], queue = Math.min(...(s.lines[i] ?? [0])) - s.time;
     return (1 + 0.3 * (o.level - 1)) * (weather.demand[o.type] ?? 1) * (cityOf(s).demand[o.type] ?? 1) * pull(s, i) *
       (queue > 0 && queue <= patience(s) ? 1.1 : 1) * // antrean pendek terlihat laris
+      (1 + 0.1 * skillAt(s, i, 'ramah')) * (crowded(s, blockOf(i)) ? 0.6 : 1) * // orang menghindari blok sesak
       (GOODS[o.type].food && o.kondisi < 45 ? 0.6 : 1);
   });
   let pick = random() * weights.reduce((a, b) => a + b, 0), n = 0;
@@ -557,13 +628,16 @@ function visit(s, random) {
   const next = line.indexOf(Math.min(...line)), wait = Math.max(0, line[next] - s.time);
   event.wait = wait;
   count('visitors');
+  const block = blockOf(plot), stuck = crowded(s, block);
+  if (stuck) s.night.sesak++;
+  s.traffic[block] = [...(s.traffic[block] ?? []).filter(t => t > s.time - CROWD_WINDOW), s.time];
   s.night.hours[Math.min(5, Math.max(0, Math.floor((s.time - 1 - OPEN) / 60)))]++;
   if (!s.stock[item]) { count('soldOut'); event.reason = 'habis'; }
-  else if (wait > patience(s)) { count('queued'); event.reason = 'antre'; }
+  else if (wait > patience(s) - (stuck ? 10 : 0)) { count('queued'); event.reason = 'antre'; }
   else if (random() < buyChance(st.price, fairPrice(st))) {
-    line[next] = Math.max(s.time, line[next]) + Math.round(serveTime(st) * slowness(s));
+    line[next] = Math.max(s.time, line[next]) + Math.round(serveTime(st) * slowness(s) * serveSpeed(s, plot));
     s.bersih = clamp(s.bersih - (GOODS[st.type].food ? 0.4 : 0.15));
-    if (GOODS[st.type].food) st.kondisi = clamp(st.kondisi - 0.25 * (has(s, 'wastafel') ? 0.5 : 1) * (s.policy.latih ? 0.6 : 1) * (s.lelah > 60 ? 1.5 : 1));
+    if (GOODS[st.type].food) st.kondisi = clamp(st.kondisi - 0.25 * (has(s, 'wastafel') ? 0.5 : 1) * (s.policy.latih ? 0.6 : 1) * (s.lelah > 60 ? 1.5 : 1) * (1 - 0.2 * skillAt(s, plot, 'rapi')));
     s.stock[item]--;
     s.money += st.price;
     count('sold');
@@ -717,6 +791,7 @@ function closeNight(s, random, events) {
   s.queue = 0;
   s.group = 1;
   s.lines = {};
+  s.traffic = {};
   s.slow = null;
   s.libur = false;
   deliver(s, clockOf(s), events);
@@ -773,6 +848,7 @@ function loadNight(n) {
   const counts = row => Object.fromEntries(TALLY.map(k => [k, num(row?.[k])]));
   return {
     ...counts(n),
+    sesak: num(n?.sesak),
     hours: emptyNight().hours.map((_, h) => num(n?.hours?.[h])),
     stalls: Object.fromEntries(Object.entries(n?.stalls ?? {}).filter(([plot, row]) => plot < PLOTS && Object.hasOwn(GOODS, row?.type))
       .map(([plot, row]) => [plot, { type: row.type, ...counts(row) }])),
@@ -811,6 +887,9 @@ function load(json) {
       izin: num(s.izin) ? s.izin : s.day + IZIN_DAYS - 1, // save lama dapat izin baru
       tarif: Object.hasOwn(PARKIR, s.tarif) ? s.tarif : 'resmi',
       policy: Object.fromEntries(Object.keys(POLICIES).map(k => [k, s.policy?.[k] === true])),
+      staff: (Array.isArray(s.staff) ? s.staff : []).filter(p => typeof p?.id === 'string' && typeof p.name === 'string' && Object.hasOwn(TRAITS, p.trait) &&
+        [1, 2, 3].includes(p.skill) && num(p.wage) && num(p.stamina)).slice(0, MAX_STAFF)
+        .map(p => ({ id: p.id, name: p.name, trait: p.trait, skill: p.skill, wage: p.wage, stamina: clamp(p.stamina), plot: isStall(stalls[p.plot]) || stalls[p.plot]?.work ? p.plot : null })),
       branches: (Array.isArray(s.branches) ? s.branches : []).filter(b => CITIES[b.city] && num(b.income) && [1, 2, 3].includes(b.level)),
       recipes: Object.fromEntries(Object.entries(s.recipes ?? {}).filter(([k, v]) => Object.hasOwn(GOODS, k) && [1, 2, 3].includes(v))),
       profits: (Array.isArray(s.profits) ? s.profits : []).filter(Number.isFinite).slice(-7),
@@ -843,11 +922,12 @@ if (typeof module !== 'undefined') {
   module.exports = {
     MORNING, OPEN, CLOSE, TARGET, PLOTS, BLOCK_SIZE, ITEMS, GOODS, BLOCKS, LAYOUT, MISSIONS, DELIVERY_MINUTES,
     CITIES, EVENTS, INCIDENTS, cityOf, eventOn, upcoming, eventCrowd, resolve, bills, borrow, repay, canMove, moveCity, branchIncome,
-    upgradeBranch, branchUpgradeCost, MOVE_REP,
+    upgradeBranch, branchUpgradeCost, MOVE_REP, carryOver,
     buildTime, upgradeTime, finishWork,
     newState, load, tick, advice, serveTime, servers, stallName, upgradeCost, EXPRESS_MINUTES, PATIENCE, claim, build, upgrade, demolish, setPrice, fairPrice, fits, sizeOf, lotPrice,
     buyBlock, buyLot, buyParking, buyMarket, orderDelivery, marketPrice, deliveryPrice, marketOpen, buyChance,
     VENDORS, POLICIES, PARKIR, IZIN_DAYS, factors, pull, powerUse, powerCap, overload, payday, permitDays, permitCost,
     renewPermit, care, careCost, togglePolicy, rest, warnings, variety, patience,
+    TRAITS, MAX_STAFF, candidates, hire, assign, dismiss, wagesOf, blockCapacity, crowded, noiseOf, NOISE_BY_BLOCK, loudness, GATE_PULL,
   };
 }

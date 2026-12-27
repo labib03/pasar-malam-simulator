@@ -29,7 +29,7 @@ const F = (d, c, opacity = 1) => `<path d="${d}" fill="${c}" fill-opacity="${opa
 const O = (x, y, rx, ry, c, opacity = 1) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${c}" fill-opacity="${opacity}" stroke="none"/>`;
 const L = (d, c, w = 2) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 const T = (x, y, size, value, c = CREAM) =>
-  `<text x="${x}" y="${y}" font-family="Arial" font-weight="bold" font-size="${size}" text-anchor="middle" fill="${c}">${value}</text>`;
+  `<text x="${x}" y="${y}" font-family="Arial" font-weight="bold" font-size="${size}" text-anchor="middle" fill="${c}">${String(value).replace(/&/g, '&amp;')}</text>`;
 const shadow = (x, y, rx, ry) => O(x, y, rx, ry, '#2e1a47', 0.14) + O(x, y, rx * 0.72, ry * 0.72, '#2e1a47', 0.14);
 const at = (x, y, body, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})">${[body].flat(9).join('')}</g>`;
 

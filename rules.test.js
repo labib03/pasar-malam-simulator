@@ -389,3 +389,61 @@ test('jadwal acara lama tidak bergeser oleh acara baru', () => {
   assert.deepEqual([1, 2, 3, 4, 5, 6, 7].map(n => r.EVENTS[n - 1].id), ['agustus', 'dangdut', 'saingan', 'lebaran', 'tahunbaru', 'liburan', 'kuliner']);
   assert.equal(r.eventOn(24).id, 'lebaran');
 });
+
+test('karyawan: rekrut, tugaskan, upah, lelah, dan bertahan di save', () => {
+  const s = dayOfStalls(['esteh', 'korakora']);
+  const [a, b] = r.candidates(s.day);
+  assert.deepEqual(r.candidates(s.day), r.candidates(s.day));
+  assert(r.hire(s, a.id));
+  assert(!r.hire(s, a.id), 'tidak bisa dua kali');
+  assert(!r.hire(s, 'ngawur'));
+  const tea = s.stalls.findIndex(st => st?.type === 'esteh');
+  assert(!r.assign(s, a.id, tea + 1) || s.stalls[tea + 1], 'petak kosong ditolak');
+  assert(r.assign(s, a.id, tea));
+  assert(r.hire(s, b.id) && r.assign(s, b.id, tea));
+  assert.equal(s.staff.filter(p => p.plot === tea).length, 1, 'satu karyawan per lapak');
+  assert.equal(r.bills(s) - r.bills({ ...s, staff: [] }), a.wage + b.wage);
+  night(s);
+  assert.equal(s.staff[1].stamina, 88);
+  assert.deepEqual(r.load(JSON.stringify(s)).staff, s.staff);
+  assert(r.demolish(s, tea));
+  assert.equal(s.staff[1].plot, null);
+  assert(r.dismiss(s, a.id));
+  assert.equal(s.staff.length, 1);
+});
+
+test('blok sesak membuat pembeli terjebak; lorong searah menambah daya tampung', () => {
+  const s = dayOfStalls(['esteh'], { city: 0 });
+  const cap = r.blockCapacity(s);
+  s.traffic = { 0: Array(cap).fill(r.OPEN) };
+  s.queue = 3;
+  s.time = r.OPEN;
+  r.tick(s, 10, () => 0);
+  assert(r.crowded(s, 0) && s.night.sesak > 0);
+  assert(r.togglePolicy(s, 'searah'));
+  assert.equal(r.blockCapacity(s), Math.round(cap * 1.5));
+});
+
+test('bising lebih terasa di blok dekat kampung', () => {
+  const near = r.newState(), far = r.newState();
+  near.stalls[0] = { type: 'panggung' };
+  far.stalls[10 * r.BLOCK_SIZE] = { type: 'panggung' };
+  assert(r.noiseOf(near) > r.noiseOf(far));
+});
+
+test('karyawan lelah pulih sendiri dan hanya diberi tahu sekali', () => {
+  const s = dayOfStalls(['esteh']);
+  const [a] = r.candidates(s.day);
+  assert(r.hire(s, a.id) && r.assign(s, a.id, s.stalls.findIndex(Boolean)));
+  s.staff[0].stamina = 35;
+  assert(night(s).notes.some(t => /kelelahan/.test(t)));
+  assert.equal(s.staff[0].stamina, 23);
+  assert(!night(s).notes.some(t => /kelelahan/.test(t)));
+  assert.equal(s.staff[0].stamina, 63);
+});
+
+test('modal bawaan ke kota baru dibatasi', () => {
+  const s = r.newState();
+  s.money = 1e9;
+  assert.equal(r.carryOver(s), 3000000);
+});

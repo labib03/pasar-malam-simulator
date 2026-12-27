@@ -25,8 +25,19 @@ Tanda: **[penuh]** isi halaman dibaca langsung, **[ringkasan]** hanya dari abstr
 
 - [How to tune a simulation game](https://www.gamedeveloper.com/design/how-to-tune-a-simulation-game) [penuh]: pengeluaran rutin naik tiap kota, dan hindari "spiral kematian". Penerapan: biaya izin dan kas RT dikali tingkat kota, ada peringatan sebelum hukuman, patungan warga, dan tes keseimbangan minggu pertama di `rules.test.js`.
 
+## Tambahan tahap kedua
+
+| Masalah | Mekanik |
+|---|---|
+| Kepadatan dan tata letak | Tiap blok punya daya tampung per 15 menit. Blok sesak dihindari dan pembeli lebih cepat pergi. Ada kebijakan lorong searah |
+| Beban kerja pedagang | Karyawan direkrut satu per satu, punya sifat, upah, dan tenaga. Yang lelah memulihkan diri sendiri |
+| Bising bagi warga | Kampung di sisi barat. Panggung, wahana, dan genset di blok barat lebih mengganggu daripada di blok timur |
+
+## Uji keseimbangan
+
+Pemain otomatis (bukan pemain optimal) dijalankan 450 hari game dengan dua angka acak. Kota pertama ditempuh 56–66 hari, kota berikutnya 16–33 hari, tanpa kebuntuan uang. Setelah kota terakhir uang terus menumpuk karena tidak ada lagi yang bisa dibeli.
+
 ## Yang belum dimodelkan
 
-- Arus pejalan per orang (tabrakan, kemacetan lorong). Letak hanya dihitung sebagai bobot pilihan lapak.
-- Kebisingan per jarak ke rumah warga. Dihitung dari jumlah sumber bising saja.
-- Karyawan sebagai individu yang direkrut dan digaji sendiri-sendiri.
+- Arus pejalan per orang (tabrakan dan rute). Kepadatan dihitung per blok.
+- Akhir permainan setelah Hong Kong.

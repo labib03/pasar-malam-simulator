@@ -598,6 +598,7 @@ const ui = {
     }
     if (sel.kind === 'city') return this.citySheet(box, note);
     if (sel.kind === 'manage') return this.manageSheet(box, title, note);
+    if (sel.kind === 'staff') return this.staffSheet(box, title, note);
 
     if (sel.kind === 'vendor') {
       title(VENDORS[sel.id]);
@@ -646,7 +647,7 @@ const ui = {
       this.button(box, `Beli petak ${rp(lotPrice(i))}`, () => this.act(buyLot(s, i), 'Petak dibeli. Pilih lapaknya!'), 'primary');
     } else if (!st) {
       title(where);
-      note('Mau diisi apa? Petak lebih besar bisa menampung wahana.');
+      note(`Mau diisi apa? Petak lebih besar bisa menampung wahana.\nLetak: daya tarik ×${GATE_PULL[blockOf(i)]}, bising ke warga ×${NOISE_BY_BLOCK[blockOf(i)]}.`);
       const options = Object.entries(GOODS).filter(([type]) => fits(type, i));
       // Tab hanya untuk kategori yang punya isi di petak seukuran ini.
       const tabs = CATEGORIES.filter(([id]) => id === 'all' || options.some(([type]) => categoryOf(type) === id));
@@ -694,6 +695,12 @@ const ui = {
       this.button(box, `+ Harga (${rp(st.price)})`, price(500));
       if (st.level < MAX_LEVEL) this.button(box, `Tingkatkan ${rp(upgradeCost(st))}, ${upgradeTime(st)} mnt`,
         () => this.act(upgrade(s, i), `Tukang mulai meningkatkan ${g.name}.`), 'primary');
+      const worker = s.staff.find(p => p.plot === i);
+      if (worker) this.button(box, `Tarik ${worker.name} (${TRAITS[worker.trait].name} ${'★'.repeat(worker.skill)}, tenaga ${Math.round(worker.stamina)})`,
+        () => this.act(assign(s, worker.id, null), `${worker.name} ditarik.`), 'wide');
+      else s.staff.filter(p => p.plot === null).slice(0, 4).forEach(p => this.button(box, `Tugaskan ${p.name}: ${TRAITS[p.trait].name} ${'★'.repeat(p.skill)}`,
+        () => this.act(assign(s, p.id, i), `${p.name} bertugas di ${g.name}.`)));
+      if (!s.staff.length) this.button(box, 'Cari karyawan', () => this.select({ kind: 'staff' }), 'wide');
       this.button(box, `Bongkar (+${rp(g.build / 2)})`, () => {
         if (window.confirm(`Bongkar ${g.name}? Uang kembali setengah.`)) this.act(demolish(s, i), 'Lapak dibongkar.');
       });
@@ -731,7 +738,7 @@ const ui = {
 
   move() {
     const s = this.state, next = CITIES[s.city + 1];
-    if (!window.confirm(`Pindah ke ${next.name}? Lahan dan lapak mulai baru, 30% uang dibawa (minimal ${rp(500000)}), resep terbawa, dan ${cityOf(s).name} dikelola manajer yang menyetor ${rp(branchIncome(s))} per hari.`)) return;
+    if (!window.confirm(`Pindah ke ${next.name}? Lahan dan lapak mulai baru, modal yang dibawa ${rp(carryOver(s))}, resep terbawa, dan ${cityOf(s).name} dikelola manajer yang menyetor ${rp(branchIncome(s))} per hari.`)) return;
     if (!moveCity(s)) return;
     this.save();
     location.reload(); // peta dibangun ulang dengan ukuran kota baru
@@ -760,6 +767,7 @@ const ui = {
       b.append(Object.assign(document.createElement('small'), { textContent: p.effect }));
     });
     this.button(box, `Perpanjang izin ${rp(permitCost(s))}`, () => this.act(renewPermit(s), 'Izin diperpanjang 10 malam.'));
+    this.button(box, `Karyawan (${s.staff.length})`, () => this.select({ kind: 'staff' }));
     const libur = this.button(box, 'Liburkan malam ini', () => {
       if (!window.confirm('Tidak berjualan malam ini? Tenaga penjual pulih dan warga senang.') || !rest(s)) return;
       this.selected = null;
@@ -768,6 +776,24 @@ const ui = {
     });
     libur.disabled = s.time >= OPEN || this.place !== 'world';
     this.button(box, 'Panduan juragan (hasil riset)', () => this.popup('Panduan juragan', guideView()), 'wide');
+  },
+
+  staffSheet(box, title, note) {
+    const s = this.state;
+    title(`Karyawan (${s.staff.length}/${MAX_STAFF})`);
+    note(`Upah semua karyawan Rp${wagesOf(s).toLocaleString('id-ID')} per malam. Biaya rekrut sama dengan upah semalam. Tugaskan lewat lembar lapak. Pelamar berganti tiap hari.`);
+    const line = text => box.append(Object.assign(document.createElement('p'), { className: 'wide between', textContent: text }));
+    const info = p => `${p.name}, ${TRAITS[p.trait].name} ${'★'.repeat(p.skill)}: ${TRAITS[p.trait].effect}`;
+    line('Pelamar hari ini');
+    candidates(s.day).filter(c => !s.staff.some(p => p.id === c.id)).forEach(c =>
+      this.button(box, `Rekrut ${info(c)}. ${rp(c.wage)}/malam`, () => this.act(hire(s, c.id), `${c.name} bergabung.`), 'wide'));
+    s.staff.forEach(p => {
+      const at = s.stalls[p.plot];
+      line(`${info(p)}. Tenaga ${Math.round(p.stamina)}, ${at ? `di ${GOODS[at.type].name}` : 'belum ditugaskan'}.`);
+      this.button(box, `Berhentikan ${p.name}`, () => {
+        if (window.confirm(`Berhentikan ${p.name}?`)) this.act(dismiss(s, p.id), `${p.name} berhenti.`);
+      }, 'wide');
+    });
   },
 
   citySheet(box, note) {
