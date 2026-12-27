@@ -27,7 +27,7 @@ Dihitung saat game dibuka lagi: 1 menit game untuk tiap setengah detik nyata, pa
 
 - `npm run server` di satu terminal (untuk `/api`), `npm run dev` di terminal lain. Keduanya memakai variabel `PORT` yang sama (bawaan 3000), jadi dev server **memakai database yang sama dengan permainanmu**. Untuk mencoba-coba, set `PGDATABASE` lain.
 - `npm run art` membuat ulang lembar sprite (butuh Python dengan `playwright` dan `pillow`, serta Chrome).
-- `npm run art:clay` merender ulang sprite 3D (`art/clay/scene.js`) dengan path tracing, lalu menyusun lembarnya. Butuh GPU dan `numpy`; sekitar 3 menit. PNG di `art/clay/out/` menimpa gambar vektor yang namanya sama.
+- `npm run art:clay` merender ulang sprite 3D (`art/clay/scene.js`) dengan path tracing, lalu menyusun lembarnya. Butuh GPU dan `numpy`; sekitar 12 menit. Bisa per kelompok: `python art/clay/render.py 64 rides`, lalu `npm run art`. PNG di `art/clay/out/` menimpa gambar vektor yang namanya sama.
 
 | Folder | Isi |
 |---|---|

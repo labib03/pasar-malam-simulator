@@ -4,11 +4,11 @@ import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { DenoiseMaterial, WebGLPathTracer, GradientEquirectTexture } from 'three-gpu-pathtracer';
 import { scene, mat, gold, glass, glow, add, box, ball, cyl, pill, torus, puck, tube, sign, canopy, limb, character } from './kit.js';
+import { PPU, STALLS, RIDES } from './pack2.js';
 
 const query = new URLSearchParams(location.search);
 const SET = query.get('set'), SAMPLES = Number(query.get('samples'));
 const S = 3; // piksel render per piksel game (hasil diperkecil ke 2x)
-const PPU = 28; // piksel game per satuan model
 const FRAMES = await (await fetch('/art/frames.json')).json();
 
 // ---------- karakter ----------
@@ -184,7 +184,7 @@ if (SET === 'people') {
   item('npc_preman', () => person({ shirt: '#3a3450', pants: '#56566a', hair: '#2f2230', cap: '#c4302b', shades: true, wide: 1.15 }), [13, 5]);
   item('npc_satpol', () => person({ shirt: '#c9a15a', pants: '#6a5a34', hair: '#2f2230', cap: '#4a5f2f' }), [13, 5]);
   item('npc_warga', () => person({ shirt: '#8a7a9a', hijab: '#a0522d', dress: true, long: true, wave: true }), [13, 5]);
-} else {
+} else if (SET === 'builds') {
   const stall = (type, make, size) => {
     item(type, () => { const g = make().base; scene.add(g); return g; }, [size * 19, size * 8]);
     item(`${type}_front`, () => { const g = make().front; scene.add(g); return g; }, null);
@@ -195,6 +195,17 @@ if (SET === 'people') {
   item('tree0', () => { const g = roundTree(); scene.add(g); return g; }, [20, 7]);
   item('tree1', () => { const g = palmTree(); scene.add(g); return g; }, [20, 8]);
   item('beringin', () => { const g = banyan(); scene.add(g); return g; }, [36, 11]);
+} else if (SET === 'rides') {
+  Object.entries(RIDES).forEach(([name, [make, shadow]]) => item(name, () => { const g = make(); scene.add(g); return g; }, shadow));
+} else {
+  const kinds = SET === 'stalls2' ? ['cilok', 'jagung', 'gelang'] : ['nasgor', 'mainan', 'pancing', 'sate', 'martabak'];
+  const size = SET === 'stalls2' ? 2 : 3;
+  kinds.forEach(type => {
+    let made;
+    const parts = () => (made ??= STALLS[type]());
+    item(type, () => { const g = parts().base; scene.add(g); return g; }, [size * 19, size * 8]);
+    item(`${type}_front`, () => { const g = parts().front; scene.add(g); return g; }, null);
+  });
 }
 
 // ---------- tata letak lembar ----------

@@ -1,4 +1,4 @@
-# Render sprite 3D ke art/clay/out/<frame>.png. Pakai: python art/clay/render.py [sampel] (butuh GPU, playwright, pillow, numpy).
+# Render sprite 3D ke art/clay/out/<frame>.png. Pakai: python art/clay/render.py [sampel] [kelompok,...] (butuh GPU, playwright, pillow, numpy).
 import base64, io, pathlib, sys, time
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -8,6 +8,7 @@ root = pathlib.Path(__file__).resolve().parents[2]
 out = root / 'art' / 'clay' / 'out'
 out.mkdir(exist_ok=True)
 samples = int(sys.argv[1]) if len(sys.argv) > 1 else 64
+groups = sys.argv[2].split(',') if len(sys.argv) > 2 else ['people', 'builds', 'stalls2', 'stalls3', 'rides']
 TYPES = {'.js': 'text/javascript', '.json': 'application/json', '.html': 'text/html'}
 
 def serve(route):
@@ -42,7 +43,7 @@ def compose(result, mask):
 
 with sync_playwright() as p:
     browser = p.chromium.launch(channel='chrome', args=['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu', '--disable-gpu-watchdog'])
-    for group in ('people', 'builds'):
+    for group in groups:
         page = browser.new_page()
         errors = []
         page.on('pageerror', lambda e: errors.append(str(e)))
