@@ -635,6 +635,18 @@ add('menara', 120, 250, 60, 222, [shadow(60, 224, 52, 22), box(60, 246, 42, 30, 
   O(60, 52, 46, 50, '#ffb84d', 0.28), E(60, 52, 32, 36, '#e5584a'), [-20, -10, 0, 10, 20].map(dx => L(`M${60 + dx * 0.6} 18 Q${60 + dx * 1.6} 52 ${60 + dx * 0.6} 86`, GOLD, 1.8)),
   R(44, 10, 32, 9, GOLD, 3), R(44, 85, 32, 9, GOLD, 3), L('M60 94 v18', RED, 3), P('M52 108 h16 l-3 18 h-10 Z', RED), E(60, 6, 5, 5, GOLD), plank(60, 226, 'LENTERA', '#a92f27')]);
 
+// ---------- arah hadap dan pintu blok (ditimpa sprite 3D) ----------
+const SHIRTS = ['#f08a4b', '#e86a9a', '#4a9be0', '#ffcf4a', '#3fb8a6', '#8fbf4a', '#c4466f', '#eef3fa'];
+const figure = (shirt, step) => [shadow(24, 64, 14, 5), at(24, 64, person({ shirt, step }))];
+SHIRTS.forEach((shirt, n) => {
+  add(`walker${n}_4`, 48, 70, 24, 64, figure(shirt, null));
+  [0, 1, 2, 3, 4].forEach(step => add(`walker${n}_up_${step}`, 48, 70, 24, 64, figure(shirt, step === 4 ? null : step)));
+});
+[0, 1, 2, 3, 4].forEach(step => add(`porter_up_${step}`, 48, 86, 24, 80, [shadow(24, 80, 14, 5), at(24, 80, person({ shirt: '#43a047', step: step === 4 ? null : step }))]));
+add('porter_4', 48, 86, 24, 80, [shadow(24, 80, 14, 5), at(24, 80, person({ shirt: '#43a047' }))]);
+[['pintu_masuk', 'MASUK', '#2f7d4a'], ['pintu_keluar', 'KELUAR', '#b0362a']].forEach(([name, label, color]) =>
+  add(name, 120, 130, 60, 100, [bambooPole(34, 87, 30), bambooPole(86, 113, 56), plank(60, 34, label, color)]));
+
 pages.forEach(({ out, height }, n) => fs.writeFileSync(`${__dirname}/sheet-${n}.svg`,
   `<svg xmlns="http://www.w3.org/2000/svg" width="${SHEET_W}" height="${height}" viewBox="0 0 ${SHEET_W} ${height}">` +
   `<defs>${[...grads.values()].join('')}</defs>${out.join('\n')}</svg>`));

@@ -275,10 +275,11 @@ function scooter(body, { rider, parcel }) {
   const shield = box(g, 0.26, 0.82, 0.62, body, 0.66, 0.82, 0, 0.13);
   shield.rotation.z = 0.28;
   box(g, 0.5, 0.2, 0.5, body, 0.88, 0.66, 0, 0.09);
-  limb(g, [[0.62, 1.15, 0], [0.5, 1.45, 0]], 0.07, '#4a4458');
-  limb(g, [[0.5, 1.46, -0.4], [0.5, 1.46, 0.4]], 0.045, '#4a4458');
-  ball(g, 0.14, body, 0.56, 1.47, 0);
-  ball(g, 0.09, glow('#fff2a8'), 0.7, 1.45, 0);
+  limb(g, [[0.64, 1.1, 0], [0.36, 1.38, 0]], 0.07, '#4a4458');
+  limb(g, [[0.34, 1.39, -0.46], [0.34, 1.39, 0.46]], 0.045, '#4a4458');
+  for (const z of [-0.42, 0.42]) limb(g, [[0.34, 1.39, z - 0.07], [0.34, 1.39, z + 0.07]], 0.075, '#2f2a40');
+  ball(g, 0.14, body, 0.46, 1.38, 0);
+  ball(g, 0.09, glow('#fff2a8'), 0.6, 1.36, 0);
   ball(g, 0.08, glow('#ff5a4a'), -1.04, 0.86, 0);
   if (parcel) {
     box(g, 0.72, 0.62, 0.66, '#d9a566', -1.02, rider ? 1.32 : 1.4, 0, 0.1);
@@ -288,7 +289,8 @@ function scooter(body, { rider, parcel }) {
     const seat = at(g, -0.3, 0.72, 0, Math.PI / 2);
     seat.scale.setScalar(0.82);
     seat.updateMatrixWorld(true);
-    const person = character(seat, { ...rider, noLegs: true });
+    // genggaman dihitung di ruang pengendara: setang ada di (0.34, 1.39, ±0.4) pada motor
+    const person = character(seat, { ...rider, noLegs: true, grip: [0.48, (1.39 - 0.72) / 0.82, (0.34 + 0.3) / 0.82] });
     // kaki duduk: paha ke depan, betis turun ke pijakan
     for (const s of [-1, 1]) {
       limb(person, [[s * 0.18, 0.52, 0], [s * 0.2, 0.52, 0.55]], 0.11, rider.pants);

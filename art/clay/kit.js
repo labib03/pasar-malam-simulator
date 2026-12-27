@@ -127,6 +127,11 @@ export function character(parent, o) {
     const elbow = up ? [s * 0.52 * w, shoulderY + 0.02, 0.04] : hold ? [s * 0.38 * w, shoulderY - 0.22, 0.14] : [s * 0.37 * w, shoulderY - (tall ? 0.3 : 0.2), 0.01];
     const hand = up ? [s * 0.62 * w, shoulderY + (tall ? 0.34 : 0.27), 0.08] : hold ? [s * 0.3 * w, shoulderY - 0.17, 0.4] : [s * 0.41 * w, shoulderY - (tall ? 0.58 : 0.4), 0.07 + s * swing * 0.26];
     if (!up && !hold) elbow[2] += s * swing * 0.12;
+    if (o.grip) { // kedua tangan menggenggam sesuatu di depan badan
+      const [gx, gy, gz] = o.grip;
+      elbow.splice(0, 3, s * 0.37 * w, (shoulderY + gy) / 2 - 0.1, gz * 0.42);
+      hand.splice(0, 3, s * gx, gy, gz);
+    }
     limb(g, [a, elbow], 0.092, o.shirt);
     limb(g, [elbow, hand], 0.062, o.long ? o.shirt : skin);
     ball(g, 0.09, skinMat(skin), ...hand).scale.set(0.95, 1.08, 0.85);

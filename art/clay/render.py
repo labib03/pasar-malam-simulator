@@ -8,7 +8,7 @@ root = pathlib.Path(__file__).resolve().parents[2]
 out = root / 'art' / 'clay' / 'out'
 out.mkdir(exist_ok=True)
 samples = int(sys.argv[1]) if len(sys.argv) > 1 else 64
-groups = sys.argv[2].split(',') if len(sys.argv) > 2 else ['people', 'builds', 'stalls2', 'stalls3', 'rides', 'facilities', 'kiosks', 'vehicles']
+groups = sys.argv[2].split(',') if len(sys.argv) > 2 else ['people', 'builds', 'stalls2', 'stalls3', 'rides', 'facilities', 'kiosks', 'vehicles', 'decor']
 TYPES = {'.js': 'text/javascript', '.json': 'application/json', '.html': 'text/html'}
 
 def serve(route):

@@ -4,6 +4,7 @@ import * as Phaser from 'phaser';
 import { sfx } from '../audio.js';
 import { iso, still } from './iso.js';
 import { BLOCK_AT, COURIER_FROM, COURIER_STOP, ROAD, plotRect } from './layout.js';
+import { routesFor } from './routes.js';
 import { ITEMS } from '../rules/constants.js';
 import { blockOf } from '../rules/places.js';
 
@@ -87,34 +88,34 @@ export const movementMethods = {
   visit(event, speed) {
     const view = this.stallViews.find(v => v.i === event.plot);
     if (!view || this.people.length > 70) return;
-    const a = plotRect(event.plot), lane = ROAD[BLOCK_AT[blockOf(event.plot)].r < ROAD[0] ? 0 : 1] + 0.5;
     // Yang harus menunggu berdiri berjajar di belakang pembeli di depannya.
     const slot = Math.min(4, this.waiting.get(event.plot) ?? 0);
     this.waiting.set(event.plot, slot + 1);
-    const aisle = a.c + a.w + 0.5, front = a.r + a.h + 0.2 + slot * 0.3, col = a.c + a.w * 0.8 - slot * 0.55;
-    const path = [iso(aisle + (Math.random() < 0.5 ? -9 : 7), lane), iso(aisle, lane), iso(aisle, front), iso(col, front)];
-    const pace = Math.sqrt(speed) * 1.3;
-    const stand = Math.min(4500, 400 + event.wait * 140) / pace;
-    this.walker(path, pace, person => this.time.delayedCall(event.reason === 'antre' ? 900 / pace : stand, () => {
-      if (!person.sprite.active) return;
-      this.waiting.set(event.plot, Math.max(0, this.waiting.get(event.plot) - 1));
-      const x = person.sprite.x, y = person.sprite.y - 52;
-      if (event.price) {
-        this.pop(x, y, `+${event.price / 1000}rb`, '#ffe9a8');
-        if (view.seller?.active) {
-          pose(view.seller, `${view.sellerName}_1`);
-          if (!still) this.tweens.add({ targets: view.seller, scaleY: 0.47, duration: 60, yoyo: true });
-          this.time.delayedCall(500, () => view.seller.active && pose(view.seller, `${view.sellerName}_0`));
-        }
-      } else if (event.reason !== 'lihat') this.pop(x, y, { habis: '😞 habis', mahal: '💸 mahal', antre: '⏳ antre lama' }[event.reason], '#ffb4a2');
-      this.time.delayedCall(350 / pace, () => {
-        this.tweens.chain({
-          targets: person.sprite,
-          tweens: path.slice(0, 3).reverse().map(p => ({ x: p.x, y: p.y, duration: 700 / pace, onUpdate: () => person.sprite.setDepth(person.sprite.y) })),
-          onComplete: () => this.leave(person),
-        });
+    const route = routesFor(event.plot, slot), points = list => list.map(([c, r]) => iso(c, r));
+    const enter = points(route.enter), leave = points(route.leave);
+    // Datang dari arah mana saja di trotoar, pulang juga begitu.
+    const [gateIn, lane] = route.enter[0], gateOut = route.leave.at(-1)[0];
+    enter.unshift(iso(gateIn + (Math.random() < 0.5 ? -6 : 5), lane));
+    leave.push(iso(gateOut + (Math.random() < 0.5 ? -6 : 7), lane));
+    const pace = Math.sqrt(speed);
+    const stand = Math.min(4500, 700 + event.wait * 140) / pace;
+    this.walker(enter, pace, person => {
+      this.face(person, 1, -1); // menghadap meja lapak
+      this.time.delayedCall(event.reason === 'antre' ? 900 / pace : stand, () => {
+        if (!person.sprite.active) return;
+        this.waiting.set(event.plot, Math.max(0, this.waiting.get(event.plot) - 1));
+        const x = person.sprite.x, y = person.sprite.y - 52;
+        if (event.price) {
+          this.pop(x, y, `+${event.price / 1000}rb`, '#ffe9a8');
+          if (view.seller?.active) {
+            pose(view.seller, `${view.sellerName}_1`);
+            if (!still) this.tweens.add({ targets: view.seller, scaleY: 0.47, duration: 60, yoyo: true });
+            this.time.delayedCall(500, () => view.seller.active && pose(view.seller, `${view.sellerName}_0`));
+          }
+        } else if (event.reason !== 'lihat') this.pop(x, y, { habis: '😞 habis', mahal: '💸 mahal', antre: '⏳ antre lama' }[event.reason], '#ffb4a2');
+        this.time.delayedCall(500 / pace, () => person.sprite.active && this.move(person, leave, pace * 0.85, p => this.leave(p)));
       });
-    }));
+    });
   },
 
   clearPeople() {

@@ -6,6 +6,7 @@ import { DenoiseMaterial, WebGLPathTracer, GradientEquirectTexture } from 'three
 import { scene, mat, gold, glass, glow, add, box, ball, cyl, pill, torus, puck, tube, sign, canopy, limb, character } from './kit.js';
 import { PPU, STALLS, RIDES } from './pack2.js';
 import { FACILITIES, KIOSKS, VEHICLES } from './pack3.js';
+import { DECOR } from './pack4.js';
 
 const query = new URLSearchParams(location.search);
 const SET = query.get('set'), SAMPLES = Number(query.get('samples'));
@@ -33,9 +34,9 @@ const FACE = Math.PI / 4 + 0.12; // menghadap kamera, sedikit serong
 
 function person(o, extra) {
   const g = new THREE.Group(), body = new THREE.Group();
-  body.rotation.y = FACE;
+  body.rotation.y = o.ry ?? FACE;
   body.scale.setScalar(o.small ? 0.84 : 1);
-  if (o.noLegs) body.position.y = -0.47; // jangkar di pinggang
+  body.position.y = o.noLegs ? -0.47 : 0.05; // penjual: jangkar di pinggang; lainnya sedikit diangkat supaya sepatu muat
   g.add(body);
   scene.add(g);
   g.updateMatrixWorld(true);
@@ -168,14 +169,17 @@ function banyan() {
 const items = [];
 const item = (name, build, shadow) => items.push({ name, build, shadow });
 if (SET === 'people') {
-  LOOKS.forEach((look, n) => [0, 1, 2, 3].forEach(step => item(`walker${n}_${step}`, () => person({ ...look, step }), [12, 5])));
+  // Dua arah jalan: serong bawah (+x) dan serong atas (-z). Kiri dicerminkan oleh game. Langkah 4 = diam.
+  const poses = [['', Math.PI / 2 - 0.12], ['up_', Math.PI + 0.12]], STEPS = [0, 1, 2, 3, 4];
+  const walk = step => (step === 4 ? undefined : step);
+  LOOKS.forEach((look, n) => poses.forEach(([dir, ry]) => STEPS.forEach(step => item(`walker${n}_${dir}${step}`, () => person({ ...look, step: walk(step), ry }), [12, 5]))));
   SELLERS.forEach((look, n) => [0, 1].forEach(arm => item(`seller${n}_${arm}`, () => person({ ...look, noLegs: true, wave: !!arm }), null)));
   const porter = { shirt: '#43a047', hair: '#3b2a2f', cap: '#1f6b3a' };
-  [0, 1, 2, 3].forEach(step => item(`porter_${step}`, () => person({ ...porter, step }, c => {
+  poses.forEach(([dir, ry]) => STEPS.forEach(step => item(`porter_${dir}${step}`, () => person({ ...porter, step: walk(step), ry }, c => {
     box(c, 0.82, 0.52, 0.62, '#d9a566', 0, 2.28, 0, 0.1);
     box(c, 0.84, 0.09, 0.64, '#a5713f', 0, 2.28, 0, 0.03);
     box(c, 0.1, 0.54, 0.64, '#a5713f', 0, 2.28, 0, 0.03);
-  }), [12, 5]));
+  }), [12, 5])));
   const worker = { shirt: '#f08a4b', pants: '#3f4470', hair: '#3b2a2f', cap: '#ffc94d' };
   [0, 1].forEach(hit => item(`worker${hit}`, () => person({ ...worker, wave: !hit, hold: false }, c => {
     const at = hit ? [0.5, 0.75, 0.25] : [0.68, 1.45, 0.1];
@@ -209,6 +213,8 @@ if (SET === 'people') {
   });
 } else if (SET === 'vehicles') {
   Object.entries(VEHICLES).forEach(([name, make]) => item(name, () => { const g = make(); scene.add(g); return g; }, [30, 11]));
+} else if (SET === 'decor') {
+  Object.entries(DECOR).forEach(([name, [make, shadow, scale]]) => item(name, () => { const g = make(); g.scale.setScalar(scale); scene.add(g); return g; }, shadow));
 } else {
   const kinds = SET === 'stalls2' ? ['cilok', 'jagung', 'gelang'] : ['nasgor', 'mainan', 'pancing', 'sate', 'martabak'];
   const size = SET === 'stalls2' ? 2 : 3;

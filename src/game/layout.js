@@ -1,15 +1,12 @@
 // Denah peta, warna kota, dan cahaya sepanjang hari.
 import * as Phaser from 'phaser';
-import { BLOCK_SIZE, LAYOUT, blockOf } from '../rules/places.js';
 
-// Denah: dua blok di utara jalan, dua di selatan, parkiran di timur, sungai paling selatan.
+import { BH, BLOCK_AT, BW, ROAD, plotRect } from './routes.js';
+
+export { BH, BLOCK_AT, BW, ROAD, plotRect };
+
 export const COURIER_FROM = -7, COURIER_STOP = 10;
-
-export const BW = 15, BH = 11, ROAD = [13, 14], RIVER = 30, PARK = { c: 35, r: 4, w: 6, h: 6 };
-
-export const BLOCK_AT = [{ c: 1, r: 0 }, { c: 18, r: 0 }, { c: 1, r: 17 }, { c: 18, r: 17 },
-  { c: 35, r: 0 }, { c: 35, r: 17 }, { c: 52, r: 0 }, { c: 52, r: 17 },
-  { c: 69, r: 0 }, { c: 69, r: 17 }, { c: 86, r: 0 }, { c: 86, r: 17 }];
+export const RIVER = 30, PARK = { c: 35, r: 4, w: 6, h: 6 };
 
 // Warna tanah dan hiasan tiap kota.
 export const LOOK = [
@@ -23,11 +20,6 @@ export const LOOK = [
 ];
 
 export const blockRect = b => ({ ...BLOCK_AT[b], w: BW, h: BH });
-
-export const plotRect = i => {
-  const b = BLOCK_AT[blockOf(i)], [c, r, n] = LAYOUT[i % BLOCK_SIZE];
-  return { c: b.c + c, r: b.r + r, w: n, h: n };
-};
 
 // Cahaya sepanjang hari: [menit, warna, kepekatan].
 export const LIGHT = [[360, 0xffa45c, 0.2], [450, 0xffd9a0, 0.04], [720, 0xffffff, 0], [930, 0xffd9a0, 0.03],

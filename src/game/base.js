@@ -64,15 +64,47 @@ export class Base extends Phaser.Scene {
 
   walk(frames, points, speed, done) {
     const sprite = this.art(points[0].x, points[0].y, `${frames}0`, 0.95).setDepth(points[0].y);
-    const person = { sprite, frames, step: 0 };
+    const person = { sprite, frames, step: 0, up: false, moving: false };
     this.people.push(person);
+    return this.move(person, points, speed, done);
+  }
+
+  // Jalan menyusuri titik dengan kecepatan tetap: lamanya sebanding dengan jarak.
+  move(person, points, speed, done) {
+    const { sprite } = person;
+    person.moving = true;
     const tweens = points.slice(1).map((p, n) => ({
       x: p.x, y: p.y,
       duration: Math.max(60, Phaser.Math.Distance.Between(points[n].x, points[n].y, p.x, p.y) * 11 / speed),
-      onUpdate: () => sprite.setDepth(sprite.y),
+      // Arah dihitung tiap pembaruan: onStart pada rangkaian tween tidak selalu terpanggil.
+      onUpdate: () => {
+        this.face(person, p.x - points[n].x, p.y - points[n].y);
+        sprite.setDepth(sprite.y);
+      },
     }));
-    this.tweens.chain({ targets: sprite, tweens, onComplete: () => done(person) });
+    this.tweens.chain({
+      targets: sprite, tweens,
+      onComplete: () => {
+        person.moving = false;
+        this.stance(person);
+        done(person);
+      },
+    });
     return person;
+  }
+
+  // Gambar hanya punya dua arah (serong bawah dan serong atas); kiri didapat dengan mencerminkan.
+  face(person, dx, dy) {
+    const up = dy < 0, left = dx < 0;
+    if ((!dx && !dy) || (person.up === up && person.sprite.flipX === left)) return;
+    person.up = up;
+    person.sprite.setFlipX(left);
+    this.stance(person);
+  }
+
+  // Frame 4 = berdiri diam.
+  stance(person) {
+    pose(person.sprite, `${person.frames}${person.up ? 'up_' : ''}${person.moving ? person.step : person.idle ?? 4}`);
   }
 
   leave(person) {
@@ -84,7 +116,9 @@ export class Base extends Phaser.Scene {
   animatePeople(time) {
     const step = Math.floor(time / 130) % 4;
     this.people.forEach(p => {
-      if (p.step !== step) pose(p.sprite, `${p.frames}${(p.step = step)}`);
+      if (!p.moving || p.step === step) return;
+      p.step = step;
+      this.stance(p);
     });
   }
 

@@ -4,6 +4,7 @@ import { Base } from './base.js';
 import { effectsMethods } from './effects.js';
 import { TH, TW, center, corners, inRect, iso, still, tileAt } from './iso.js';
 import { BH, BLOCK_AT, BW, LOOK, PARK, RIVER, ROAD, blockRect, lightAt, plotRect } from './layout.js';
+import { GATE_HALF, gatesOf } from './routes.js';
 import { movementMethods } from './movement.js';
 import { stallViewsMethods } from './stall-views.js';
 import { crowded } from '../rules/conditions.js';
@@ -102,19 +103,30 @@ export class World extends Base {
     // Tiang lampu dan untaian lampu di sekeliling tiap blok.
     const wire = this.add.graphics().setDepth(-4);
     BLOCK_AT.slice(0, this.blocks).forEach((block, n) => {
-      const pts = corners(blockRect(n));
-      pts.forEach((a, side) => {
-        const z = pts[(side + 1) % 4], parts = side % 2 ? 6 : 8;
+      const pts = corners(blockRect(n)), gate = gatesOf(n);
+      // Untaian lampu dari titik a ke z, dibagi sekian ruas.
+      const fence = (a, z, parts) => {
+        for (let k = 0; k <= parts; k++) this.art(a.x + (z.x - a.x) * k / parts, a.y + (z.y - a.y) * k / parts, 'post').setDepth(a.y + (z.y - a.y) * k / parts);
         for (let k = 0; k < parts; k++) {
           const x = a.x + (z.x - a.x) * k / parts, y = a.y + (z.y - a.y) * k / parts;
           const nx = x + (z.x - a.x) / parts, ny = y + (z.y - a.y) / parts;
-          this.art(x, y, 'post').setDepth(y);
           wire.lineStyle(1.2, 0x5a4232).strokePoints(new Phaser.Curves.QuadraticBezier(
             new Phaser.Math.Vector2(x, y - 37), new Phaser.Math.Vector2((x + nx) / 2, (y + ny) / 2 - 26), new Phaser.Math.Vector2(nx, ny - 37)).getPoints(8));
           const hang = this.art((x + nx) / 2, (y + ny) / 2 - 32, 'lantern' + (k % 2)).setDepth(Math.max(y, ny));
           this.sway(hang, 6, 1300 + (k % 4) * 170);
           this.lamps.push(this.add.circle(hang.x, hang.y + 12, 12, 0xff9a2a, 0.14).setDepth(9001).setBlendMode('ADD'));
         }
+      };
+      const roadSide = gate.north ? 2 : 0;
+      pts.forEach((a, side) => {
+        if (side !== roadSide) fence(a, pts[(side + 1) % 4], side % 2 ? 6 : 8);
+      });
+      const row = block.r + gate.edge;
+      const cuts = [0, gate.in - GATE_HALF, gate.in + GATE_HALF, gate.out - GATE_HALF, gate.out + GATE_HALF, BW];
+      for (let k = 0; k < cuts.length; k += 2) fence(iso(block.c + cuts[k], row), iso(block.c + cuts[k + 1], row), Math.ceil((cuts[k + 1] - cuts[k]) / 1.9));
+      [['pintu_masuk', gate.in], ['pintu_keluar', gate.out]].forEach(([frame, col]) => {
+        const p = iso(block.c + col, row);
+        this.art(p.x, p.y, frame).setDepth(p.y);
       });
     });
     // Umbul-umbul di sudut blok dan bangku di trotoar.

@@ -1,4 +1,5 @@
 // Cuaca, acara, kejadian, dan kembang api.
+import { pose } from './base.js';
 import * as Phaser from 'phaser';
 import { iso, still } from './iso.js';
 import { RIVER, ROAD } from './layout.js';
@@ -81,7 +82,10 @@ export const effectsMethods = {
     const who = this.art(p.x, p.y, this.incidentType === 'anak' ? 'walker3_0' : 'walker2_0', this.incidentType === 'anak' ? 0.7 : 0.95).setDepth(9450);
     const mark = this.label(p.x, p.y - 66, this.incidentType === 'anak' ? '?  Anak terpisah' : '!  Copet', '#ffffff', '#c4402f', 15);
     if (!still) this.tweens.add({ targets: mark, y: mark.y - 6, duration: 400, yoyo: true, repeat: -1 });
-    if (this.incidentType === 'copet' && !still) this.tweens.add({ targets: who, x: p.x + 120, y: p.y + 60, duration: 1100, yoyo: true, repeat: -1 });
+    if (this.incidentType === 'copet' && !still) this.tweens.add({
+      targets: who, x: p.x + 120, y: p.y + 60, duration: 1100, yoyo: true, repeat: -1,
+      onYoyo: () => pose(who, 'walker2_up_4').setFlipX(true), onRepeat: () => pose(who, 'walker2_4').setFlipX(false),
+    });
     this.incidentMarks = [who, mark];
   },
 };
