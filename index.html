@@ -11,12 +11,23 @@
   <div id="game" role="img" aria-label="Peta pasar malam"></div>
 
   <header class="card">
-    <h1>Lentera Malam</h1>
-    <p class="row"><strong id="money"></strong><span id="day"></span><span id="stars"></span></p>
+    <p class="row"><strong id="clock"></strong><span id="day"></span><span id="stars"></span></p>
+    <p class="row"><strong id="money"></strong><span id="tonight" class="small"></span></p>
     <progress id="goal" max="1" aria-labelledby="goal-text"></progress>
-    <p id="goal-text" class="small"></p>
-    <p id="weather" class="small"></p>
+    <div class="more">
+      <p id="goal-text" class="small"></p>
+      <p id="weather" class="small"></p>
+    </div>
+    <p id="stock" class="small"></p>
+    <div id="tracker"></div>
     <p id="mission" class="mission"></p>
+    <div class="speeds" role="group" aria-label="Kecepatan waktu">
+      <button data-speed="0" aria-label="Jeda">⏸</button>
+      <button data-speed="1">1×</button>
+      <button data-speed="4">4×</button>
+      <button data-speed="12">12×</button>
+      <button id="skip">Ke sore</button>
+    </div>
   </header>
 
   <nav class="tools" aria-label="Alat peta">
@@ -36,16 +47,16 @@
       <div id="actions"></div>
     </section>
     <div class="bar">
-      <button id="restock">Isi semua stok</button>
-      <button id="open" class="primary">Buka pasar malam</button>
-      <button id="skip">Lewati</button>
+      <button id="travel" class="primary"></button>
+      <button id="delivery">Jasa antar</button>
+      <button id="open-now" class="gold">Buka pasar malam</button>
     </div>
   </footer>
 
   <dialog id="popup" class="card">
     <h2 id="popup-title"></h2>
-    <p id="popup-body"></p>
-    <form method="dialog"><button class="primary">Lanjut</button></form>
+    <div id="popup-body" tabindex="0"></div>
+    <form method="dialog"><button class="primary" autofocus>Lanjut</button></form>
   </dialog>
 
   <script src="https://cdn.jsdelivr.net/npm/phaser@4.3.0/dist/phaser.min.js"></script>
