@@ -1,0 +1,41 @@
+# Peta fitur
+
+Baca sebelum menambah atau mengubah fitur (lihat `AGENTS.md`). Kalau mengubah satu baris, periksa semua yang disebut di **Bersinggungan dengan**.
+
+## Alur permainan
+
+Siang: belanja bahan, bangun, atur harga. 17.00–23.00: pasar buka, pembeli datang. Tutup: laporan, biaya, EXP, lalu hari berganti (`tick` → `closeNight`). Game ditutup: waktu dikejar saat dibuka lagi.
+
+## Fitur
+
+| Fitur | Aturan | Tampilan | Bersinggungan dengan |
+| --- | --- | --- | --- |
+| Waktu, pembeli, peluang beli, ramalan | `src/rules/simulation.js` (`crowdPerHour`, `stallWeights`, `visit`) | `src/ui/core.js`, `src/game/queue.js` | semua pengali keramaian (kondisi, cuaca, acara, event pasar, fitur unik, dekorasi, pangkat); ramalan di `insights.js` memakai fungsi yang sama |
+| Bahan, belanja, ongkir, langganan | `src/rules/economy.js`, `src/rules/offline.js` | `src/ui/sheets.js`, `src/game/market.js`, `src/ui/hud.js` | event pasar, potongan pangkat, "belanja untuk besok", peringatan stok, kirim otomatis saat offline, basi semalam |
+| Bangunan: daftar, biaya, level, layanan | `src/rules/constants.js`, `src/rules/stalls.js` | `src/ui/sheets.js`, `src/game/stall-views.js` | Balai dan tukang, fitur unik, lahan, sprite, misi, pencapaian, saran, harga wajar |
+| Lahan bebas: taruh, pindah, jalur | `src/rules/land.js`, `src/rules/places.js` | `src/game/world.js`, `src/game/routes.js` | rute NPC, antrean, migrasi simpanan, ukuran bangunan, sewa, syarat buka komplek |
+| Bangunan pemasukan | `GOODS[*].income`, `incomeOf` di `economy.js`, `INCOME_SHARE` | `src/game/stall-views.js`, `src/game/queue.js` (mampir) | batas 25% di `night.js`, fitur unik `untung`, misi, laporan |
+| Fitur unik Lv5/Lv10 | `src/rules/perks.js` | lembar bangunan | setiap bangunan di `GOODS` wajib punya entri (dites); kunci efek dipakai di `stalls.js`, `simulation.js`, `night.js`, `conditions.js`, `progress.js` |
+| Balai Pasar, tukang, Koin Lentera | `src/rules/balai.js` | `src/ui/career.js`, `world.js` | level maksimal bangunan, bangunan terbuka, syarat komplek dan kota, pangkat, percepatan |
+| Level, pangkat, EXP, Malam Ujian, target, pencapaian, dekorasi, ulasan, latih karyawan | `src/rules/progress.js` | `src/ui/career.js`, `src/ui/hud.js`, `src/ui/views/report.js` | penutupan malam, offline (ujian menunggu), koin, fitur yang terbuka per pangkat |
+| Saran (belanja, harga, bangunan, "cuma lihat") | `src/rules/insights.js`, `advice` di `night.js` | `src/ui/career.js`, `report.js` | peluang beli, biaya bangun, lahan kosong, harga kios dan antar |
+| Penutupan malam, biaya, laporan, riwayat | `src/rules/night.js` | `src/ui/views/report.js`, `src/ui/views/history.js` | hampir semua; field baru di `night` harus masuk `TALLY` atau `loadNight` |
+| Kondisi: kebersihan, warga, listrik, izin, bising, keramaian | `src/rules/conditions.js` | `src/ui/hud.js`, `src/ui/panels.js` | fasilitas, kebijakan, faktor pembeli, kejadian |
+| Acara terjadwal | `src/rules/events.js` | `src/ui/views/agenda.js`, `src/game/effects.js` | pakaian 17 Agustus, hadiah, syarat ujian, stok |
+| Event pasar (harga, daya beli, keramaian) | `src/rules/market-events.js` | `hud.js`, lembar Saran | harga grosir, peluang beli, keramaian; ditentukan dari nomor hari |
+| Kejadian mendadak | `src/rules/incidents.js` | `hud.js`, `effects.js` | kondisi, uang, pakaian saat hujan |
+| Karyawan | `src/rules/staff.js` | `src/ui/panels.js`, `world.js` | layanan, kelelahan, upah, level karyawan |
+| Misi | `src/rules/missions.js` | kartu samping | urutan tersimpan di `s.mission`: **tambahkan di akhir**, jangan disisipkan |
+| Kota, cabang, warisan, Festival | `src/rules/places.js`, `state.js`, `src/rules/legacy.js` | `panels.js`, `src/ui/views/screens.js` | target, harga komplek, modal bawaan, syarat pangkat |
+| Simpan, muat, offline, cadangan | `src/rules/state.js`, `offline.js` | `src/ui/persistence.js`, `src/store.js`, `server.js` | semua field state |
+| NPC: jalan, antrean, pakaian, kurir | tidak memengaruhi aturan | `src/game/base.js`, `src/game/crowd.js`, `src/game/movement.js`, `queue.js` | rute, cuaca, acara |
+
+## Berkas pendukung
+
+- Peta: `src/game/layout.js` (denah, warna kota, cahaya), `src/game/iso.js`, `src/game/tier-frames.js` (ukuran sprite di luar lembar).
+- UI: `src/ui/index.js` (perakit), `src/ui/bindings.js` (tombol HTML), `src/ui/dom.js`, `src/ui/icons.js`, `src/style.css`, `index.html`.
+- Lainnya: `src/main.js`, `src/audio.js`, `src/rules/index.js`, `RISET.md` (dasar riset mekanik), `docs/rancangan.md` (rancangan progresi dan angka sasaran).
+
+## Daftar periksa bangunan baru
+
+`GOODS` → `UNLOCK` di `balai.js` → dua fitur di `perks.js` → sprite (lembar peta atau `src/assets/tier/`) → ikon di daftar bangun (`goodFrame`) → kategori (`categoryOf`) → `loudness`/daya bila perlu → tes.
