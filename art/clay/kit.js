@@ -93,6 +93,35 @@ export function limb(g, points, r, color) {
 }
 export const lathe = (pts, seg = 48) => new THREE.LatheGeometry(new THREE.SplineCurve(pts.map(p => new THREE.Vector2(...p))).getPoints(40), seg);
 
+// Benda di tangan kiri; ikut bergerak bersama orangnya.
+function carried(g, item, tint, [x, y, z]) {
+  const stick = (top, r = 0.025, color = '#8a5233') => limb(g, [[x, y - 0.05, z], top], r, color);
+  if (item === 'umbrella') {
+    stick([x * 0.3, 2.3, 0.05], 0.03);
+    const dome = add(g, new THREE.SphereGeometry(0.82, 36, 16, 0, Math.PI * 2, 0, Math.PI / 2), tint, x * 0.3, 2.12, 0.05);
+    dome.scale.y = 0.5;
+    dome.material = mat(tint).clone();
+    dome.material.side = THREE.DoubleSide;
+    ball(g, 0.06, gold, x * 0.3, 2.54, 0.05);
+  } else if (item === 'fan') {
+    stick([x, y + 0.2, z + 0.06]);
+    cyl(g, 0.2, 0.2, 0.04, tint, x, y + 0.38, z + 0.08).rotation.x = Math.PI / 2;
+  } else if (item === 'balloon') {
+    stick([x * 1.9, 2.2, 0], 0.01, '#8a86a0');
+    ball(g, 0.3, tint, x * 1.9, 2.52, 0).scale.y = 1.2;
+  } else if (item === 'flag') {
+    stick([x * 1.5, 1.75, z + 0.1]);
+    box(g, 0.44, 0.15, 0.03, '#e4303a', x * 1.5 - 0.22, 1.72, z + 0.1, 0.01);
+    box(g, 0.44, 0.15, 0.03, '#ffffff', x * 1.5 - 0.22, 1.57, z + 0.1, 0.01);
+  } else if (item === 'candy') {
+    stick([x, y + 0.34, z + 0.08], 0.018, '#e8c48c');
+    for (const [dx, dy, r] of [[0, 0.46, 0.17], [0.11, 0.4, 0.12], [-0.11, 0.41, 0.12], [0, 0.6, 0.12]]) ball(g, r, '#ff9ac4', x + dx, y + dy, z + 0.08);
+  } else { // gelas es
+    cyl(g, 0.11, 0.085, 0.24, '#f6a94a', x, y + 0.09, z + 0.05);
+    cyl(g, 0.018, 0.018, 0.24, '#ff5c66', x + 0.04, y + 0.3, z + 0.05).rotation.z = -0.25;
+  }
+}
+
 export function character(parent, o) {
   const g = new THREE.Group();
   parent.add(g);
@@ -136,10 +165,7 @@ export function character(parent, o) {
     limb(g, [elbow, hand], 0.062, o.long ? o.shirt : skin);
     ball(g, 0.09, skinMat(skin), ...hand).scale.set(0.95, 1.08, 0.85);
     ball(g, 0.038, skinMat(skin), hand[0] - s * 0.07, hand[1] + (up ? -0.02 : 0.02), hand[2] + 0.04);
-    if (hold) {
-      cyl(g, 0.11, 0.085, 0.24, '#f6a94a', hand[0], hand[1] + 0.09, hand[2] + 0.05);
-      cyl(g, 0.018, 0.018, 0.24, '#ff5c66', hand[0] + 0.04, hand[1] + 0.3, hand[2] + 0.05).rotation.z = -0.25;
-    }
+    if (hold) carried(g, o.carry, o.tint ?? '#e4483f', hand);
   }
   if (o.bag) { box(g, 0.3, 0.27, 0.16, o.bag, 0.4 * w, hipY + 0.06, -0.04, 0.08); limb(g, [[0.4 * w, hipY + 0.17, -0.04], [0.27 * w, shoulderY, 0.1], [0.08, shoulderY + 0.1, 0.02]], 0.025, o.bag); }
   cyl(g, 0.1, 0.11, 0.14, skinMat(skin), 0, hipY + torsoH + 0.02, 0);
@@ -190,6 +216,12 @@ export function character(parent, o) {
     brim.rotation.x = 0.12;
     ball(head, R * 0.08, o.cap, 0, R * 1.13, 0);
   }
+  if (o.straw) { // topi anyaman
+    puck(head, R * 1.5, R * 0.1, '#f0c95a', 0, R * 0.62, 0, R * 0.04);
+    puck(head, R * 0.82, R * 0.5, '#f0c95a', 0, R * 0.66, 0, R * 0.2);
+    torus(head, R * 0.82, R * 0.07, '#e4483f', 0, R * 0.8, 0).rotation.x = Math.PI / 2;
+  }
+  if (o.bando) for (const s of [-1, 1]) { ball(head, R * 0.3, glow(o.bando), s * R * 0.62, R * 1.12, 0); torus(head, R * 0.98, R * 0.03, o.bando, 0, R * 0.1, 0, Math.PI); }
   if (o.peci) puck(head, R * 0.76, R * 0.56, o.peci, 0, R * 0.74, -R * 0.05, R * 0.14).rotation.x = -0.1;
   return g;
 }

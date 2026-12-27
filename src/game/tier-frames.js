@@ -10,6 +10,5 @@ export const BALAI_FRAME = [220, 250, 110, 200];
 // Level 1–3 polos, 4–6 tahap 2, 7–9 tahap 3, 10 tahap 4.
 export const tierOf = level => (level >= 10 ? 4 : level >= 7 ? 3 : level >= 4 ? 2 : 1);
 
-// Bangunan pemasukan (seukuran fasilitas) dan aksesori cuaca (jangkar di kaki orang).
+// Bangunan pemasukan, seukuran fasilitas.
 export const INCOME_FRAME = [144, 170, 72, 140];
-export const ACC_FRAME = [72, 116, 36, 104];

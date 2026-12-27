@@ -1,7 +1,7 @@
 // Bagian yang dipakai kedua peta.
 import * as Phaser from 'phaser';
 import { PASS_MS, PATIENCE_MS, blocked, ground, keepRight, nudge } from './crowd.js';
-import { ACC_FRAME } from './tier-frames.js';
+import { eventOn } from '../rules/events.js';
 import { ui } from '../ui/core.js';
 import { FRAMES, SHEETS } from '../assets/frames.js';
 import { FONT, corners, still } from './iso.js';
@@ -13,18 +13,22 @@ export const pose = (sprite, name) => sprite.setTexture(sheetKey(name), name);
 // Tahapan bangunan dan Balai: satu gambar per berkas (lihat art/clay/tiers.js).
 const TIERS = import.meta.glob('../assets/tier/*.png', { eager: true, import: 'default' });
 
-// Aksesori yang cocok dengan cuaca; null = tidak memakai apa-apa.
-const WEAR = {
-  gerimis: ['acc_payung0', 'acc_payung1', 'acc_payung2', 'acc_jas'],
-  gerah: ['acc_topi', 'acc_es', 'acc_kipas', null],
-  minggu: ['acc_balon0', 'acc_balon1', 'acc_bando', null, null],
-  cerah: ['acc_syal', null, null, null],
-};
+// Pakaian mengikuti suasana: satu lembar 10 x 8 frame per suasana (lihat art/clay/scene.js).
+const WEAR = import.meta.glob('../assets/wear/*.png', { eager: true, import: 'default' });
+
+// share = bagian pengunjung yang berpakaian sesuai suasana.
+function mood(s) {
+  if (s.weather === 'gerimis' || s.incident?.type === 'hujan') return { key: 'rain', share: 1 };
+  if (eventOn(s.day)?.id === 'agustus') return { key: 'merdeka', share: 0.85 };
+  if (s.weather === 'gerah') return { key: 'hot', share: 0.9 };
+  return s.weather === 'minggu' ? { key: 'fest', share: 0.75 } : null;
+}
 
 export class Base extends Phaser.Scene {
   preload() {
     Object.entries(TIERS).forEach(([path, url]) => this.load.image(path.slice(path.lastIndexOf('/') + 1, -4), url));
     SHEETS.forEach((url, n) => this.load.image(`sheet${n}`, url));
+    Object.entries(WEAR).forEach(([path, url]) => this.load.spritesheet(`wear_${path.slice(path.lastIndexOf('/') + 1, -4)}`, url, { frameWidth: 128, frameHeight: 200 }));
   }
 
   setup() {
@@ -84,9 +88,9 @@ export class Base extends Phaser.Scene {
   walk(frames, points, speed, done) {
     const sprite = this.art(points[0].x, points[0].y, `${frames}0`, 0.95).setDepth(points[0].y);
     const person = { sprite, frames, step: 0, up: false, moving: false, id: (this.born = (this.born ?? 0) + 1), hx: 0, hy: 1, waited: 0, pass: 0, ox: 0, oy: 0 };
-    person.origin = [sprite.displayOriginX, sprite.displayOriginY];
     this.people.push(person);
     if (frames.startsWith('walker')) this.dress(person);
+    person.origin = [sprite.displayOriginX, sprite.displayOriginY];
     return this.move(person, points, speed, done);
   }
 
@@ -132,7 +136,9 @@ export class Base extends Phaser.Scene {
 
   // Frame 4 = berdiri diam.
   stance(person) {
-    pose(person.sprite, `${person.frames}${person.up ? 'up_' : ''}${person.moving ? person.step : person.idle ?? 4}`);
+    const step = person.moving ? person.step : person.idle ?? 4;
+    if (!person.wear) return pose(person.sprite, `${person.frames}${person.up ? 'up_' : ''}${step}`);
+    person.sprite.setTexture(person.wear, Number(person.frames.slice(6, -1)) * 10 + (person.up ? 5 : 0) + step);
   }
 
   // Gerak-gerik berkala milik sebuah sprite; berhenti sendiri saat spritenya dihapus.
@@ -143,12 +149,12 @@ export class Base extends Phaser.Scene {
     sprite.once('destroy', () => timer.remove());
   }
 
-  // Aksesori mengikuti orangnya dan hilang bersamanya.
   dress(person) {
-    const list = WEAR[ui.state.weather], name = list[Phaser.Math.Between(0, list.length - 1)];
-    if (!name) return;
-    person.extra = this.plate(person.sprite.x, person.sprite.y, name, ACC_FRAME).setScale(0.475);
-    person.sprite.once('destroy', () => person.extra.destroy());
+    const now = mood(ui.state);
+    if (!now || Math.random() > now.share) return;
+    person.wear = `wear_${now.key}`;
+    this.stance(person);
+    person.sprite.setOrigin(0.5, 94 / 100);
   }
 
   // Etika jalan tiap frame: menahan langkah di belakang orang searah, menggeser gambar supaya tidak menumpuk.
@@ -167,7 +173,7 @@ export class Base extends Phaser.Scene {
         if (hold !== p.held) {
           p.held = hold;
           p.walk[hold ? 'pause' : 'resume']();
-          if (hold) pose(p.sprite, `${p.frames}${p.up ? 'up_' : ''}4`);
+          if (hold) { p.moving = false; this.stance(p); p.moving = true; }
         }
       }
       // Yang sudah sampai kembali ke titik berdirinya; geseran dibuat halus, tidak meloncat.
@@ -176,7 +182,6 @@ export class Base extends Phaser.Scene {
       p.oy += (ty - p.oy) * k;
       const { sprite, origin: [ax, ay] } = p;
       sprite.setDisplayOrigin(ax - p.ox / sprite.scaleX, ay - p.oy / sprite.scaleY).setDepth(sprite.y + p.oy);
-      p.extra?.setPosition(sprite.x + p.ox, sprite.y + p.oy).setDepth(sprite.depth + 0.5).setAlpha(sprite.alpha);
     });
   }
 

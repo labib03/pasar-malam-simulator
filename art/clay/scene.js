@@ -172,7 +172,21 @@ function banyan() {
 // ---------- daftar frame ----------
 const items = [];
 const item = (name, build, shadow, frame) => items.push({ name, build, shadow, frame });
-if (SET === 'people') {
+// Satu lembar per suasana: 8 orang x (serong bawah, serong atas) x 5 pose, urutannya dipakai base.js.
+const TINTS = ['#e4483f', '#2f8fd8', '#ffb02e', '#2f9b6a'];
+const OUTFITS = {
+  rain: (look, n) => (n % 2
+    ? { ...look, cap: null, peci: null, hair: null, hijab: TINTS[(n >> 1) % 4], shirt: TINTS[(n >> 1) % 4], shoes: '#ffd23f', dress: true, long: true, bag: null, hold: false }
+    : { ...look, long: true, hold: true, carry: 'umbrella', tint: TINTS[(n >> 1) % 4] }),
+  hot: (look, n) => ({ ...look, long: false, hold: true, carry: ['drink', 'fan', 'drink', 'fan'][n % 4], tint: TINTS[n % 4], straw: !look.hijab && !look.peci && n % 3 !== 2, cap: look.hijab || look.peci || n % 3 !== 2 ? null : look.cap }),
+  fest: (look, n) => ({ ...look, hold: n % 4 !== 3, carry: ['balloon', 'candy', 'balloon', 'drink'][n % 4], tint: TINTS[(n + 1) % 4], bando: !look.hijab && !look.peci && !look.cap && n % 2 ? '#ffd23f' : null }),
+  merdeka: (look, n) => ({ ...look, shirt: n % 2 ? '#ffffff' : '#e4303a', pants: n % 2 ? '#c4302b' : '#f4f0fa', hijab: look.hijab && (n % 2 ? '#e4303a' : '#ffffff'), hold: n % 3 !== 2, carry: 'flag' }),
+};
+if (SET.startsWith('wear_')) {
+  const outfit = OUTFITS[SET.slice(5)];
+  LOOKS.forEach((look, n) => [Math.PI / 2 - 0.12, Math.PI + 0.12].forEach((ry, d) => [0, 1, 2, 3, 4].forEach(step =>
+    item(`${SET}_${String(n * 10 + d * 5 + step).padStart(2, '0')}`, () => person({ ...outfit(look, n), step: step === 4 ? undefined : step, ry }), [12, 5], [64, 100, 32, 94]))));
+} else if (SET === 'people') {
   // Dua arah jalan: serong bawah (+x) dan serong atas (-z). Kiri dicerminkan oleh game. Langkah 4 = diam.
   const poses = [['', Math.PI / 2 - 0.12], ['up_', Math.PI + 0.12]], STEPS = [0, 1, 2, 3, 4];
   const walk = step => (step === 4 ? undefined : step);

@@ -49,4 +49,4 @@ Sprite tahapan bangunan dan ikon HUD: `python art/clay/render.py 48 balai,tier2,
 
 ## Lahan bebas dan jalan NPC
 
-Bangunan boleh ditaruh di ubin mana saja dalam komplek (aturannya di `src/rules/land.js`): tidak menimpa, depannya kosong, dan semua tetap bisa didatangi dari pintu masuk. NPC menunggu orang di depannya (`src/game/crowd.js`) dan memakai aksesori sesuai cuaca. Sprite bangunan pemasukan dan aksesori: `python art/clay/render.py 64 income,acc`, lalu pindahkan PNG-nya ke `src/assets/tier`.
+Bangunan boleh ditaruh di ubin mana saja dalam komplek (aturannya di `src/rules/land.js`): tidak menimpa, depannya kosong, dan semua tetap bisa didatangi dari pintu masuk. NPC menunggu orang di depannya (`src/game/crowd.js`) dan berpakaian sesuai suasana. Sprite bangunan pemasukan: `python art/clay/render.py 64 income`, lalu pindahkan PNG-nya ke `src/assets/tier`. Pakaian: `python art/clay/render.py 48 wear_rain,wear_hot,wear_fest,wear_merdeka` lalu `python art/clay/wear-pack.py`.
