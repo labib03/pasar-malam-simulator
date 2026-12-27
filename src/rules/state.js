@@ -1,0 +1,129 @@
+// State permainan: baru, pindah kota, dan muat simpanan.
+import { IZIN_DAYS, PARKIR } from './conditions.js';
+import { CLOSE, DELIVERY_MINUTES, EXPRESS_MINUTES, GOODS, HISTORY_DAYS, HISTORY_KEYS, ITEMS, MAX_LEVEL, MORNING, clamp } from './constants.js';
+import { POLICIES, pay } from './economy.js';
+import { INCIDENTS } from './incidents.js';
+import { GRADES } from './legacy.js';
+import { TALLY, emptyDay, emptyNight } from './night.js';
+import { BLOCKS, BLOCK_SIZE, CITIES, MOVE_REP, PLOTS, WEATHER, cityOf } from './places.js';
+import { MAX_STAFF, TRAITS } from './staff.js';
+import { fits, isStall } from './stalls.js';
+
+// ---------- pindah kota ----------
+export const canMove = s => s.city < CITIES.length - 1 && s.money >= cityOf(s).target && s.rep >= MOVE_REP;
+
+export const branchIncome = s => Math.round(Math.max(0, s.profits.reduce((a, b) => a + b, 0) / Math.max(1, s.profits.length)) * 0.4);
+
+// 30% uang dibawa, dibatasi supaya kota baru tidak langsung terbeli semua.
+export const carryOver = s => Math.max(500000, Math.min(Math.round(s.money * 0.3), 3000000 * (s.city + 1) ** 2));
+
+export function moveCity(s) {
+  if (!canMove(s)) return false;
+  s.branches.push({ city: s.city, income: branchIncome(s), level: 1 });
+  const fresh = newState();
+  Object.assign(s, {
+    city: s.city + 1, money: carryOver(s), blocks: fresh.blocks, lots: fresh.lots, stalls: fresh.stalls,
+    stock: fresh.stock, orders: [], night: fresh.night, lines: {}, traffic: {}, staff: [], profits: [], parking: false, won: false, incident: null, slow: null, rep: 3, time: MORNING,
+    bersih: 100, warga: 70, lelah: 0, libur: false, izin: s.day + IZIN_DAYS - 1,
+  });
+  s.today = emptyDay(s.money);
+  s.last = null;
+  return true;
+}
+
+export const branchUpgradeCost = branch => branch.income * 10;
+
+export function upgradeBranch(s, n) {
+  const branch = s.branches[n];
+  if (!branch || branch.level >= MAX_LEVEL || !branch.income || !pay(s, branchUpgradeCost(branch))) return false;
+  branch.level++;
+  branch.income = Math.round(branch.income * 1.25);
+  return true;
+}
+
+export const newState = () => ({
+  v: 2, run: 0, savedAt: 0, antar: 0, money: 250000, day: 1, time: MORNING, rep: 3, weather: 'cerah', mission: 0, won: false, parking: false,
+  blocks: BLOCKS.map((_, b) => b === 0), lots: Array.from({ length: PLOTS }, (_, i) => i === 0 || i === 2),
+  stalls: Array(PLOTS).fill(null), stock: Object.fromEntries(Object.keys(ITEMS).map(k => [k, 0])),
+  orders: [], night: emptyNight(), queue: 0, group: 1, lines: {}, traffic: {}, staff: [], legacy: 0, festival: false, ending: null,
+  bersih: 100, warga: 70, lelah: 0, libur: false, izin: IZIN_DAYS, tarif: 'resmi', policy: Object.fromEntries(Object.keys(POLICIES).map(k => [k, false])),
+  city: 0, branches: [], recipes: {}, profits: [], debt: 0, incident: null, slow: null, history: [], today: emptyDay(250000), last: null,
+});
+
+export function loadNight(n) {
+  const num = v => (Number.isFinite(v) && v >= 0 ? v : 0);
+  const counts = row => Object.fromEntries(TALLY.map(k => [k, num(row?.[k])]));
+  return {
+    ...counts(n),
+    sesak: num(n?.sesak),
+    hours: emptyNight().hours.map((_, h) => num(n?.hours?.[h])),
+    stalls: Object.fromEntries(Object.entries(n?.stalls ?? {}).filter(([plot, row]) => plot < PLOTS && Object.hasOwn(GOODS, row?.type))
+      .map(([plot, row]) => [plot, { type: row.type, ...counts(row) }])),
+  };
+}
+
+// Save dari localStorage bisa rusak atau diedit; kalau tidak valid, mulai baru.
+export function load(json) {
+  const fresh = newState();
+  try {
+    const s = JSON.parse(json);
+    const num = n => Number.isFinite(n) && n >= 0;
+    if (!num(s.money) || !num(s.day) || !Array.isArray(s.stalls)) return fresh;
+    const common = {
+      run: num(s.run) ? s.run : 0, antar: num(s.antar) ? Math.floor(s.antar) : 0, savedAt: num(s.savedAt) ? s.savedAt : 0,
+      money: s.money, day: s.day, won: s.won === true, parking: s.parking === true,
+      rep: s.rep >= 1 && s.rep <= 5 ? s.rep : 3,
+      weather: Object.hasOwn(WEATHER, s.weather) ? s.weather : 'cerah',
+      blocks: fresh.blocks.map((own, b) => own || s.blocks?.[b] === true),
+    };
+    if (s.v !== 2) {
+      // Denah lama tidak cocok lagi: biaya lapak lama dikembalikan.
+      const refund = s.stalls.reduce((sum, st) => sum + (Object.hasOwn(GOODS, st?.type) ? GOODS[st.type].build : 0), 0);
+      return { ...fresh, ...common, money: s.money + refund, today: emptyDay(s.money + refund) };
+    }
+    const okStall = (st, i) => st === null || (Object.hasOwn(GOODS, st.type) && fits(st.type, i) &&
+      num(st.price) && (st.kondisi === undefined || num(st.kondisi)) && [1, 2, 3].includes(st.level) && (st.work === undefined || (num(st.work) && num(st.total))) &&
+      (st.next === undefined || [2, 3].includes(st.next)));
+    // Save dengan blok lebih sedikit dilengkapi petak kosong.
+    if (s.stalls.length < 4 * BLOCK_SIZE || s.stalls.length > PLOTS || s.stalls.length % BLOCK_SIZE || !s.stalls.every(okStall) || !num(s.time) || s.time >= CLOSE) return fresh;
+    const stalls = fresh.stalls.map((_, i) => (s.stalls[i] ? { ...s.stalls[i], kondisi: clamp(s.stalls[i].kondisi ?? 100) } : null));
+    const meter = (v, fallback) => (num(v) ? clamp(v) : fallback);
+    const city = Number.isInteger(s.city) && s.city >= 0 && s.city < CITIES.length ? s.city : 0;
+    return {
+      ...fresh, ...common, time: Math.floor(s.time), stalls, city, debt: num(s.debt) ? s.debt : 0,
+      bersih: meter(s.bersih, 100), warga: meter(s.warga, 70), lelah: meter(s.lelah, 0), libur: s.libur === true,
+      izin: num(s.izin) ? s.izin : s.day + IZIN_DAYS - 1, // save lama dapat izin baru
+      tarif: Object.hasOwn(PARKIR, s.tarif) ? s.tarif : 'resmi',
+      policy: Object.fromEntries(Object.keys(POLICIES).map(k => [k, s.policy?.[k] === true])),
+      legacy: [1, 2, 3].includes(s.legacy) ? s.legacy : 0, festival: s.festival === true,
+      ending: s.ending && ['day', 'score', 'visitors', 'sold', 'revenue'].every(k => num(s.ending[k])) && GRADES.some(([, t]) => t === s.ending.title) ? s.ending : null,
+      staff: (Array.isArray(s.staff) ? s.staff : []).filter(p => typeof p?.id === 'string' && typeof p.name === 'string' && Object.hasOwn(TRAITS, p.trait) &&
+        [1, 2, 3].includes(p.skill) && num(p.wage) && num(p.stamina)).slice(0, MAX_STAFF)
+        .map(p => ({ id: p.id, name: p.name, trait: p.trait, skill: p.skill, wage: p.wage, stamina: clamp(p.stamina), plot: isStall(stalls[p.plot]) || stalls[p.plot]?.work ? p.plot : null })),
+      branches: (Array.isArray(s.branches) ? s.branches : []).filter(b => CITIES[b.city] && num(b.income) && [1, 2, 3].includes(b.level)),
+      recipes: Object.fromEntries(Object.entries(s.recipes ?? {}).filter(([k, v]) => Object.hasOwn(GOODS, k) && [1, 2, 3].includes(v))),
+      profits: (Array.isArray(s.profits) ? s.profits : []).filter(Number.isFinite).slice(-7),
+      incident: Object.hasOwn(INCIDENTS, s.incident?.type) && num(s.incident.until) ? s.incident : null,
+      slow: num(s.slow?.until) && num(s.slow?.factor) ? s.slow : null,
+      history: (Array.isArray(s.history) ? s.history : []).filter(d => HISTORY_KEYS.every(k => num(d?.[k])) && CITIES[d.city])
+        .map(d => ({
+          ...Object.fromEntries(HISTORY_KEYS.map(k => [k, d[k]])),
+          // Catatan lama belum punya rincian ini; dibiarkan kosong, bukan diisi nol.
+          ...(num(d.browsing) ? { browsing: d.browsing } : {}),
+          ...(Array.isArray(d.spoiled) ? { spoiled: d.spoiled.filter(x => Object.hasOwn(ITEMS, x?.item) && num(x.qty) && num(x.value)) } : {}),
+          tips: (Array.isArray(d.tips) ? d.tips : []).filter(t => typeof t === 'string'),
+          items: Object.fromEntries(Object.entries(d.items ?? {}).filter(([k, v]) => Object.hasOwn(GOODS, k) && num(v?.sold) && num(v?.revenue))),
+        })).slice(-HISTORY_DAYS),
+      mission: Number.isInteger(s.mission) && s.mission >= 0 ? s.mission : 0,
+      lots: fresh.lots.map((own, i) => own || s.lots?.[i] === true),
+      stock: Object.fromEntries(Object.keys(ITEMS).map(k => [k, num(s.stock?.[k]) ? Math.floor(s.stock[k]) : 0])),
+      orders: (s.orders ?? []).filter(o => Object.hasOwn(ITEMS, o.item) && num(o.qty) && num(o.at))
+        .map(o => ({ item: o.item, qty: Math.floor(o.qty), at: o.at, dur: o.dur === EXPRESS_MINUTES ? EXPRESS_MINUTES : DELIVERY_MINUTES })),
+      night: loadNight(s.night),
+      today: Object.fromEntries(Object.entries(emptyDay(s.money)).map(([k, v]) => [k, num(s.today?.[k]) ? s.today[k] : v])),
+      last: s.last && ['revenue', 'sold', 'visitors'].every(k => num(s.last[k])) ? s.last : null,
+      queue: num(s.queue) ? s.queue : 0,
+    };
+  } catch {}
+  return fresh;
+}

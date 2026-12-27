@@ -1,6 +1,6 @@
-const test = require('node:test');
-const assert = require('node:assert');
-const r = require('./rules.js');
+import test from 'node:test';
+import assert from 'node:assert';
+import * as r from './src/rules/index.js';
 
 test('petak beda ukuran hanya menerima lapak yang muat', () => {
   const s = r.newState();
@@ -446,4 +446,80 @@ test('modal bawaan ke kota baru dibatasi', () => {
   const s = r.newState();
   s.money = 1e9;
   assert.equal(r.carryOver(s), 3000000);
+});
+
+test('akhir permainan: tiga warisan, Festival Akbar, lalu tamat yang tersimpan', () => {
+  const s = dayOfStalls(Object.keys(r.GOODS).filter(t => !r.GOODS[t].facility).concat('sampah'), { city: r.CITIES.length - 1, rep: 5, warga: 60, money: 9e9 });
+  assert(!r.fundLegacy(s), 'warga belum 70');
+  s.warga = 90;
+  for (let d = 1; d <= 4; d++) {
+    s.day = d;
+    r.candidates(d).forEach(c => r.hire(s, c.id));
+  }
+  s.day = 2;
+  assert(!r.startFestival(s), 'belum ada warisan');
+  const money = s.money;
+  assert(r.fundLegacy(s) && r.fundLegacy(s) && r.fundLegacy(s));
+  assert.equal(money - s.money, r.LEGACY.reduce((a, x) => a + x.cost, 0));
+  assert(!r.fundLegacy(s), 'sudah lengkap');
+  assert(r.startFestival(s));
+  assert(!r.rest(s), 'tidak bisa libur di malam festival');
+  assert(r.factors(s).some(f => f.name === 'Festival Akbar'));
+  const close = night(s, () => 0.5);
+  assert(close.ending.score > 0 && close.ending.title);
+  assert.equal(s.festival, false);
+  assert.deepEqual(r.load(JSON.stringify(s)).ending, s.ending);
+  assert.equal(night(s).ending, null);
+});
+
+test('warisan hanya bisa dibangun di kota terakhir', () => {
+  const s = dayOfStalls(['esteh'], { warga: 90, money: 9e9 });
+  assert(!r.fundLegacy(s));
+});
+
+test('progres offline: dibatasi 8 jam nyata, tanpa kejadian mendadak, lewat tutup lanjut ke pagi', () => {
+  const s = dayOfStalls(['esteh']);
+  s.time = 8 * 60;
+  const away = r.catchUp(s, 1e9, () => 0);
+  assert.equal(away.minutes, r.AWAY_MAX);
+  assert(away.capped);
+  assert.equal(r.AWAY_MAX * r.MS_PER_MINUTE, 8 * 3600 * 1000);
+  assert(away.reports.length >= 50, '8 jam nyata = puluhan hari game');
+  assert.equal(r.catchUp(dayOfStalls(['esteh']), 120).capped, false);
+
+  const t = dayOfStalls(['esteh'], { day: 11 }); // izin habis: razia biasanya muncul jam 20.00
+  t.time = 19 * 60;
+  const night = r.catchUp(t, 8 * 60, () => 0);
+  assert.equal(night.reports.length, 1);
+  assert.equal(t.day, 12);
+  assert.equal(t.time, r.MORNING + 4 * 60, 'sisa 4 jam setelah tutup berjalan di pagi berikutnya');
+  assert.equal(t.incident, null);
+  assert(night.sold > 0 && night.revenue > 0);
+  assert.equal(night.money > 0, true);
+  assert.equal(r.catchUp(t, -5).minutes, 0);
+});
+
+test('langganan jasa antar: durasi menumpuk dan stok dibeli otomatis hanya saat aktif', () => {
+  const s = dayOfStalls(['esteh'], { day: 3, money: 1e6, izin: 99 });
+  s.stock.teh = 0;
+  assert(r.subscribe(s, 'hari') && r.subscriptionDays(s) === 1);
+  assert(r.subscribe(s, 'minggu'));
+  assert.equal(r.subscriptionDays(s), 8);
+  assert(!r.subscribe(s, 'ngawur'));
+  s.time = r.OPEN;
+  const away = r.catchUp(s, 120, () => 0);
+  assert(away.bought.qty > 0 && away.sold > 0, 'kurir datang lalu lapak jualan');
+  assert.equal(r.load(JSON.stringify(s)).antar, s.antar);
+
+  const t = dayOfStalls(['esteh'], { day: 3 });
+  t.stock.teh = 0;
+  t.time = r.OPEN;
+  assert.equal(r.catchUp(t, 120, () => 0).bought.qty, 0, 'tanpa langganan tidak membeli');
+  t.antar = 2; // sudah lewat
+  assert.equal(r.catchUp(t, 60, () => 0).bought.qty, 0);
+
+  const poor = dayOfStalls(['esteh'], { day: 3, money: 4000, antar: 9 });
+  poor.stock.teh = 0;
+  r.catchUp(poor, 60, () => 0);
+  assert(poor.money >= 0, 'tidak pernah membeli melebihi uang');
 });

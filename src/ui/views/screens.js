@@ -1,0 +1,66 @@
+// Layar tamat, ringkasan offline, dan panduan.
+import { AWAY_HOURS, MS_PER_MINUTE } from '../../rules/offline.js';
+import { CITIES, cityOf } from '../../rules/places.js';
+import { rp } from '../dom.js';
+
+// Layar tamat: nilai malam Festival Akbar dan rangkuman perjalanan.
+export function endingView(s) {
+  const node = document.createElement('div');
+  node.className = 'report';
+  const e = s.ending, add = (tag, text, className = '') => node.append(Object.assign(document.createElement(tag), { textContent: text, className }));
+  add('h3', `${e.title}, nilai ${e.score} dari 100`);
+  add('p', `Festival Akbar di ${cityOf(s).name} didatangi ${e.visitors.toLocaleString('id-ID')} pengunjung, ${e.sold.toLocaleString('id-ID')} membeli, omzet ${rp(e.revenue)}.`);
+  add('p', `Perjalanan ${e.day} hari, dari gerobak es teh di Sidomulyo sampai ${CITIES.length} kota. ${s.branches.length} cabang masih berjalan dan Menara Lentera menyala setiap malam.`);
+  add('p', 'Tamat. Pasarmu tetap bisa dimainkan sepuasnya.', 'badge');
+  return node;
+}
+
+export function awayView(away) {
+  const node = document.createElement('div');
+  node.className = 'report';
+  const add = (tag, text, className = '') => node.append(Object.assign(document.createElement(tag), { textContent: text, className }));
+  const real = Math.round((away.minutes * MS_PER_MINUTE) / 60000), hours = Math.floor(real / 60), mins = real % 60;
+  const days = away.reports.length;
+  add('h3', `Pasar berjalan ${hours ? `${hours} jam ` : ''}${mins || !hours ? `${mins} menit ` : ''}selama kamu pergi`);
+  if (away.capped) add('p', `Batas offline ${AWAY_HOURS} jam; sisa waktunya tidak dihitung.`, 'small');
+  add('p', `${away.sold} pembeli dilayani, omzet ${rp(away.revenue)}.`);
+  add('p', `Uang ${away.money < 0 ? 'berkurang' : 'bertambah'} ${rp(Math.abs(away.money))}.`);
+  add('p', away.bought.qty ? `Kurir langganan membeli ${away.bought.qty} bahan seharga ${rp(away.bought.cost)}.`
+    : away.subscribed ? 'Langganan jasa antar aktif; stok masih cukup.' : 'Stok tidak dibeli otomatis. Sewa jasa antar di menu "Jasa antar".', 'small');
+  if (days) {
+    add('p', `${days} hari game ditutup (hari ke-${away.reports[0].day} sampai ${away.reports[days - 1].day}). Rinciannya ada di Riwayat.`, 'badge');
+    // Peristiwa yang sama cukup disebut sekali.
+    [...new Set(away.reports.flatMap(r => r.notes))].slice(0, 6).forEach(t => add('p', t, 'small'));
+  }
+  return node;
+}
+
+// Ringkasan temuan riset dan artinya di dalam game.
+export const GUIDE = [
+  ['Sampah', 'Studi pasar malam Selangor menilai pengelolaan sampah paling sering terabaikan.', 'Tiap porsi menambah sampah. Pos Kebersihan dan Bank Sampah membersihkan; Bank Sampah juga menghasilkan uang.'],
+  ['Higiene makanan', 'Studi Cebu: beban kerja dan umpan balik menentukan budaya keamanan pangan.', 'Lapak makanan makin kotor saat ramai dan saat penjual lelah. Bersihkan sebelum di bawah 20 atau ada yang sakit.'],
+  ['Kepuasan pengunjung', 'Ulasan pasar malam Phuket: ragam, harga terjangkau, dan suasana paling menentukan.', 'Ragam jualan menambah pengunjung. Harga di atas wajar membuat batal beli.'],
+  ['Antrean', 'Antrean bisa terbaca sebagai tanda laris, asal ruang tunggunya nyaman.', 'Antrean pendek menarik pembeli. Lesehan membuat mereka mau menunggu lebih lama.'],
+  ['Tata letak', 'Simulasi Shida Night Market: daya tarik tiap titik mengubah arus pejalan.', 'Blok dekat gerbang lebih ramai. Wahana dan panggung menarik pembeli ke lapak sebloknya.'],
+  ['Keselamatan wahana', 'Pemberitaan: sandaran kora-kora patah, bianglala dan seluncuran roboh.', 'Kelaikan wahana turun tiap malam. Servis sebelum di bawah 40.'],
+  ['Listrik dan api', 'Pemberitaan: anak tersengat listrik di pasar malam hingga warga marah.', 'Beban melebihi daya memicu korsleting. Kompor lapak bisa terbakar; siapkan Pos Damkar.'],
+  ['Izin, pungli, parkir', 'Pasar malam tanpa izin di Yogyakarta dipersoalkan, termasuk parkir di atas tarif.', 'Izin keramaian berlaku 10 malam. Preman bisa ditolak kalau ada pos keamanan dan izin. Parkir mahal dibenci warga.'],
+  ['Warga sekitar', 'Akses jalan terpakai parkir dan sampah adalah keluhan yang umum.', 'Bising, sampah, dan parkir menurunkan hubungan warga. Kas RT memulihkannya.'],
+  ['Penghidupan pedagang', 'Survei pedagang pasar malam: pendapatan rendah tak menentu, dan gangguan tidur lebih sering.', 'Cuaca dan tanggal tua menggoyang pendapatan. Penjual bisa lelah; beri libur atau shift.'],
+];
+
+export function guideView() {
+  const node = document.createElement('div');
+  node.className = 'report';
+  GUIDE.forEach(([title, finding, inGame]) => {
+    const panel = document.createElement('section');
+    panel.className = 'panel';
+    const h = document.createElement('h3'), a = document.createElement('p'), b = document.createElement('p');
+    h.textContent = title;
+    a.textContent = finding;
+    b.textContent = `Di game: ${inGame}`;
+    panel.append(h, a, b);
+    node.append(panel);
+  });
+  return node;
+}

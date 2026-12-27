@@ -1,0 +1,101 @@
+// Uang: tagihan, koperasi, belanja, pengiriman, dan kebijakan.
+import { DELIVERY_FEE, DELIVERY_MINUTES, EXPRESS_FEE, EXPRESS_MINUTES, FACILITY_WAGE, GOODS, ITEMS, LOAN, MARKET_CLOSE, MARKET_OPEN, MAX_LEVEL, PARKING_PRICE } from './constants.js';
+import { BLOCKS, blockOf, cityOf, lotPrice, sizeOf } from './places.js';
+import { wagesOf } from './staff.js';
+import { isStall, stallCount } from './stalls.js';
+
+export const POLICIES = {
+  qris:  { name: 'Terima QRIS', effect: 'Transaksi 15% lebih cepat. Potongan 0,7% dari omzet.' },
+  shift: { name: 'Shift bergilir', effect: 'Penjual jauh lebih jarang kelelahan. Upah Rp8.000 per lapak per malam.' },
+  latih: { name: 'Pelatihan higiene', effect: 'Lapak makanan lebih lama bersih. Rp4.000 per lapak makanan per malam.' },
+  kas:   { name: 'Kas RT & warga', effect: 'Hubungan warga naik tiap malam. Iuran Rp20.000 dikali tingkat kota.' },
+  searah: { name: 'Lorong searah', effect: 'Tiap blok menampung 50% lebih banyak orang. Petugas Rp15.000 dikali tingkat kota.' },
+};
+
+export function togglePolicy(s, key) {
+  if (!Object.hasOwn(POLICIES, key)) return false;
+  s.policy[key] = !s.policy[key];
+  return true;
+}
+
+// Upah, iuran, dan potongan dari kebijakan yang aktif.
+export function policyCost(s, revenue = 0) {
+  const food = s.stalls.filter(st => isStall(st) && GOODS[st.type].food).length;
+  return (s.policy.shift ? 8000 * stallCount(s) : 0) + (s.policy.latih ? 4000 * food : 0) +
+    (s.policy.kas ? 20000 * (s.city + 1) : 0) + (s.policy.searah ? 15000 * (s.city + 1) : 0) + (s.policy.qris ? Math.round(revenue * 0.007) : 0);
+}
+
+export function bills(s) {
+  const rent = s.lots.reduce((sum, own, i) => sum + (own && s.stalls[i] ? 1000 * sizeOf(i) : 0), 0);
+  const wages = s.stalls.reduce((sum, st) => sum + (!st ? 0 : GOODS[st.type].facility ? FACILITY_WAGE : st.level === MAX_LEVEL ? 10000 : 0), 0);
+  return rent + wages + policyCost(s) + wagesOf(s);
+}
+
+export function borrow(s) {
+  if (s.debt > 0) return false;
+  s.money += LOAN;
+  s.today.loan += LOAN;
+  s.debt = Math.round(LOAN * 1.1);
+  return true;
+}
+
+export function repay(s) {
+  const amount = Math.min(s.money, s.debt);
+  if (!amount) return false;
+  s.debt -= amount;
+  return pay(s, amount, 'bills');
+}
+
+// kind: 'supplies' = belanja bahan, 'invest' = lahan, lapak, dan fasilitas.
+export function pay(s, amount, kind = 'invest') {
+  if (s.money < amount) return false;
+  s.money -= amount;
+  s.today[kind] += amount;
+  return true;
+}
+
+export const buyBlock = (s, b) => b < cityOf(s).blocks && !s.blocks[b] && !!s.blocks[b - 1] && pay(s, BLOCKS[b].price) && (s.blocks[b] = true);
+
+export const buyLot = (s, i) => !s.lots[i] && s.blocks[blockOf(i)] && pay(s, lotPrice(i)) && (s.lots[i] = true);
+
+export const buyParking = s => !s.parking && pay(s, PARKING_PRICE) && (s.parking = true);
+
+// Harga grosir naik-turun tiap hari (80%..120%), sama sepanjang hari itu.
+export function marketPrice(item, day) {
+  const n = [...item].reduce((a, c) => a * 31 + c.charCodeAt(0), day * 7919) >>> 0;
+  return Math.round(ITEMS[item].cost * (0.8 + (n % 41) / 100) / 100) * 100;
+}
+
+export const deliveryPrice = (item, day, qty, express = false) =>
+  Math.round(marketPrice(item, day) * (express ? 1.4 : 1.15)) * qty + (express ? EXPRESS_FEE : DELIVERY_FEE);
+
+export const validQty = qty => Number.isInteger(qty) && qty > 0 && qty <= 999;
+
+export const marketOpen = s => s.time >= MARKET_OPEN && s.time < MARKET_CLOSE;
+
+export function buyMarket(s, item, qty) {
+  if (!validQty(qty) || !marketOpen(s) || !pay(s, marketPrice(item, s.day) * qty, 'supplies')) return false;
+  s.stock[item] += qty;
+  return true;
+}
+
+export const clockOf = s => s.day * 1440 + s.time;
+
+export function orderDelivery(s, item, qty, express = false) {
+  if (!validQty(qty) || !pay(s, deliveryPrice(item, s.day, qty, express), 'supplies')) return false;
+  const dur = express ? EXPRESS_MINUTES : DELIVERY_MINUTES;
+  s.orders.push({ item, qty, dur, at: clockOf(s) + dur });
+  return true;
+}
+
+// Makin mahal dari harga wajar, makin jarang dibeli; 1,6x harga wajar = tidak laku.
+export const buyChance = (price, fair) => Math.min(1, Math.max(0, 1.6 - price / fair));
+
+export function deliver(s, until, events) {
+  s.orders = s.orders.filter(o => {
+    if (o.at > until) return true;
+    s.stock[o.item] += o.qty;
+    events.push({ kind: 'delivery', item: o.item, qty: o.qty });
+    return false;
+  });
+}

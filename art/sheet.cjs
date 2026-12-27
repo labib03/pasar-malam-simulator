@@ -1,5 +1,5 @@
 // Menyusun semua aset jadi satu lembar SVG + frames.json.
-// Alur: `node art/sheet.js` -> `python art/render.py` (sheet.svg -> sheet.png skala 2) -> `node art/pack.js`.
+// Alur: `npm run art` (sheet.cjs -> sheet-N.svg, render.py -> PNG skala 2, pack.cjs -> src/assets/frames.js).
 // 1 satuan SVG = 1 satuan dunia game.
 // Gaya: bentuk melengkung, gradasi lembut (cahaya dari kiri atas), garis tepi berwarna (bukan hitam).
 const fs = require('fs');
@@ -34,12 +34,16 @@ const shadow = (x, y, rx, ry) => O(x, y, rx, ry, '#2e1a47', 0.14) + O(x, y, rx *
 const at = (x, y, body, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})">${[body].flat(9).join('')}</g>`;
 
 // Penyusunan rak: frame = [x, y, lebar, tinggi, jangkarX, jangkarY].
-const SHEET_W = 2000, frames = {}, out = [];
+const SHEET_W = 2000, PAGE_H = 2000, frames = {}, pages = [{ out: [], height: 0 }];
 let cx = 0, cy = 0, rowH = 0;
 function add(name, w, h, ax, ay, body) {
   if (cx + w > SHEET_W) { cx = 0; cy += rowH + 4; rowH = 0; }
-  frames[name] = [cx, cy, w, h, ax, ay];
-  out.push(`<g transform="translate(${cx} ${cy})">${[body].flat(9).join('')}</g>`);
+  // Lembar penuh: lanjut di lembar berikutnya supaya tidak melewati batas tekstur perangkat.
+  if (cy + h > PAGE_H) { cx = 0; cy = 0; rowH = 0; pages.push({ out: [], height: 0 }); }
+  const page = pages[pages.length - 1];
+  page.height = Math.max(page.height, cy + h);
+  frames[name] = [cx, cy, w, h, ax, ay, pages.length - 1];
+  page.out.push(`<g transform="translate(${cx} ${cy})">${[body].flat(9).join('')}</g>`);
   cx += w + 4;
   rowH = Math.max(rowH, h);
 }
@@ -616,9 +620,23 @@ icon('daging', [E(16, 28, 9, 9, '#c9a08a'), E(29, 30, 9, 9, '#c9a08a'), E(23, 18
 icon('ayam', [stick(22, 18), stick(22, 30)]);
 icon('terigu', [sack(22, 34, '#e8d3a4', '#ffffff'), loaf(29, 34)]);
 
-const height = cy + rowH;
-fs.writeFileSync(__dirname + '/sheet.svg',
+const lantern = (x, y) => [O(x, y, 17, 17, '#ffb84d', 0.3), R(x - 6, y - 13, 12, 4, GOLD, 1), E(x, y, 10, 11, '#e5584a'), R(x - 6, y + 9, 12, 4, GOLD, 1)];
+// ---------- warisan (akhir permainan) ----------
+add('yayasan', 176, 150, 88, 122, [shadow(88, 126, 80, 32), box(88, 146, 66, 46, '#fbe9c8', '#e8c48c'),
+  P('M14 62 Q50 72 88 96 L88 18 Z', '#c4462f'), P('M88 96 Q126 72 162 62 L88 18 Z', dark('#c4462f', 0.22)),
+  [[40, 108], [62, 119]].map(([x, y]) => R(x - 7, y - 12, 14, 18, '#cdeaf6', 2)), door(106, 128, '#8a5a3c'), door(126, 118, '#8a5a3c'),
+  E(88, 12, 6, 6, GOLD), plank(88, 130, 'YAYASAN', '#8a5a1a')]);
+add('museum', 190, 160, 95, 130, [shadow(95, 134, 88, 36), box(95, 156, 74, 50, '#f4f0e0', '#d9d2c0'),
+  P('M16 66 L95 14 L174 66 Q134 88 95 104 Q56 88 16 66 Z', '#7a56c9'), L('M95 16 L95 102', light('#7a56c9', 0.4), 3),
+  [32, 52, 72].map((x, k) => R(x - 5, 88 + k * 10, 10, 36, '#fff8e6', 3)), [118, 138, 158].map((x, k) => R(x - 5, 108 - k * 10, 10, 36, '#e8e2d0', 3)),
+  lantern(95, 62), plank(95, 140, 'MUSEUM', '#5b449e')]);
+add('menara', 120, 250, 60, 222, [shadow(60, 224, 52, 22), box(60, 246, 42, 30, '#d9a566', '#8a4a5f'),
+  [[42, 208], [78, 208]].map(([x, y]) => L(`M${x} ${y} L60 52`, '#7a4d33', 7)), [180, 148, 116].map(y => L(`M${60 - (y - 52) / 9} ${y} h${(y - 52) / 4.5}`, GOLD, 4)),
+  O(60, 52, 46, 50, '#ffb84d', 0.28), E(60, 52, 32, 36, '#e5584a'), [-20, -10, 0, 10, 20].map(dx => L(`M${60 + dx * 0.6} 18 Q${60 + dx * 1.6} 52 ${60 + dx * 0.6} 86`, GOLD, 1.8)),
+  R(44, 10, 32, 9, GOLD, 3), R(44, 85, 32, 9, GOLD, 3), L('M60 94 v18', RED, 3), P('M52 108 h16 l-3 18 h-10 Z', RED), E(60, 6, 5, 5, GOLD), plank(60, 226, 'LENTERA', '#a92f27')]);
+
+pages.forEach(({ out, height }, n) => fs.writeFileSync(`${__dirname}/sheet-${n}.svg`,
   `<svg xmlns="http://www.w3.org/2000/svg" width="${SHEET_W}" height="${height}" viewBox="0 0 ${SHEET_W} ${height}">` +
-  `<defs>${[...grads.values()].join('')}</defs>${out.join('\n')}</svg>`);
+  `<defs>${[...grads.values()].join('')}</defs>${out.join('\n')}</svg>`));
 fs.writeFileSync(__dirname + '/frames.json', JSON.stringify(frames));
-console.log(SHEET_W, height, Object.keys(frames).length, 'frame');
+console.log(pages.length, 'lembar', Object.keys(frames).length, 'frame');

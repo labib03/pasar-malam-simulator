@@ -1,0 +1,273 @@
+// Peta pasar malam.
+import * as Phaser from 'phaser';
+import { Base } from './base.js';
+import { effectsMethods } from './effects.js';
+import { TH, TW, center, corners, inRect, iso, still, tileAt } from './iso.js';
+import { BH, BLOCK_AT, BW, LOOK, PARK, RIVER, ROAD, blockRect, lightAt, plotRect } from './layout.js';
+import { movementMethods } from './movement.js';
+import { stallViewsMethods } from './stall-views.js';
+import { crowded } from '../rules/conditions.js';
+import { GOODS } from '../rules/constants.js';
+import { LEGACY, inLastCity } from '../rules/legacy.js';
+import { BLOCKS, BLOCK_SIZE, blockOf, cityOf, lotPrice } from '../rules/places.js';
+import { ui } from '../ui/core.js';
+import { rp } from '../ui/dom.js';
+
+export class World extends Base {
+  constructor() {
+    super('world');
+  }
+
+  create() {
+    this.items = [];
+    this.stallViews = [];
+    this.signature = '';
+    this.lamps = [];
+    this.couriers = new Map();
+    this.waiting = new Map();
+    this.setup();
+    this.blocks = cityOf(ui.state).blocks;
+    this.look = LOOK[ui.state.city];
+    this.edge = BLOCK_AT[this.blocks - 1].c + BW; // kolom paling timur
+    PARK.c = this.edge + 2;
+    this.bounds = [-1500, -340, (this.edge + 14 + 8) * TW + 1500, (this.edge + 14 + 36) * TH + 340];
+    this.cameras.main.setBounds(...this.bounds);
+    this.drawMap();
+    this.decorate();
+    this.marker = this.add.graphics().setDepth(-5);
+    this.focus(0, true);
+    if (!still) {
+      this.time.addEvent({ delay: 3200, loop: true, callback: () => this.traffic() });
+      this.time.addEvent({ delay: 1600, loop: true, callback: () => this.passerby() });
+      this.time.addEvent({ delay: 450, loop: true, callback: () => this.firework() });
+    }
+    ui.attach(this);
+  }
+
+  drawMap() {
+    this.paintGround('ground', this.bounds, [-10, this.edge + 14, -8, 36], (c, r, odd) => {
+      if (ROAD.includes(r)) return 0x55586a;
+      if (r === ROAD[0] - 1 || r === ROAD[1] + 1) return odd ? 0xb9bcc8 : 0xaeb1be;
+      if (r >= RIVER) return r === RIVER ? this.look.shore : this.look.water;
+      if (inRect({ c, r }, PARK)) return 0x737690;
+      if (BLOCK_AT.slice(0, this.blocks).some((b, n) => inRect({ c, r }, blockRect(n)))) return this.look.lot[(c * 7 + r * 13 + 999) % 3];
+      if (ui.state.city < 2 && r <= -3) return (c + 999) % 5 ? (r % 2 ? 0x9cc256 : 0x8fb84e) : 0x8a6a48; // sawah berpematang
+      return this.look.grass[(c * 5 + r * 11 + 999) % 4];
+    }, g => {
+      // Kerikil di lahan, riak di sungai, lis trotoar.
+      const rnd = new Phaser.Math.RandomDataGenerator(['tanah']);
+      for (let n = 0; n < 1400; n++) {
+        const c = rnd.realInRange(-8, this.edge + 12), r = rnd.realInRange(-6, 34), p = iso(c, r);
+        if (r >= RIVER + 1) g.lineStyle(2, 0xbfe6f5, 0.45).lineBetween(p.x - 9, p.y, p.x + 9, p.y);
+        else if (BLOCK_AT.some((b, i) => inRect({ c, r }, blockRect(i)))) g.fillStyle(rnd.pick([0xb89668, 0xe6cda2]), 0.8).fillEllipse(p.x, p.y, rnd.between(3, 7), rnd.between(2, 4));
+      }
+      [ROAD[0] - 1, ROAD[0], ROAD[1] + 1, ROAD[1] + 2, RIVER].forEach(r => {
+        const a = iso(-10, r), b = iso(this.edge + 14, r);
+        g.lineStyle(3, r === RIVER ? 0xc9b48a : 0x8b8ea2).lineBetween(a.x, a.y, b.x, b.y);
+      });
+      g.lineStyle(2, 0xf2e9c9, 0.8);
+      for (let c = -10; c < this.edge + 14; c += 2) {
+        const a = iso(c, ROAD[1]), b = iso(c + 1, ROAD[1]);
+        g.lineBetween(a.x, a.y, b.x, b.y);
+      }
+    });
+  }
+
+  decorate() {
+    // Acak tetap (bukan Math.random) supaya peta selalu sama.
+    const rnd = new Phaser.Math.RandomDataGenerator(['lentera']);
+    const busy = (c, r) => (inLastCity(ui.state) && c >= 2 && c <= 34 && r >= -9 && r <= -2) || (c >= -1 && c <= this.edge + 9 && r >= -2 && r <= 29) || (r >= 11 && r <= 17) || r >= RIVER - 1;
+    for (let r = -7; r < 30; r += 2) {
+      for (let c = -8; c < this.edge + 14; c += 2) {
+        if (busy(c, r) || rnd.frac() > 0.5) continue;
+        const p = iso(c + rnd.frac(), r + rnd.frac());
+        const house = rnd.frac() < 0.22;
+        const image = this.art(p.x, p.y, house ? 'house' + rnd.between(0, 2) : rnd.pick([...this.look.deco, ...this.look.deco, 'beringin', 'bambu'])).setDepth(p.y);
+        if (!house && image.frame.name.startsWith('tree')) this.sway(image, 1.6, 1800 + rnd.between(0, 900));
+      }
+    }
+    for (let n = 0; n < 420; n++) {
+      const c = rnd.realInRange(-8, this.edge + 12), r = rnd.realInRange(-6, 29);
+      const paved = (r > 11 && r < 17) || inRect({ c, r }, PARK) || BLOCK_AT.slice(0, this.blocks).some((b, i) => inRect({ c, r }, blockRect(i)));
+      if (!paved) { const p = iso(c, r); this.art(p.x, p.y, rnd.pick(['tuft', 'tuft', 'tuft', 'flower', 'rock'])).setDepth(-50); }
+    }
+    const gate = iso(16.5, 12.6);
+    this.art(gate.x, gate.y, 'gate', 0.8).setDepth(gate.y);
+    if (ui.state.city === 1) {
+      [2, 13, 25, 39, 52].forEach((c, n) => {
+        const p = iso(c, RIVER + 2.5 + (n % 2) * 2), boat = this.art(p.x, p.y, 'boat').setDepth(-60);
+        if (!still) this.tweens.add({ targets: boat, y: p.y - 5, angle: 3, duration: 1700 + n * 200, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      });
+    }
+    // Tiang lampu dan untaian lampu di sekeliling tiap blok.
+    const wire = this.add.graphics().setDepth(-4);
+    BLOCK_AT.slice(0, this.blocks).forEach((block, n) => {
+      const pts = corners(blockRect(n));
+      pts.forEach((a, side) => {
+        const z = pts[(side + 1) % 4], parts = side % 2 ? 6 : 8;
+        for (let k = 0; k < parts; k++) {
+          const x = a.x + (z.x - a.x) * k / parts, y = a.y + (z.y - a.y) * k / parts;
+          const nx = x + (z.x - a.x) / parts, ny = y + (z.y - a.y) / parts;
+          this.art(x, y, 'post').setDepth(y);
+          wire.lineStyle(1.2, 0x5a4232).strokePoints(new Phaser.Curves.QuadraticBezier(
+            new Phaser.Math.Vector2(x, y - 37), new Phaser.Math.Vector2((x + nx) / 2, (y + ny) / 2 - 26), new Phaser.Math.Vector2(nx, ny - 37)).getPoints(8));
+          const hang = this.art((x + nx) / 2, (y + ny) / 2 - 32, 'lantern' + (k % 2)).setDepth(Math.max(y, ny));
+          this.sway(hang, 6, 1300 + (k % 4) * 170);
+          this.lamps.push(this.add.circle(hang.x, hang.y + 12, 17, 0xffb84d, 0.22).setDepth(9001).setBlendMode('ADD'));
+        }
+      });
+    });
+    // Umbul-umbul di sudut blok dan bangku di trotoar.
+    BLOCK_AT.slice(0, this.blocks).forEach(b => {
+      [[b.c - 0.6, b.r + BH], [b.c + BW + 0.6, b.r + BH]].forEach(([c, r]) => {
+        const p = iso(c, r);
+        this.sway(this.art(p.x, p.y, 'umbul').setDepth(p.y), 4, 1600);
+      });
+    });
+    for (let c = 4; c < this.edge; c += 9) {
+      const p = iso(c, ROAD[1] + 1.8);
+      this.art(p.x, p.y, 'bangku').setDepth(p.y);
+    }
+    // Burung dan awan untuk siang hari.
+    this.clouds = [0, 1, 2, 3].map(n => {
+      const cloud = this.add.ellipse(-1300 + n * 750, -100 + n * 260, 240, 80, 0xffffff, 0.16).setDepth(8000);
+      if (!still) this.tweens.add({ targets: cloud, x: cloud.x + 900, duration: 60000, yoyo: true, repeat: -1 });
+      return cloud;
+    });
+  }
+
+  // ---------- isi peta yang bisa berubah ----------
+  sync(s, selected) {
+    const light = lightAt(s.time);
+    this.overlay.setFillStyle(light.color, light.alpha);
+    const blackout = s.incident?.type === 'listrik';
+    if (blackout) this.overlay.setFillStyle(0x05061a, 0.75);
+    const dark = !blackout && (s.time >= 1050 || s.time < 390);
+    this.lamps.forEach(l => l.setVisible(dark));
+    this.weatherFx(s.weather === 'gerimis' || s.incident?.type === 'hujan');
+    this.incidentFx(s.incident);
+    this.clouds.forEach(c => c.setVisible(s.time < 1020));
+    this.trackCouriers(s);
+    const open = s.time >= 960 && !s.libur;
+    const litter = Math.round((100 - s.bersih) / 4);
+    const packed = s.blocks.map((own, b) => own && crowded(s, b));
+    const signature = JSON.stringify([s.legacy, s.festival, s.blocks, s.lots, s.parking, selected, open, s.day, litter, packed, s.staff.map(p => p.plot),
+      s.stalls.map(st => st && [st.type, st.level, !!st.work, !!s.stock[GOODS[st.type].item], st.kondisi < 45, st.kondisi <= 0])]);
+    if (signature !== this.signature) {
+      this.signature = signature;
+      this.rebuild(s, selected, open);
+    }
+    this.stallViews.forEach(v => v.glow?.setVisible(dark && open));
+    this.stallViews.forEach(v => v.glow?.setVisible(dark && open));
+    this.stallViews.forEach(v => v.site && this.progress(v.site, s.stalls[v.i]));
+  }
+
+  rebuild(s, selected, open) {
+    this.items.forEach(o => { this.tweens.killTweensOf(o); o.destroy(); });
+    this.items = [];
+    this.stallViews = [];
+    const add = (...o) => { this.items.push(...o); return o[0]; };
+    const sign = (x, y, value) => {
+      add(this.add.rectangle(x, y, 4, 20, 0x6b4a2f).setDepth(y),
+        this.label(x, y - 20, value, '#3a2a10', '#ffd35c').setDepth(y + 1));
+    };
+
+    BLOCK_AT.slice(0, this.blocks).forEach((b, n) => {
+      if (s.blocks[n]) return;
+      const shade = this.add.graphics().setDepth(-6);
+      this.quad(shade, 0x1d2b1a, corners(blockRect(n)), 0.45);
+      add(shade);
+      const p = center(blockRect(n));
+      sign(p.x, p.y, `${BLOCKS[n].name}\n${rp(BLOCKS[n].price)}`);
+    });
+
+    const before = this.known;
+    this.known = s.stalls.map(st => st?.type);
+    s.stalls.forEach((st, i) => {
+      if (!s.blocks[blockOf(i)]) return;
+      const area = plotRect(i), p = center(area);
+      const edge = add(this.add.graphics().setDepth(-6));
+      edge.fillStyle(s.lots[i] ? 0xe8cf9c : 0x9c8a68, 0.7).fillPoints(corners(area), true)
+        .lineStyle(2, 0xfff1d6, 0.8).strokePoints(corners(area), true);
+      if (!s.lots[i]) return sign(p.x, p.y, `${area.w}x${area.h} dijual\n${rp(lotPrice(i))}`);
+      if (!st) return add(this.label(p.x, p.y, `+ ${area.w}x${area.h}`, '#ffffff', '#2f7d4a', 14).setDepth(p.y));
+      const first = this.items.length;
+      this.stallView(s, st, i, p, open, add);
+      if (before && before[i] !== st.type && !still) {
+        this.items.slice(first).filter(o => o.type === 'Image').forEach(o =>
+          this.tweens.add({ targets: o, alpha: { from: 0, to: 1 }, scaleX: { from: o.scaleX * 0.9, to: o.scaleX }, scaleY: { from: o.scaleY * 0.9, to: o.scaleY }, duration: 220, ease: 'Cubic.easeOut' }));
+      }
+    });
+
+    this.eventDecor(s, add);
+    LEGACY.slice(0, s.legacy).forEach((stage, n) => {
+      const p = iso(8 + n * 9, -4);
+      add(this.art(p.x, p.y, stage.id).setDepth(p.y), this.label(p.x, p.y + 26, stage.name, '#3a2a10', '#ffd35c', 13));
+    });
+
+    BLOCK_AT.slice(0, this.blocks).forEach((b, n) => {
+      if (!s.blocks[n] || !crowded(s, n)) return;
+      const p = center(blockRect(n));
+      add(this.label(p.x, p.y - 30, 'Sesak!', '#ffffff', '#c4402f', 16));
+    });
+    // Karyawan berdiri di samping lapaknya dengan nama.
+    if (open) s.staff.forEach(w => {
+      const st = s.stalls[w.plot];
+      if (!st || st.work || !s.blocks[blockOf(w.plot)]) return;
+      const area = plotRect(w.plot), p = iso(area.c, area.r + area.h);
+      add(this.art(p.x + 10, p.y - 4, `walker${w.name.length % 8}_0`, 0.9).setDepth(p.y + 40),
+        this.label(p.x + 10, p.y - 70, w.name, '#ffffff', '#2f7d4a', 11));
+    });
+
+    // Sampah berserakan sebanding dengan kotornya pasar.
+    const rnd = new Phaser.Math.RandomDataGenerator(['sampah']);
+    const owned = BLOCK_AT.slice(0, this.blocks).filter((b, n) => s.blocks[n]);
+    for (let n = 0; n < Math.round((100 - s.bersih) / 4) * owned.length; n++) {
+      const b = owned[n % owned.length], t = iso(b.c + rnd.realInRange(0, BW), b.r + rnd.realInRange(0, BH));
+      add(this.art(t.x, t.y, `litter${n % 2}`).setDepth(-3));
+    }
+
+    const p = center(PARK);
+    if (s.parking) {
+      for (let n = 0; n < 8; n++) {
+        const m = iso(PARK.c + 1 + (n % 4) * 1.3, PARK.r + 1.5 + Math.floor(n / 4) * 2.5);
+        add(this.art(m.x, m.y, 'motor', 0.7).setDepth(m.y));
+      }
+    } else sign(p.x, p.y, `Parkiran\n${rp(400000)}`);
+
+    this.marker.clear();
+    if (selected && ['plot', 'block', 'parking'].includes(selected.kind)) {
+      const area = selected.kind === 'plot' ? plotRect(selected.id) : selected.kind === 'block' ? blockRect(selected.id) : PARK;
+      this.marker.fillStyle(0xfff1a8, 0.3).fillPoints(corners(area), true)
+        .lineStyle(5, 0xffd35c).strokePoints(corners(area), true);
+    }
+  }
+
+  update(time, delta) {
+    this.moveCouriers(delta);
+    this.stallViews.forEach(v => { if (v.open && v.parts.length) this.spin(v, time); });
+    this.animatePeople(time);
+  }
+
+  focus(block, instant) {
+    const p = center(blockRect(block)), cam = this.cameras.main;
+    if (instant) {
+      cam.setZoom(Phaser.Math.Clamp(Math.min(this.scale.width / 900, this.scale.height / 640), 0.45, 1.3));
+      cam.centerOn(p.x, p.y + 20);
+    } else cam.pan(p.x, p.y + 20, still ? 0 : 450, 'Sine.easeInOut');
+  }
+
+  tap(x, y) {
+    // Atap menjorok ke belakang, jadi gambar lapak diperiksa dulu (yang terdepan menang).
+    const hit = [...this.stallViews].sort((a, b) => b.p.y - a.p.y)
+      .find(v => Math.abs(x - v.p.x) < 36 + GOODS[v.type].size * 6 && y > v.p.y - 100 && y < v.p.y + 20);
+    if (hit) return ui.select({ kind: 'plot', id: hit.i });
+    const t = tileAt(x, y), s = ui.state;
+    const block = BLOCK_AT.slice(0, this.blocks).findIndex((b, n) => inRect(t, blockRect(n)));
+    if (block >= 0 && !s.blocks[block]) return ui.select({ kind: 'block', id: block });
+    for (let i = 0; i < this.blocks * BLOCK_SIZE; i++) if (s.blocks[blockOf(i)] && inRect(t, plotRect(i))) return ui.select({ kind: 'plot', id: i });
+    ui.select(inRect(t, PARK) ? { kind: 'parking' } : null);
+  }
+}
+
+Object.assign(World.prototype, movementMethods, effectsMethods, stallViewsMethods);

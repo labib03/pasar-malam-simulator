@@ -37,7 +37,10 @@ Tanda: **[penuh]** isi halaman dibaca langsung, **[ringkasan]** hanya dari abstr
 
 Pemain otomatis (bukan pemain optimal) dijalankan 450 hari game dengan dua angka acak. Kota pertama ditempuh 56–66 hari, kota berikutnya 16–33 hari, tanpa kebuntuan uang. Setelah kota terakhir uang terus menumpuk karena tidak ada lagi yang bisa dibeli.
 
+## Akhir permainan
+
+Rancangan game, bukan dari riset. Di Hong Kong: tiga proyek warisan (Yayasan Pedagang, Museum Pasar Malam, Menara Lentera) dengan syarat warga, kebersihan, ragam jualan, dan lahan, lalu Festival Akbar sebagai malam penutup bernilai 0–100. Pemain otomatis tamat pada hari ke-243 sampai 256 dengan nilai 74–83.
+
 ## Yang belum dimodelkan
 
 - Arus pejalan per orang (tabrakan dan rute). Kepadatan dihitung per blok.
-- Akhir permainan setelah Hong Kong.

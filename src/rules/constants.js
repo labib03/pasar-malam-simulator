@@ -1,0 +1,75 @@
+// Angka dasar, bahan, dan daftar bangunan.
+
+// Aturan game tanpa Phaser, supaya bisa dites dengan Node. Waktu dihitung dalam menit sejak 00.00.
+export const MORNING = 6 * 60, OPEN = 17 * 60, CLOSE = 23 * 60;
+
+export const HISTORY_DAYS = 90, HISTORY_KEYS = ['day', 'city', 'visitors', 'sold', 'revenue', 'cost', 'spent', 'soldOut', 'pricey', 'queued', 'rep', 'money'];
+
+export const MARKET_OPEN = 5 * 60, MARKET_CLOSE = 15 * 60, TRIP = 30, DELIVERY_MINUTES = 60, DELIVERY_FEE = 10000;
+
+export const EXPRESS_MINUTES = 15, EXPRESS_FEE = 25000, PATIENCE = 25; // menit pembeli mau antre
+
+// Efek level: waktu layanan, harga wajar, dan nama menu di level 3.
+export const SPEED_BY_LEVEL = [1, 0.6, 0.36], FAIR_BY_LEVEL = [1, 1.15, 1.45];
+
+export const TARGET = 8000000, MAX_LEVEL = 3, PARKING_PRICE = 400000;
+
+// Bahan jualan. spoil = bagian sisa yang basi semalam.
+export const ITEMS = {
+  teh:    { name: 'Teh & es batu', icon: '🫖', cost: 1500, vendor: 0 },
+  gula:   { name: 'Gula gulali', icon: '🍬', cost: 2000, vendor: 0 },
+  cilok:  { name: 'Adonan cilok', icon: '🥟', cost: 3000, vendor: 1, spoil: 0.3 },
+  beras:  { name: 'Beras & telur', icon: '🍚', cost: 6000, vendor: 1, spoil: 0.2 },
+  boneka: { name: 'Mainan', icon: '🧸', cost: 8000, vendor: 2 },
+  hadiah: { name: 'Hadiah pancingan', icon: '🎁', cost: 3000, vendor: 2 },
+  solar:  { name: 'Solar genset', icon: '⛽', cost: 2000, vendor: 3 },
+  jagung: { name: 'Jagung muda', icon: '🌽', cost: 2500, vendor: 1, spoil: 0.25 },
+  terigu: { name: 'Adonan martabak', icon: '🥞', cost: 9000, vendor: 1, spoil: 0.15 },
+  daging: { name: 'Bakso & daging', icon: '🥩', cost: 5000, vendor: 4, spoil: 0.35 },
+  ayam:   { name: 'Daging sate', icon: '🍗', cost: 8000, vendor: 4, spoil: 0.35 },
+};
+
+export const VENDORS = ['Toko Sembako', 'Lapak Bahan Masak', 'Grosir Mainan', 'Kios Solar', 'Lapak Daging'];
+
+// size = panjang sisi petak minimal (dalam ubin). daya = beban listrik. food = dijaga kebersihannya, fire = pakai api.
+export const GOODS = {
+  esteh:     { name: 'Es Teh', icon: '🧋', size: 2, build: 50000, item: 'teh', fair: 4000, serve: 8, deluxe: 'Es Teh Lemon', daya: 2, food: true },
+  gulali:    { name: 'Gulali', icon: '🍭', size: 2, build: 60000, item: 'gula', fair: 5000, serve: 10, deluxe: 'Gulali Pelangi', daya: 2, food: true },
+  cilok:     { name: 'Cilok', icon: '🍢', size: 2, build: 80000, item: 'cilok', fair: 8000, serve: 10, deluxe: 'Cilok Keju', daya: 2, food: true, fire: true },
+  nasgor:    { name: 'Nasi Goreng', icon: '🍳', size: 3, build: 200000, item: 'beras', fair: 18000, serve: 22, deluxe: 'Nasgor Spesial', daya: 3, food: true, fire: true },
+  mainan:    { name: 'Mainan', icon: '🪁', size: 3, build: 150000, item: 'boneka', fair: 20000, serve: 10, deluxe: 'Mainan Edukasi', daya: 1 },
+  pancing:   { name: 'Pancing Ikan', icon: '🎣', size: 3, build: 180000, item: 'hadiah', fair: 10000, serve: 24, deluxe: 'Pancing Emas', daya: 2 },
+  komidi:    { name: 'Komidi Putar', icon: '🎠', size: 4, build: 600000, item: 'solar', fair: 12000, serve: 20, seats: 4, deluxe: 'Komidi Berlampu', daya: 6 },
+  bianglala: { name: 'Bianglala', icon: '🎡', size: 4, build: 1200000, item: 'solar', fair: 20000, serve: 24, seats: 6, deluxe: 'Bianglala Pelangi', daya: 8 },
+  jagung:    { name: 'Jagung Bakar', icon: '🌽', size: 2, build: 70000, item: 'jagung', fair: 7000, serve: 12, deluxe: 'Jagung Serut Keju', daya: 1, food: true, fire: true },
+  gelang:    { name: 'Lempar Gelang', icon: '⭕', size: 2, build: 90000, item: 'hadiah', fair: 8000, serve: 12, deluxe: 'Gelang Berhadiah', daya: 1 },
+  bakso:     { name: 'Bakso', icon: '🍜', size: 3, build: 220000, item: 'daging', fair: 15000, serve: 14, deluxe: 'Bakso Urat Jumbo', daya: 3, food: true, fire: true },
+  sate:      { name: 'Sate Ayam', icon: '🍡', size: 3, build: 240000, item: 'ayam', fair: 22000, serve: 20, deluxe: 'Sate Madura', daya: 2, food: true, fire: true },
+  martabak:  { name: 'Martabak', icon: '🥞', size: 3, build: 260000, item: 'terigu', fair: 28000, serve: 26, deluxe: 'Martabak Lumer', daya: 3, food: true, fire: true },
+  korakora:  { name: 'Kora-Kora', icon: '⛵', size: 4, build: 900000, item: 'solar', fair: 15000, serve: 22, seats: 5, deluxe: 'Kora-Kora Naga', daya: 7 },
+  hantu:     { name: 'Rumah Hantu', icon: '👻', size: 4, build: 800000, item: 'solar', fair: 15000, serve: 18, seats: 3, deluxe: 'Rumah Hantu 3D', daya: 5 },
+};
+
+// Fasilitas tidak berjualan. Akibat tidak punya baru terasa setelah pasar punya 4 lapak.
+export const FACILITY_MIN_STALLS = 4, FACILITY_WAGE = 8000, LOAN = 200000;
+
+Object.assign(GOODS, {
+  toilet:   { name: 'Toilet Umum', size: 2, build: 150000, facility: true, effect: 'Tanpa toilet, pengunjung cepat pulang setelah jam 20.00.' },
+  sampah:   { name: 'Pos Kebersihan', size: 2, build: 100000, facility: true, effect: 'Tanpa petugas kebersihan, pasar kotor dan reputasi turun.' },
+  info:     { name: 'Pos Informasi', size: 2, build: 120000, facility: true, effect: 'Membantu mempertemukan anak yang terpisah dari keluarganya.' },
+  keamanan: { name: 'Pos Keamanan', size: 2, build: 150000, facility: true, effect: 'Mencegah dan menangkap copet.' },
+  mushola:  { name: 'Mushola', size: 2, build: 200000, facility: true, effect: 'Tanpa mushola, pengunjung berkurang di jam magrib.' },
+  panggung: { name: 'Panggung Hiburan', size: 3, build: 400000, facility: true, daya: 6, effect: 'Pengunjung bertambah 10% dan dibutuhkan untuk acara besar.' },
+  lesehan:    { name: 'Tempat Duduk Lesehan', size: 2, build: 120000, facility: true, effect: 'Pembeli mau antre 15 menit lebih lama dan betah berlama-lama.' },
+  wastafel:   { name: 'Cuci Tangan & Air Bersih', size: 2, build: 130000, facility: true, effect: 'Lapak makanan dua kali lebih lambat kotor.' },
+  banksampah: { name: 'Bank Sampah', size: 2, build: 180000, facility: true, effect: 'Sampah dipilah: pasar lebih bersih dan sampahnya laku dijual.' },
+  pendingin:  { name: 'Gudang Es', size: 2, build: 250000, facility: true, effect: 'Bahan segar yang basi semalam berkurang setengah.' },
+  genset:     { name: 'Genset Cadangan', size: 2, build: 350000, facility: true, effect: 'Menambah daya listrik 24, tapi suaranya mengganggu warga.' },
+  damkar:     { name: 'Pos APAR & Damkar', size: 2, build: 170000, facility: true, effect: 'Kebakaran kompor bisa dipadamkan tanpa kerugian.' },
+  posko:      { name: 'Posko Medis', size: 2, build: 220000, facility: true, effect: 'Kerugian keracunan dan kecelakaan wahana jauh berkurang.' },
+});
+
+// ---------- kondisi pasar: kebersihan, warga, listrik, izin, kelaikan, tenaga ----------
+export const clamp = (n, lo = 0, hi = 100) => Math.min(hi, Math.max(lo, n));
+
+export const isRide = type => GOODS[type].size === 4;

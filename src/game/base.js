@@ -1,0 +1,143 @@
+// Bagian yang dipakai kedua peta.
+import * as Phaser from 'phaser';
+import { FRAMES, SHEETS } from '../assets/frames.js';
+import { FONT, corners, still } from './iso.js';
+
+const sheetKey = name => `sheet${FRAMES[name][6]}`;
+// Ganti pose: frame bisa berada di lembar lain, jadi teksturnya ikut ditentukan.
+export const pose = (sprite, name) => sprite.setTexture(sheetKey(name), name);
+
+export class Base extends Phaser.Scene {
+  preload() {
+    SHEETS.forEach((url, n) => this.load.image(`sheet${n}`, url));
+  }
+
+  setup() {
+    Object.entries(FRAMES).forEach(([name, [x, y, w, h]]) => {
+      const sheet = this.textures.get(sheetKey(name));
+      if (!sheet.has(name)) sheet.add(name, 0, x * 2, y * 2, w * 2, h * 2);
+    });
+    this.people = [];
+    this.cameras.main.setBackgroundColor('#6f9e58');
+    this.overlay = this.add.rectangle(0, 400, 8000, 5000, 0, 0).setDepth(9000);
+    this.controls();
+  }
+
+  // PNG diekspor 2x, jadi skala 0.5 = ukuran dunia.
+  art(x, y, name, scale = 1) {
+    const [, , w, h, ax, ay] = FRAMES[name];
+    return this.add.image(x, y, sheetKey(name), name).setOrigin(ax / w, ay / h).setScale(scale / 2);
+  }
+
+  label(x, y, value, color = '#fff4da', background = '#2b2456', size = 13) {
+    return this.add.text(x, y, value, {
+      fontFamily: FONT, fontSize: size + 'px', fontStyle: '700', color, align: 'center',
+      backgroundColor: background, padding: { x: 6, y: 1 },
+    }).setOrigin(0.5).setResolution(2).setDepth(9500);
+  }
+
+  quad(g, color, points, alpha = 1) {
+    g.fillStyle(color, alpha).fillPoints(points, true);
+  }
+
+  // Lantai digambar sekali ke satu tekstur supaya ringan.
+  // Dilukis setengah ukuran lalu diperbesar, supaya peta besar tetap muat di tekstur.
+  paintGround(key, [x0, y0, w, h], [c0, c1, r0, r1], colorOf, extra) {
+    if (!this.textures.exists(key)) {
+      const g = this.make.graphics({}, false);
+      g.scaleCanvas(0.5, 0.5);
+      g.translateCanvas(-x0, -y0);
+      for (let r = r0; r < r1; r++) {
+        for (let c = c0; c < c1; c++) this.quad(g, colorOf(c, r, (c + r) & 1), corners({ c, r, w: 1, h: 1 }));
+      }
+      extra?.(g);
+      g.generateTexture(key, Math.ceil(w / 2), Math.ceil(h / 2));
+      g.destroy();
+    }
+    this.add.image(x0, y0, key).setOrigin(0).setScale(2).setDepth(-100);
+  }
+
+  // Orang berjalan menyusuri titik-titik, kakinya bergantian.
+  walker(points, speed, done) {
+    return this.walk(`walker${Phaser.Math.Between(0, 7)}_`, points, speed, done);
+  }
+
+  walk(frames, points, speed, done) {
+    const sprite = this.art(points[0].x, points[0].y, `${frames}0`, 0.95).setDepth(points[0].y);
+    const person = { sprite, frames, step: 0 };
+    this.people.push(person);
+    const tweens = points.slice(1).map((p, n) => ({
+      x: p.x, y: p.y,
+      duration: Math.max(60, Phaser.Math.Distance.Between(points[n].x, points[n].y, p.x, p.y) * 11 / speed),
+      onUpdate: () => sprite.setDepth(sprite.y),
+    }));
+    this.tweens.chain({ targets: sprite, tweens, onComplete: () => done(person) });
+    return person;
+  }
+
+  leave(person) {
+    this.people.splice(this.people.indexOf(person), 1);
+    this.tweens.killTweensOf(person.sprite);
+    person.sprite.destroy();
+  }
+
+  animatePeople(time) {
+    const step = Math.floor(time / 130) % 4;
+    this.people.forEach(p => {
+      if (p.step !== step) pose(p.sprite, `${p.frames}${(p.step = step)}`);
+    });
+  }
+
+  pop(x, y, value, color) {
+    const text = this.label(x, y, value, color, undefined, 14).setBackgroundColor(null).setStroke('#0e1030', 4);
+    this.tweens.add({ targets: text, y: y - 34, alpha: 0, duration: 900, onComplete: () => text.destroy() });
+  }
+
+  // Ayunan pelan di titik jangkar (tiang lampion, batang pohon, tali balon).
+  sway(target, degrees, duration) {
+    if (still) return;
+    this.tweens.add({ targets: target, angle: { from: -degrees / 2, to: degrees / 2 }, duration, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', delay: Math.random() * duration });
+  }
+
+  // ---------- kamera dan sentuhan ----------
+  zoom(factor) {
+    const cam = this.cameras.main;
+    cam.setZoom(Phaser.Math.Clamp(cam.zoom * factor, 0.35, 2.2));
+  }
+
+  controls() {
+    const cam = this.cameras.main;
+    this.input.addPointer(1);
+    let drag = null, pinch = 0;
+    this.input.on('pointerdown', p => { drag = { x: p.x, y: p.y, moved: 0 }; });
+    this.input.on('pointermove', p => {
+      const a = this.input.pointer1, b = this.input.pointer2;
+      if (a.isDown && b.isDown) {
+        const d = Phaser.Math.Distance.Between(a.x, a.y, b.x, b.y);
+        if (pinch) this.zoom(d / pinch);
+        pinch = d;
+        if (drag) drag.moved = 99;
+        return;
+      }
+      pinch = 0;
+      if (!drag || !p.isDown) return;
+      const dx = p.x - drag.x, dy = p.y - drag.y;
+      drag.moved += Math.abs(dx) + Math.abs(dy);
+      cam.scrollX -= dx / cam.zoom;
+      cam.scrollY -= dy / cam.zoom;
+      drag.x = p.x;
+      drag.y = p.y;
+    });
+    this.input.on('pointerup', p => {
+      if (drag && drag.moved < 10) this.tap(p.worldX, p.worldY);
+      drag = null;
+      pinch = 0;
+    });
+    this.input.on('wheel', (p, objects, dx, dy) => this.zoom(dy > 0 ? 0.9 : 1.1));
+    this.input.keyboard.on('keydown', e => {
+      if (e.target.tagName === 'INPUT') return;
+      const move = { ArrowLeft: [-60, 0], ArrowRight: [60, 0], ArrowUp: [0, -60], ArrowDown: [0, 60] }[e.key];
+      if (move) { cam.scrollX += move[0]; cam.scrollY += move[1]; }
+    });
+  }
+}

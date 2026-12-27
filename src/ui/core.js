@@ -1,0 +1,193 @@
+// Objek ui: jam berjalan dan aksi pemain. Metode lain ditempel dari file di folder ini.
+import { MS_PER_MINUTE } from '../rules/offline.js';
+import { isMuted, sfx } from '../audio.js';
+import { GOODS, ITEMS, OPEN } from '../rules/constants.js';
+import { INCIDENTS } from '../rules/incidents.js';
+import { claim } from '../rules/missions.js';
+import { PLOTS, blockOf } from '../rules/places.js';
+import { tick } from '../rules/simulation.js';
+import { load } from '../rules/state.js';
+import { $, SAVE, icon, neededItems, rp } from './dom.js';
+import { reportView } from './views/report.js';
+import { endingView } from './views/screens.js';
+
+export const ui = {
+  state: load(localStorage.getItem(SAVE)),
+
+  qty: {},
+
+  category: 'all',
+
+  selected: null,
+
+  speed: 1,
+
+  place: 'world',
+
+  carry: 0,
+
+  attach(world) {
+    this.world = world;
+    const s = this.state;
+    this.say(s.stalls.some(Boolean) ? 'Selamat datang kembali, juragan!' : 'Ketuk petak hijau untuk membangun, lalu beli bahan di pasar.');
+    this.render();
+    if (this.away) this.welcomeBack(this.away);
+    setInterval(() => this.beat(100), 100);
+  },
+
+  say(text) { $('message').textContent = text; },
+
+  // Jam berhenti saat dijeda, laporan terbuka, atau tab disembunyikan.
+  beat(ms) {
+    if (!this.speed || document.hidden || $('popup').open) return;
+    this.carry += (ms / MS_PER_MINUTE) * this.speed;
+    const minutes = Math.floor(this.carry);
+    if (!minutes) return;
+    this.carry -= minutes;
+    this.advance(minutes);
+  },
+
+  advance(minutes) {
+    const s = this.state, hour = Math.floor(s.time / 60), events = tick(s, minutes);
+    const world = this.place === 'world' && !document.hidden;
+    events.forEach(e => {
+      if (e.kind === 'visit') {
+        if (world) this.world.visit(e, this.speed || 1);
+        if (e.price && Math.random() < 0.15) sfx('coin');
+      } else if (e.kind === 'delivery') {
+        const text = `+${e.qty} ${ITEMS[e.item].icon} diantar`;
+        this.say(`Kiriman tiba: ${e.qty} ${ITEMS[e.item].name}.`);
+        if (world) this.world.arrive(text);
+        if (this.selected?.kind === 'delivery') this.sheet();
+      } else if (e.kind === 'built') {
+        const st = s.stalls[e.plot], name = st && GOODS[st.type].name;
+        this.say(`${name} ${e.upgraded ? `naik ke level ${st.level}` : 'selesai dibangun'}!${e.mission ? ` Misi selesai! +${rp(e.mission.reward)}` : ''}`);
+        sfx('built');
+        if (world) {
+          this.world.sync(s, this.selected);
+          this.world.celebrate(e.plot, e.upgraded ? 'Naik level!' : 'Selesai!');
+        }
+        if (this.selected?.kind === 'plot' && this.selected.id === e.plot) this.sheet();
+      } else if (e.kind === 'incident') {
+        this.speed = 1; // beri waktu untuk memutuskan
+        this.say(INCIDENTS[e.type].title);
+        sfx('alert');
+        this.render();
+      } else if (e.kind === 'expired') {
+        this.say(e.text);
+      } else if (e.kind === 'open') {
+        this.say(s.stalls.some(Boolean) ? 'Jam 17.00, pasar malam dibuka!' : 'Sudah jam 17.00, tapi belum ada lapak.');
+      } else this.report(e);
+    });
+    if (hour !== Math.floor(s.time / 60)) this.save();
+    this.checkWin();
+    this.sync();
+  },
+
+  report(e) {
+    this.world.clearPeople();
+    this.save();
+    this.popup(`Laporan hari ke-${e.day}`, reportView(e));
+    if (e.ending) sfx('fanfare');
+    if (e.ending) this.popup('Tamat: Lentera Abadi', endingView(this.state)); // antre setelah laporan
+    this.say('Selamat pagi! Pasar induk buka sampai jam 15.00.');
+    this.world.signature = '';
+  },
+
+  // Langsung ke jam 17.00; kiriman yang dipesan tetap diproses di perjalanan waktu.
+  openNow() {
+    const s = this.state;
+    if (this.place !== 'world' || s.time >= OPEN) return;
+    const needs = neededItems(s);
+    if (!needs.length) return this.say('Bangun minimal satu lapak dulu.');
+    const coming = k => s.orders.some(o => o.item === k && o.at <= s.day * 1440 + OPEN);
+    const empty = needs.filter(k => !s.stock[k] && !coming(k)).map(k => ITEMS[k].name);
+    if (empty.length && !window.confirm(`${empty.join(', ')} masih kosong. Tetap buka pasar?`)) return;
+    this.advance(OPEN - s.time);
+    this.speed ||= 1;
+    this.selected = null;
+    this.render();
+  },
+
+  sync() {
+    this.hud();
+    if (this.place === 'world') this.world.sync(this.state, this.selected);
+    else this.market?.sync(this.state);
+  },
+
+  render() {
+    $('mute').textContent = isMuted() ? '🔇' : '🔊';
+    document.querySelectorAll('[data-speed]').forEach(b => b.setAttribute('aria-pressed', Number(b.dataset.speed) === this.speed));
+    const home = this.place === 'world';
+    $('travel').replaceChildren(icon(home ? 'rider' : 'house0', 34), home ? 'Pergi ke pasar' : 'Pulang');
+    this.sheet();
+    this.sync();
+  },
+
+  select(target) {
+    this.selected = target;
+    if (target) sfx('tap');
+    this.render();
+  },
+
+  act(ok, message, fail = 'Uang tidak cukup.') {
+    sfx(ok ? 'tap' : 'no');
+    if (!ok) return this.say(fail);
+    const done = claim(this.state);
+    this.say(done ? `Misi selesai! +${rp(done.reward)}` : message);
+    if (done) sfx('coin');
+    this.save();
+    this.render();
+    this.checkWin();
+  },
+
+  travel() {
+    const s = this.state;
+    if (this.place === 'world') {
+      if (s.time + 30 >= 15 * 60 || s.time < 5 * 60) return this.say('Pasar induk sudah tutup (05.00–15.00). Pakai jasa antar.');
+      this.advance(30);
+      this.place = 'pasar';
+      this.selected = null;
+      this.world.clearPeople();
+      this.world.scene.switch('pasar');
+      this.say('Di pasar induk. Ketuk kios untuk belanja.');
+    } else {
+      this.place = 'world';
+      this.selected = null;
+      this.market.scene.switch('world');
+      this.advance(30);
+      this.say('Sudah sampai di pasar malam.');
+    }
+    this.render();
+  },
+
+  button(box, text, onClick, kind = '', frame) {
+    const b = document.createElement('button');
+    if (frame) b.append(icon(frame, 34));
+    b.append(text);
+    b.className = kind;
+    b.onclick = onClick;
+    box.append(b);
+    return b;
+  },
+
+  // Tombol ‹ ›: cara memilih petak tanpa mengetuk peta.
+  step(delta) {
+    if (this.place !== 'world') return;
+    const open = [...Array(PLOTS).keys()].filter(i => this.state.blocks[blockOf(i)]);
+    const at = this.selected?.kind === 'plot' ? open.indexOf(this.selected.id) : delta > 0 ? -1 : 0;
+    const id = open[(at + delta + open.length) % open.length];
+    this.select({ kind: 'plot', id });
+    this.world.focus(blockOf(id));
+  },
+
+  popup(title, lines) {
+    const d = $('popup');
+    if (d.open) return this.queued = [title, lines];
+    $('popup-title').textContent = title;
+    const body = $('popup-body');
+    body.replaceChildren(Array.isArray(lines) ? lines.join('\n') : lines);
+    d.showModal();
+    body.scrollTop = 0;
+  },
+};
