@@ -14,6 +14,9 @@ export const effectsMethods = {
     const view = this.cameras.main.worldView;
     const x = view.x + Math.random() * view.width, y = view.y + Math.random() * view.height * 0.5;
     const color = Phaser.Utils.Array.GetRandom([0xffd35c, 0xff6a5a, 0x6ad8ff, 0xb9ff8a, 0xff9ee0]);
+    // Tanah di bawah letusan ikut terang sesaat.
+    const flash = this.add.image(x, y + 90, 'glow').setDisplaySize(300, 170).setTint(color).setBlendMode('ADD').setDepth(9001).setAlpha(0.35);
+    this.tweens.add({ targets: flash, alpha: 0, duration: 700, ease: 'Cubic.easeOut', onComplete: () => flash.destroy() });
     for (let k = 0; k < 18; k++) {
       const a = (k / 18) * Math.PI * 2, spark = this.add.circle(x, y, 4, color).setDepth(9490).setBlendMode('ADD');
       this.tweens.add({ targets: spark, x: x + Math.cos(a) * 70, y: y + Math.sin(a) * 70 + 20, alpha: 0, duration: 900, ease: 'Cubic.easeOut', onComplete: () => spark.destroy() });

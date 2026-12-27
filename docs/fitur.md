@@ -36,7 +36,8 @@ Siang: belanja bahan, bangun, atur harga. 17.00–23.00: pasar buka, pembeli dat
 
 ## Berkas pendukung
 
-- Peta: `src/game/layout.js` (denah, warna kota, cahaya), `src/game/iso.js`, `src/game/tier-frames.js` (ukuran sprite di luar lembar).
+- Peta: `src/game/layout.js` (denah, warna kota, cahaya pasar induk), `src/game/iso.js`, `src/game/tier-frames.js` (ukuran sprite di luar lembar).
+- Cahaya pasar malam: `src/game/lights.js` (peta cahaya, pendar lampu, pantulan, lampu kendaraan) dan `src/game/ambient.js` (warna langit; dites di `ambient.test.js`). Bangunan atau hiasan baru yang menyala mendaftar lewat `pool`/`halo`.
 - UI: `src/ui/index.js` (perakit), `src/ui/bindings.js` (tombol HTML), `src/ui/dom.js`, `src/ui/icons.js`, `src/style.css`, `index.html`.
 - Lainnya: `src/main.js`, `src/audio.js`, `src/rules/index.js`, `RISET.md` (dasar riset mekanik), `docs/rancangan.md` (rancangan progresi dan angka sasaran).
 

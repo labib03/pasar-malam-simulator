@@ -3,8 +3,9 @@ import * as Phaser from 'phaser';
 import { Base } from './base.js';
 import { effectsMethods } from './effects.js';
 import { TH, TW, center, corners, inRect, iso, still, tileAt } from './iso.js';
-import { BH, GATE, BLOCK_AT, BW, LOOK, PARK, RIVER, ROAD, blockRect, lightAt, plotRect } from './layout.js';
+import { BH, GATE, BLOCK_AT, BW, LOOK, PARK, RIVER, ROAD, blockRect, plotRect } from './layout.js';
 import { GATE_HALF, gatesOf } from './routes.js';
+import { lightMethods } from './lights.js';
 import { movementMethods } from './movement.js';
 import { queueMethods } from './queue.js';
 import { stallViewsMethods } from './stall-views.js';
@@ -18,6 +19,13 @@ import { BLOCKS, blockOf, cityOf } from '../rules/places.js';
 import { ui } from '../ui/core.js';
 import { rp } from '../ui/dom.js';
 
+// Warna ubin dirapatkan ke warna dasar supaya tanah jadi latar yang tenang.
+const calm = ([base, ...rest], n) => {
+  if (!n) return base;
+  const to = rest[n - 1];
+  return [16, 8, 0].reduce((out, k) => out | (Math.round(((base >> k) & 255) * 0.65 + ((to >> k) & 255) * 0.35) << k), 0);
+};
+
 export class World extends Base {
   constructor() {
     super('world');
@@ -27,7 +35,7 @@ export class World extends Base {
     this.items = [];
     this.stallViews = [];
     this.signature = '';
-    this.lamps = [];
+    this.stallLights = [];
     this.couriers = new Map();
     this.queues = new Map();
     this.badges = new Map();
@@ -38,6 +46,7 @@ export class World extends Base {
     PARK.c = this.edge + 2;
     this.bounds = [-1500, -340, (this.edge + 14 + 8) * TW + 1500, (this.edge + 14 + 36) * TH + 340];
     this.cameras.main.setBounds(...this.bounds);
+    this.setupLights();
     this.drawMap();
     this.decorate();
     this.marker = this.add.graphics().setDepth(-5);
@@ -56,12 +65,16 @@ export class World extends Base {
       if (r === ROAD[0] - 1 || r === ROAD[1] + 1) return odd ? 0xf6e8dc : 0xf0dfd2;
       if (r >= RIVER) return r === RIVER ? this.look.shore : this.look.water;
       if (inRect({ c, r }, PARK)) return 0xdcc0d0;
-      if (BLOCK_AT.slice(0, this.blocks).some((b, n) => inRect({ c, r }, blockRect(n)))) return this.look.lot[(c * 7 + r * 13 + 999) % 3];
+      if (BLOCK_AT.slice(0, this.blocks).some((b, n) => inRect({ c, r }, blockRect(n)))) return calm(this.look.lot, (c * 7 + r * 13 + 999) % 3);
       if (ui.state.city < 2 && r <= -3) return (c + 999) % 5 ? (r % 2 ? 0xc8e680 : 0xbcde76) : 0xcfa686; // sawah berpematang
-      return this.look.grass[(c * 5 + r * 11 + 999) % 4];
+      return calm(this.look.grass, (c * 5 + r * 11 + 999) % 4);
     }, g => {
-      // Kerikil di lahan, riak di sungai, lis trotoar.
+      // Bercak halus supaya tanah tidak terlihat seperti bidang rata, lalu kerikil, riak sungai, lis trotoar.
       const rnd = new Phaser.Math.RandomDataGenerator(['tanah']);
+      for (let n = 0; n < 5200; n++) {
+        const p = iso(rnd.realInRange(-8, this.edge + 12), rnd.realInRange(-6, RIVER - 0.5)), w = rnd.between(6, 34);
+        g.fillStyle(rnd.pick([0xffffff, 0x4a5a30]), rnd.realInRange(0.025, 0.06)).fillEllipse(p.x, p.y, w, w * 0.5);
+      }
       for (let n = 0; n < 1400; n++) {
         const c = rnd.realInRange(-8, this.edge + 12), r = rnd.realInRange(-6, 34), p = iso(c, r);
         if (r >= RIVER + 1) g.lineStyle(2, 0xbfe6f5, 0.45).lineBetween(p.x - 9, p.y, p.x + 9, p.y);
@@ -91,6 +104,10 @@ export class World extends Base {
         const house = rnd.frac() < 0.22;
         const image = this.art(p.x, p.y, house ? 'house' + rnd.between(0, 2) : rnd.pick([...this.look.deco, ...this.look.deco, 'beringin', 'bambu'])).setDepth(p.y);
         if (!house && image.frame.name.startsWith('tree')) this.sway(image, 1.6, 1800 + rnd.between(0, 900));
+        if (house) { // jendela menyala
+          this.pool(this.fixedLights, p.x, p.y - 12, 62, 40, 0xffc872, 0.5);
+          this.halo(p.x, p.y - 20, 40, 0xffc25a, 0.5);
+        }
       }
     }
     for (let n = 0; n < 420; n++) {
@@ -102,6 +119,9 @@ export class World extends Base {
     const arch = iso(GATE.c, GATE.r);
     this.art(arch.x, arch.y, 'gate_back').setDepth(iso(GATE.c, GATE.r - GATE.half).y);
     this.art(arch.x, arch.y, 'gate').setDepth(iso(GATE.c, GATE.r + GATE.half).y);
+    this.pool(this.fixedLights, arch.x, arch.y - 50, 170, 130, 0xffb45a, 0.85);
+    this.halo(arch.x, arch.y - 105, 190, 0xff9a3a, 0.28);
+    this.riverLights(-8, this.edge + 12);
     if (ui.state.city === 1) {
       [2, 13, 25, 39, 52].forEach((c, n) => {
         const p = iso(c, RIVER + 2.5 + (n % 2) * 2), boat = this.art(p.x, p.y, 'boat').setDepth(-60);
@@ -125,16 +145,16 @@ export class World extends Base {
           this.wires.push(curve);
           const hang = this.art((x + nx) / 2, (y + ny) / 2 - 32, 'lantern' + (k % 2)).setDepth(Math.max(y, ny));
           this.sway(hang, 6, 1300 + (k % 4) * 170);
-          this.lamps.push(this.add.circle(hang.x, hang.y + 12, 12, 0xff9a2a, 0.14).setDepth(9001).setBlendMode('ADD'));
+          this.lamp(hang.x, hang.y + 12);
         }
       };
       const roadSide = gate.north ? 2 : 0;
       pts.forEach((a, side) => {
-        if (side !== roadSide) fence(a, pts[(side + 1) % 4], side % 2 ? 6 : 8);
+        if (side !== roadSide) fence(a, pts[(side + 1) % 4], side % 2 ? 4 : 5);
       });
       const row = block.r + gate.edge;
       const cuts = [0, gate.in - GATE_HALF, gate.in + GATE_HALF, gate.out - GATE_HALF, gate.out + GATE_HALF, BW];
-      for (let k = 0; k < cuts.length; k += 2) fence(iso(block.c + cuts[k], row), iso(block.c + cuts[k + 1], row), Math.ceil((cuts[k + 1] - cuts[k]) / 1.9));
+      for (let k = 0; k < cuts.length; k += 2) fence(iso(block.c + cuts[k], row), iso(block.c + cuts[k + 1], row), Math.ceil((cuts[k + 1] - cuts[k]) / 3));
       [['pintu_masuk', gate.in], ['pintu_keluar', gate.out]].forEach(([frame, col]) => {
         const p = iso(block.c + col, row);
         this.art(p.x, p.y, frame).setDepth(p.y);
@@ -162,13 +182,9 @@ export class World extends Base {
 
   // ---------- isi peta yang bisa berubah ----------
   sync(s, selected) {
-    const light = lightAt(s.time);
-    this.overlay.setFillStyle(light.color, light.alpha);
     const blackout = s.incident?.type === 'listrik';
-    if (blackout) this.overlay.setFillStyle(0x05061a, 0.75);
-    const dark = !blackout && (s.time >= 1050 || s.time < 390);
-    this.lamps.forEach(l => l.setVisible(dark));
-    this.weatherFx(s.weather === 'gerimis' || s.incident?.type === 'hujan');
+    const raining = s.weather === 'gerimis' || s.incident?.type === 'hujan';
+    this.weatherFx(raining);
     this.incidentFx(s.incident);
     this.clouds.forEach(c => c.setVisible(s.time < 1020));
     this.trackCouriers(s);
@@ -181,8 +197,7 @@ export class World extends Base {
       this.signature = signature;
       this.rebuild(s, selected, open);
     }
-    this.stallViews.forEach(v => v.glow?.setVisible(dark && open));
-    this.stallViews.forEach(v => v.glow?.setVisible(dark && open));
+    this.light(s, blackout, raining);
     this.stallViews.forEach(v => v.site && this.progress(v.site, s.stalls[v.i]));
   }
 
@@ -190,17 +205,26 @@ export class World extends Base {
     this.items.forEach(o => { this.tweens.killTweensOf(o); o.destroy(); });
     this.items = [];
     this.stallViews = [];
+    this.stallLights = [];
+    this.halos = this.halos.filter(h => h.active);
     const add = (...o) => { this.items.push(...o); return o[0]; };
     const sign = (x, y, value) => {
       add(this.add.rectangle(x, y, 4, 20, 0x6b4a2f).setDepth(y),
-        this.label(x, y - 20, value, '#3a2a10', '#ffd35c').setDepth(y + 1));
+        this.label(x, y - 20, value, '#3a2a10', '#ffd35c')); // di atas peta cahaya supaya terbaca malam hari
     };
 
     BLOCK_AT.slice(0, this.blocks).forEach((b, n) => {
       if (s.blocks[n]) return;
+      // Lahan yang belum dibeli: tanah kosong berumput, bukan bidang gelap.
       const shade = this.add.graphics().setDepth(-6);
-      this.quad(shade, 0x1d2b1a, corners(blockRect(n)), 0.45);
+      this.quad(shade, 0x6f7f45, corners(blockRect(n)), 0.3);
+      shade.lineStyle(3, 0xfff1d6, 0.45).strokePoints(corners(blockRect(n)), true);
       add(shade);
+      const wild = new Phaser.Math.RandomDataGenerator(['kosong' + n]);
+      for (let k = 0; k < 40; k++) {
+        const t = iso(b.c + wild.realInRange(0.5, BW - 0.5), b.r + wild.realInRange(0.5, BH - 0.5));
+        add(this.art(t.x, t.y, wild.pick(['tuft', 'tuft', 'tuft', 'flower', 'rock'])).setDepth(-5.5));
+      }
       const p = center(blockRect(n));
       sign(p.x, p.y, `${BLOCKS[n].name}\n${rp(BLOCKS[n].price)}`);
     });
@@ -210,7 +234,7 @@ export class World extends Base {
     BLOCK_AT.slice(0, this.blocks).forEach((b, n) => {
       if (!s.blocks[n] || s.stalls.some((st, i) => st && blockOf(i) === n)) return;
       const p = center(blockRect(n));
-      add(this.label(p.x, p.y, '+ Ketuk lahan untuk membangun', '#ffffff', '#2f7d4a', 14).setDepth(p.y));
+      add(this.label(p.x, p.y, '+ Ketuk lahan untuk membangun', '#ffffff', '#2f7d4a', 14));
     });
     s.stalls.forEach((st, i) => {
       if (!st || !s.blocks[blockOf(i)]) return;
@@ -230,6 +254,8 @@ export class World extends Base {
     // Balai Pasar di utara lapangan; diketuk untuk membuka lembar Juragan.
     const hall = iso(-3.5, 4), stage = s.balai >= 10 ? 4 : s.balai >= 7 ? 3 : s.balai >= 4 ? 2 : 1;
     const balai = add(this.plate(hall.x, hall.y, `balai${stage}`, BALAI_FRAME).setDepth(hall.y).setInteractive({ useHandCursor: true }));
+    this.pool(this.stallLights, hall.x, hall.y - 30, 170, 115, 0xffc872, 0.85);
+    this.halo(hall.x, hall.y - 50, 150, 0xffb050, 0.2, add);
     balai.on('pointerup', pointer => { if (pointer.getDistance() < 10) ui.select({ kind: 'player' }); });
     add(this.label(hall.x, hall.y + 30, `Balai Pasar Lv${s.balai}${s.balaiWork ? ' · dikerjakan' : ''}`, '#3a2a10', '#ffd35c', 13));
     DECORATIONS.filter(d => s.decor.includes(d.id)).forEach((d, n) => {
@@ -298,6 +324,7 @@ export class World extends Base {
     this.stallViews.forEach(v => { if (v.open && v.parts.length) this.spin(v, time); });
     this.serveQueues(delta);
     this.animatePeople(time);
+    this.glow(time);
   }
 
   focus(block, instant) {
@@ -363,4 +390,4 @@ export class World extends Base {
   }
 }
 
-Object.assign(World.prototype, movementMethods, effectsMethods, stallViewsMethods, queueMethods);
+Object.assign(World.prototype, lightMethods, movementMethods, effectsMethods, stallViewsMethods, queueMethods);

@@ -11,6 +11,7 @@ import { $ } from '../ui/dom.js';
 export const movementMethods = {
   vehicle(name, from, to, duration, onComplete) {
     const bike = this.art(from.x, from.y, to.y < from.y ? `${name}_up` : name, 0.85).setFlipX(to.x < from.x);
+    this.headlight(bike);
     this.tweens.add({ targets: bike, x: to.x, y: to.y, duration, onUpdate: () => bike.setDepth(bike.y), onComplete: () => { bike.destroy(); onComplete?.(); } });
   },
 
@@ -36,6 +37,7 @@ export const movementMethods = {
         const start = iso(COURIER_FROM, ROAD[1] + 0.5);
         courier = { bike: this.art(start.x, start.y, 'courier', 0.85), tag: this.label(start.x, start.y - 92, '', '#ffffff', '#2f7d4a') };
         this.couriers.set(order, courier);
+        this.headlight(courier.bike);
       }
       const left = Math.max(0, order.at - now);
       courier.queue = n;

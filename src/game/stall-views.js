@@ -31,7 +31,7 @@ export const stallViewsMethods = {
     const type = st.type, ride = GOODS[type].size === 4, stocked = !!s.stock[GOODS[type].item], sealed = ride && st.kondisi <= 0;
     const view = { i, type, p, open: open && stocked && !sealed, parts: [] };
     this.stallViews.push(view);
-    view.glow = add(this.add.ellipse(p.x, p.y - 30, ride ? 220 : 120, ride ? 120 : 64, 0xff9a2a, 0.09).setDepth(9001).setBlendMode('ADD'));
+    if (view.open) this.stallLight(type, p, add);
     const seller = (x, y, depth) => {
       if (!open) return;
       view.seller = add(this.art(x, y, `seller${i % 4}_0`).setDepth(depth));
@@ -85,6 +85,16 @@ export const stallViewsMethods = {
     const trouble = sealed ? 'disegel' : !stocked ? 'stok habis' : GOODS[type].food && st.kondisi < 45 ? 'kotor' : ride && st.kondisi < 40 ? 'perlu servis' : '';
     const tag = add(this.label(p.x + 9, p.y - top, trouble || (st.level > 3 ? `Lv ${st.level}` : '★'.repeat(st.level)), trouble ? '#ffffff' : '#8a4b00', trouble ? '#c4402f' : '#fff1d0'));
     add(this.art(tag.x - tag.width / 2 - 8, tag.y, `icon_${GOODS[type].item}`, 0.62).setDepth(9501));
+  },
+
+  // Lapak yang buka paling terang; wahana berlampu warna-warni.
+  stallLight(type, p, add) {
+    const n = GOODS[type].size;
+    this.pool(this.stallLights, p.x, p.y - 26, n * 46 + 40, n * 30 + 36, 0xffdca0, 0.85);
+    this.halo(p.x, p.y - 46, n * 30 + 40, 0xffb050, 0.07, add);
+    if (n < 4) return;
+    [[-95, -60, 0xff5a7a], [95, -60, 0x5ac8ff], [-55, -170, 0xffd35c], [55, -170, 0x8dff9a]]
+      .forEach(([dx, dy, color]) => this.halo(p.x + dx, p.y + dy, 46, color, 0.32, add));
   },
 
   // Lokasi proyek: bangunan naik sedikit demi sedikit, ada perancah, tukang, dan debu.
@@ -151,6 +161,7 @@ export const stallViewsMethods = {
   facilityView(type, i, p, open, add) {
     this.stallViews.push({ i, type, p, open: false, parts: [] });
     add(this.building(p.x, p.y, type).setDepth(p.y));
+    if (open) this.pool(this.stallLights, p.x, p.y - 24, GOODS[type].size * 40 + 40, GOODS[type].size * 26 + 32, 0xfff0d0, 0.75);
     if (type !== 'panggung' || !open) return;
     // Penyanyi dan penonton bergoyang di depan panggung.
     [-30, 0, 30].forEach((dx, n) => {
