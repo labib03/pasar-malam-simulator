@@ -115,17 +115,6 @@ function umbul() {
   tube(w, [[px(2), px(70), px(5)], [px(12), px(62), px(5)], [px(17), px(46), px(5)]], px(2.6), '#fff4dc');
   return g;
 }
-function bunting() {
-  const g = group(), w = facing(g);
-  const point = k => [px(-56 + k * 112), px(-2 - Math.sin(k * Math.PI) * 12), 0];
-  tube(w, [0, 0.25, 0.5, 0.75, 1].map(point), px(0.9), '#6d4f7c');
-  for (let k = 0; k < 8; k++) {
-    const [x, y] = point((k + 0.5) / 8), flag = cone(w, px(6), px(14), ['#f4606a', '#fff4dc', '#ffd23f', '#3fc4b0'][k % 4], x, y - px(8), 0, 3);
-    flag.rotation.x = Math.PI;
-    flag.scale.z = 0.35;
-  }
-  return g;
-}
 function bamboo() {
   const g = group();
   [[-0.35, 3.3, 0.06], [0.05, 3.9, -0.03], [0.42, 2.9, -0.1]].forEach(([x, h, lean], n) => {
@@ -305,7 +294,6 @@ export const DECOR = {
   lantern0: [() => lantern('#ff5f57', gold), null, 1],
   lantern1: [() => lantern('#ffb02e', '#3fc4b0'), null, 1],
   umbul: [umbul, [7, 3], 1],
-  bendera: [bunting, null, 1],
   bambu: [bamboo, [20, 7], 0.92],
   bangku: [bench, [19, 6], 0.72],
   tuft: [tuft, null, 0.9],

@@ -106,6 +106,7 @@ export class World extends Base {
     }
     // Tiang lampu dan untaian lampu di sekeliling tiap blok.
     const wire = this.add.graphics().setDepth(-4);
+    this.wires = []; // dipakai juga untuk menggantung bendera acara
     BLOCK_AT.slice(0, this.blocks).forEach((block, n) => {
       const pts = corners(blockRect(n)), gate = gatesOf(n);
       // Untaian lampu dari titik a ke z, dibagi sekian ruas.
@@ -114,8 +115,10 @@ export class World extends Base {
         for (let k = 0; k < parts; k++) {
           const x = a.x + (z.x - a.x) * k / parts, y = a.y + (z.y - a.y) * k / parts;
           const nx = x + (z.x - a.x) / parts, ny = y + (z.y - a.y) / parts;
-          wire.lineStyle(1.2, 0x5a4232).strokePoints(new Phaser.Curves.QuadraticBezier(
-            new Phaser.Math.Vector2(x, y - 37), new Phaser.Math.Vector2((x + nx) / 2, (y + ny) / 2 - 26), new Phaser.Math.Vector2(nx, ny - 37)).getPoints(8));
+          const curve = new Phaser.Curves.QuadraticBezier(
+            new Phaser.Math.Vector2(x, y - 37), new Phaser.Math.Vector2((x + nx) / 2, (y + ny) / 2 - 26), new Phaser.Math.Vector2(nx, ny - 37));
+          wire.lineStyle(1.2, 0x5a4232).strokePoints(curve.getPoints(8));
+          this.wires.push(curve);
           const hang = this.art((x + nx) / 2, (y + ny) / 2 - 32, 'lantern' + (k % 2)).setDepth(Math.max(y, ny));
           this.sway(hang, 6, 1300 + (k % 4) * 170);
           this.lamps.push(this.add.circle(hang.x, hang.y + 12, 12, 0xff9a2a, 0.14).setDepth(9001).setBlendMode('ADD'));

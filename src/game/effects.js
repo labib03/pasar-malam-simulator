@@ -33,13 +33,14 @@ export const effectsMethods = {
       const p = iso(16, RIVER + 4);
       return add(this.label(p.x, p.y - 140, 'Pasar Saingan', '#ffffff', '#7a2f5f', 16));
     }
-    for (let c = 2; c < this.edge; c += 5) {
-      if (Math.abs(c - GATE.c) < 2.5) continue; // bendera tidak melintang di tiang gapura
-      [ROAD[0] - 1, ROAD[1] + 2].forEach(r => {
-        const p = iso(c, r);
-        add(this.art(p.x, p.y - 52, 'bendera', 1.3).setAngle(26.5).setDepth(p.y + 40));
-      });
-    }
+    // Bendera segitiga tergantung di kawat pagar: menyatu dengan tiang yang ada, tidak melintang di jalan.
+    const flags = add(this.add.graphics().setDepth(-3.9));
+    const colors = event.id === 'agustus' ? [0xe4483f, 0xfff6e6] : [0xe4483f, 0xffbd3e, 0x1e8a72, 0x5a8fe0];
+    let n = 0;
+    this.wires.forEach(curve => [0.18, 0.39, 0.61, 0.82].forEach(t => {
+      const { x, y } = curve.getPoint(t);
+      flags.fillStyle(colors[n++ % colors.length]).fillTriangle(x - 4.5, y, x + 4.5, y + 1, x, y + 11);
+    }));
     const gate = iso(GATE.c, GATE.r);
     add(this.label(gate.x, gate.y - 178, event.name, '#ffffff', '#c4402f', 15));
   },
