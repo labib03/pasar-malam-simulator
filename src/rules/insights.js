@@ -1,6 +1,7 @@
 // Ramalan pembeli dan saran: belanja, harga, dan bangunan berikutnya.
 import { UNLOCK, buildBlock, upgradeBlock } from './balai.js';
 import { FAIR_BY_LEVEL, FACILITY_MIN_STALLS, GOODS, ITEMS, OPEN, PATIENCE } from './constants.js';
+import { buyChance, wholesale } from './economy.js';
 import { marketFactor } from './market-events.js';
 import { crowdPerHour, stallWeights } from './simulation.js';
 import { fairPrice, fits, has, isOpen, isStall, stallCount, upgradeCost } from './stalls.js';
@@ -36,7 +37,29 @@ export function shoppingList(s) {
 // Harga yang disarankan: harga wajar hari ini, dibulatkan ke bawah 500.
 export const bestPrice = (s, st) => Math.max(500, Math.floor((fairPrice(st) * marketFactor(s.day, 'willing')) / 500) * 500);
 
-export const priceTips = s => s.stalls.map((st, plot) => (isStall(st) && st.price !== bestPrice(s, st) ? { plot, type: st.type, from: st.price, to: bestPrice(s, st) } : null)).filter(Boolean);
+// Harga "ramai": sekitar 80% harga wajar, supaya kira-kira 8 dari 10 yang mampir membeli.
+export const crowdPrice = (s, st) => Math.max(500, Math.floor((fairPrice(st) * marketFactor(s.day, 'willing') * 0.8) / 500) * 500);
+
+// Yang perlu diubah hanya harga kemahalan atau jauh terlalu murah; di antara ramai dan wajar itu pilihan pemain.
+export const priceTips = s => s.stalls.map((st, plot) => (isStall(st) && (st.price > bestPrice(s, st) || st.price < crowdPrice(s, st)) ? { plot, type: st.type, from: st.price, to: bestPrice(s, st) } : null)).filter(Boolean);
+
+// Dari 100 yang mampir: berapa membeli dan untungnya, di harga sekarang dan di harga ramai.
+export function browserTips(s) {
+  const at = (st, price) => {
+    const buyers = Math.round(100 * buyChance(price, fairPrice(st) * marketFactor(s.day, 'willing')));
+    return { price, buyers, profit: buyers * (price - wholesale(s, GOODS[st.type].item)) };
+  };
+  return s.stalls.map((st, plot) => {
+    if (!isStall(st) || st.price <= crowdPrice(s, st) || crowdPrice(s, st) <= wholesale(s, GOODS[st.type].item)) return null;
+    return { plot, type: st.type, now: at(st, st.price), crowd: at(st, crowdPrice(s, st)) };
+  }).filter(Boolean);
+}
+
+export function applyCrowdPrices(s) {
+  const tips = browserTips(s);
+  tips.forEach(t => { s.stalls[t.plot].price = t.crowd.price; });
+  return tips.length > 0;
+}
 
 export function applyPrices(s) {
   const tips = priceTips(s);

@@ -648,3 +648,14 @@ test('Malam Ujian menunggu pemain: tidak dinilai saat game ditutup', () => {
   r.tick(s, 1, Math.random, true);
   assert(s.exam && s.rank === 1 && !s.examAfter);
 });
+
+test('saran harga ramai menaikkan peluang beli tanpa diminta balik ke harga wajar', () => {
+  const s = r.newState();
+  s.stalls[0] = { type: 'esteh', level: 1, price: 4000, kondisi: 100 };
+  const [tip] = r.browserTips(s);
+  assert(tip.crowd.price < 4000 && tip.crowd.buyers > tip.now.buyers);
+  assert(r.applyCrowdPrices(s));
+  assert.equal(s.stalls[0].price, tip.crowd.price);
+  assert.deepEqual(r.browserTips(s), []);
+  assert.deepEqual(r.priceTips(s), []);
+});

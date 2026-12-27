@@ -89,6 +89,8 @@ export function advice(report) {
     lost: r.pricey, text: `${GOODS[r.type].name}: ${r.pricey} batal karena harga Rp${r.price.toLocaleString('id-ID')} di atas wajar Rp${r.fair.toLocaleString('id-ID')}.`,
   }));
   tips.sort((a, b) => b.lost - a.lost);
+  const looked = rows.reduce((sum, r) => sum + (r.browsing ?? 0), 0);
+  if (looked >= 5 && looked >= report.visitors * 0.2) tips.push({ lost: 0, text: `${looked} pembeli cuma lihat-lihat. Turunkan harga sedikit (lihat Saran), atau tingkatkan lapak supaya harga wajarnya naik.` });
   const spoiledValue = (report.spoiled ?? []).reduce((sum, x) => sum + x.value, 0);
   if (spoiledValue) tips.push({ lost: 0, text: `Bahan basi senilai Rp${spoiledValue.toLocaleString('id-ID')}. Beli bahan segar secukupnya, atau bangun Gudang Es.` });
   if (report.incident) tips.push({ lost: 0, text: report.incident.text });

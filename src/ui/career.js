@@ -2,7 +2,7 @@
 import { BALAI_COST, BUILDER_COINS, MAX_BUILDERS, UNLOCK, WORK_MINUTES, balaiBlock, busyBuilders, hireBuilder, rush, rushCost, upgradeBalai } from '../rules/balai.js';
 import { GOODS, ITEMS, MAX_LEVEL } from '../rules/constants.js';
 import { buyMarket, deliveryPrice, marketOpen, orderDelivery, wholesale } from '../rules/economy.js';
-import { applyPrices, buildTips, cautions, demand, forecast, priceTips, shoppingList } from '../rules/insights.js';
+import { applyCrowdPrices, applyPrices, browserTips, buildTips, cautions, demand, forecast, priceTips, shoppingList } from '../rules/insights.js';
 import { marketEventOn } from '../rules/market-events.js';
 import { AWARDS, DECORATIONS, EXAMS, EXAM_FEE, RANKS, RANK_PERKS, atCap, buyDecor, dailyTarget, examBlock, levelOf, rankBonus, takeExam, xpFor } from '../rules/progress.js';
 import { blockOf } from '../rules/places.js';
@@ -131,6 +131,15 @@ export const careerMethods = {
     if (prices.length) {
       this.section(box, 'Harga jual', el('ul', 'checklist', ...prices.map(t => el('li', '', `${GOODS[t.type].name}: ${rp(t.from)} → ${rp(t.to)}`))));
       this.button(box, 'Terapkan harga yang disarankan', () => this.act(applyPrices(s), 'Harga disesuaikan.'), 'primary wide');
+    }
+
+    const lookers = browserTips(s);
+    if (lookers.length) {
+      this.section(box, 'Supaya tidak cuma lihat',
+        el('p', 'small', `${s.night.browsing ? `Malam ini ${s.night.browsing} pembeli cuma lihat. ` : ''}Peluang beli hanya ditentukan harga. Dari 100 yang mampir:`),
+        el('ul', 'checklist', ...lookers.map(t => el('li', '', `${GOODS[t.type].name}: ${rp(t.now.price)} → ${t.now.buyers} beli, untung ${rp(t.now.profit)}. ${rp(t.crowd.price)} → ${t.crowd.buyers} beli, untung ${rp(t.crowd.profit)}.`))),
+        el('p', 'small', 'Pembeli lebih banyak berarti stok lebih cepat habis dan antrean lebih panjang. Meningkatkan level lapak juga menaikkan harga wajar, jadi harga yang sama terasa lebih murah.'));
+      this.button(box, 'Terapkan harga ramai', () => this.act(applyCrowdPrices(s), 'Harga ramai diterapkan.'), 'wide');
     }
 
     const ideas = buildTips(s);
