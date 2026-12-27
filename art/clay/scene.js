@@ -5,6 +5,7 @@ import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { DenoiseMaterial, WebGLPathTracer, GradientEquirectTexture } from 'three-gpu-pathtracer';
 import { scene, mat, gold, glass, glow, add, box, ball, cyl, pill, torus, puck, tube, sign, canopy, limb, character } from './kit.js';
 import { PPU, STALLS, RIDES } from './pack2.js';
+import { FACILITIES, KIOSKS, VEHICLES } from './pack3.js';
 
 const query = new URLSearchParams(location.search);
 const SET = query.get('set'), SAMPLES = Number(query.get('samples'));
@@ -197,6 +198,17 @@ if (SET === 'people') {
   item('beringin', () => { const g = banyan(); scene.add(g); return g; }, [36, 11]);
 } else if (SET === 'rides') {
   Object.entries(RIDES).forEach(([name, [make, shadow]]) => item(name, () => { const g = make(); scene.add(g); return g; }, shadow));
+} else if (SET === 'facilities') {
+  Object.entries(FACILITIES).forEach(([name, make]) => item(name, () => { const g = make(); g.scale.setScalar(name === 'panggung' ? 0.9 : 0.82); scene.add(g); return g; }, [name === 'panggung' ? 70 : 42, name === 'panggung' ? 24 : 17]));
+} else if (SET === 'kiosks') {
+  Object.entries(KIOSKS).forEach(([name, make]) => {
+    let made;
+    const parts = () => (made ??= make());
+    item(name, () => { const g = parts().base; scene.add(g); return g; }, [62, 26]);
+    item(`${name}_front`, () => { const g = parts().front; scene.add(g); return g; }, null);
+  });
+} else if (SET === 'vehicles') {
+  Object.entries(VEHICLES).forEach(([name, make]) => item(name, () => { const g = make(); scene.add(g); return g; }, [30, 11]));
 } else {
   const kinds = SET === 'stalls2' ? ['cilok', 'jagung', 'gelang'] : ['nasgor', 'mainan', 'pancing', 'sate', 'martabak'];
   const size = SET === 'stalls2' ? 2 : 3;
