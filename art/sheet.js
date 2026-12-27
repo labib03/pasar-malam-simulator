@@ -1,5 +1,5 @@
 // Menyusun semua aset jadi satu lembar SVG + frames.json.
-// Alur: `node art/sheet.js` -> ekspor sheet.svg ke sheet.png (skala 2) di VectorCraft -> `node art/pack.js`.
+// Alur: `node art/sheet.js` -> `python art/render.py` (sheet.svg -> sheet.png skala 2) -> `node art/pack.js`.
 // 1 satuan SVG = 1 satuan dunia game.
 // Gaya: bentuk melengkung, gradasi lembut (cahaya dari kiri atas), garis tepi berwarna (bukan hitam).
 const fs = require('fs');
@@ -34,7 +34,7 @@ const shadow = (x, y, rx, ry) => O(x, y, rx, ry, '#2e1a47', 0.14) + O(x, y, rx *
 const at = (x, y, body, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})">${[body].flat(9).join('')}</g>`;
 
 // Penyusunan rak: frame = [x, y, lebar, tinggi, jangkarX, jangkarY].
-const SHEET_W = 1400, frames = {}, out = [];
+const SHEET_W = 2000, frames = {}, out = [];
 let cx = 0, cy = 0, rowH = 0;
 function add(name, w, h, ax, ay, body) {
   if (cx + w > SHEET_W) { cx = 0; cy += rowH + 4; rowH = 0; }
@@ -286,11 +286,12 @@ add('ring', 200, 200, 100, 100, [
   L('M19 19 v9', dark(c, 0.3), 1.6), P('M4 27 h30 q0 9 -9 9 h-12 q-9 0 -9 -9 Z', c), E(19, 4, 3, 3, GOLD),
 ]));
 
+const meat = (x, y) => [E(x, y, 13, 8, '#c4473f'), O(x - 3, y - 2, 5, 2.5, '#f7b7a8', 0.9), E(x + 9, y + 2, 4, 3.5, '#fff1d0')];
 // ---------- kios pasar induk: atap genteng seng, rak bertingkat ----------
 const sack = (x, y, fill, grain) => [P(`M${x - 10} ${y - 16} Q${x - 15} ${y} ${x - 9} ${y + 2} Q${x} ${y + 5} ${x + 9} ${y + 2} Q${x + 15} ${y} ${x + 10} ${y - 16} Z`, fill),
   E(x, y - 16, 10.5, 4.5, grain), [[-4, -17], [3, -18], [0, -15], [6, -16]].map(([dx, dy]) => O(x + dx, y + dy, 2, 1.5, light(grain, 0.4)))];
 const jerry = (x, y, c) => [P(`M${x - 10} ${y - 30} h13 l7 7 v23 q0 3 -3 3 h-17 q-3 0 -3 -3 v-27 q0 -3 3 -3 Z`, c), L(`M${x - 7} ${y - 33} h8`, dark(c, 0.3), 3.5), L(`M${x - 7} ${y - 16} l12 9 M${x + 5} ${y - 16} l-12 9`, light(c, 0.35), 2)];
-[['SEMBAKO', '#1f9b8a'], ['BAHAN MASAK', '#d9573c'], ['GROSIR MAINAN', '#7a56c9'], ['SOLAR', '#56607a']].forEach(([label, color], n) =>
+[['SEMBAKO', '#1f9b8a'], ['BAHAN MASAK', '#d9573c'], ['GROSIR MAINAN', '#7a56c9'], ['SOLAR', '#56607a'], ['DAGING', '#b0362a']].forEach(([label, color], n) =>
   stall(`vendor${n}`, 3, label, color, (x, y, w, front) => ({
     base: [bambooPole(x - w - 4, y - 14, y - 96), bambooPole(x + w + 4, y - 14, y - 96),
       R(x - w + 4, y - 88, 2 * w - 8, 52, '#e8c48c', 4), [-70, -52].map(dy => L(`M${x - w + 8} ${y + dy} h${2 * w - 16}`, '#a5713f', 4)),
@@ -299,39 +300,93 @@ const jerry = (x, y, c) => [P(`M${x - 10} ${y - 30} h13 l7 7 v23 q0 3 -3 3 h-17 
       counter(x, front, w, color),
       P(`M${x - w - 18} ${y - 90} L${x - w - 4} ${y - 122} Q${x} ${y - 130} ${x + w + 4} ${y - 122} L${x + w + 18} ${y - 90} Q${x} ${y - 80} ${x - w - 18} ${y - 90} Z`, color),
       [-3, -2, -1, 0, 1, 2, 3].map(k => L(`M${x + k * 15} ${y - 125 + Math.abs(k)} L${x + k * 19} ${y - 86 + Math.abs(k) * 1.2}`, dark(color, 0.3), 1.8))],
-    goods: n === 3 ? [jerry(x - 30, y - 20, '#4a9be0'), jerry(x - 4, y - 14, '#e5584a'), jerry(x + 28, y - 24, '#f7c948')]
+    goods: n === 4 ? [meat(x - 30, y - 24), meat(x - 4, y - 14), meat(x + 27, y - 27),
+      L(`M${x - 40} ${y - 74} h80`, '#6a7187', 3), [-30, -8, 14, 36].map(dx => [L(`M${x + dx} ${y - 74} v7`, '#6a7187', 1.4), E(x + dx, y - 58, 5, 10, '#d9604c'), O(x + dx - 1.5, y - 61, 1.5, 3, '#fff1d0', 0.7)])]
+      : n === 3 ? [jerry(x - 30, y - 20, '#4a9be0'), jerry(x - 4, y - 14, '#e5584a'), jerry(x + 28, y - 24, '#f7c948')]
       : [sack(x - 30, y - 24, '#d9b36c', ['#fff1d0', '#e5584a', '#ff8fb4'][n]), sack(x - 3, y - 14, '#c99a58', ['#c98a32', '#7fbf5a', '#4a9be0'][n]), sack(x + 27, y - 26, '#d9b36c', ['#ffffff', '#f7c948', '#7fbf5a'][n])],
   })));
 
 // ---------- kendaraan ----------
-// Digambar tampak samping (depan di kanan), lalu dimiringkan mengikuti sumbu jalan isometrik.
-const tyre = x => [E(x, 56, 11, 11, '#3b3050'), E(x, 56, 6, 6, '#cfd6e4'), O(x, 56, 2, 2, '#5a5470'), L(`M${x - 4} 56h8 M${x} 52v8`, '#8a86a0', 0.9)];
-const scooter = c => [tyre(16), tyre(72),
-  L('M71 55 L63 24', '#6a6480', 4),
-  P('M62 47 Q72 39 84 51 Q76 48 62 53 Z', c),
-  P('M4 49 C3 37 14 31 27 32 L40 33 C45 35 46 44 51 49 L62 49 C62 38 58 28 60 22 Q64 17 69 21 C70 34 74 40 72 46 C66 47 62 52 61 58 L30 58 C28 46 14 43 4 49 Z', c),
-  F('M9 41 Q17 34 30 36 Q18 37 11 45 Z', '#ffffff', 0.45), L('M33 55.5 L58 55.5', '#3b3050', 3),
-  P('M11 32 Q11 27 19 27 L39 28 Q45 29 42 33 L15 34 Q11 34 11 32 Z', '#3b3050'),
-  L('M63 23 L58 15', '#6a6480', 3), L('M54 15 L64 13', '#3b3050', 4.5), E(69, 25, 4, 4.8, '#ffe9a0'), E(6, 43, 2.6, 3.4, RED)];
-// Pengendara duduk, tampak samping: paha mendatar, kaki di pijakan, tangan di setang.
-const limbPath = (d, c, w) => [L(d, dark(c, 0.45), w + 1.8), L(d, c, w)];
-const driver = (jacket, helmet, pants = '#3f4470') => [
-  limbPath('M24 28 Q36 27 47 33', pants, 8), limbPath('M47 33 L49 49', pants, 7), E(52, 52, 6, 3.4, '#5b3a35'),
-  P('M19 30 C17 16 24 6 35 7 C43 8 44 16 39 22 L31 31 Q24 34 19 30 Z', jacket),
-  F('M23 24 Q23 13 31 10 Q27 18 27 27 Z', '#ffffff', 0.25),
-  limbPath('M34 13 Q39 23 47 22 L57 15', jacket, 5.5), E(58, 15, 2.8, 2.8, '#f4c197'),
-  E(39, -2, 10, 10, '#f4c197'), O(45, -1, 1.5, 2.1, INK), O(44, 3.5, 2.2, 1.4, '#ff7a6b', 0.45), L('M46 5 q2 0.5 3 -0.8', '#8a3f3a', 1.1), O(49, 0.5, 1.6, 1.5, '#f4c197'),
-  P('M28 2 C24 -16 52 -18 51 -4 Q46 -7 41 -5 Q37 -4 36 4 Q31 7 28 2 Z', helmet), F('M31 -5 Q34 -13 43 -12 Q36 -9 34 -3 Z', '#ffffff', 0.4),
-  L('M36 4 Q39 8 44 8', '#3b3050', 1.2),
-];
-const tilted = (slope, body) => `<g transform="matrix(1 ${slope} 0 1 4 ${33 - slope * 44})">${[body].flat(9).join('')}</g>`;
-const parcel = [R(-3, 8, 25, 23, '#2fa56a', 5), L('M1 15 h17 M9.5 9 v21', '#fff1d0', 2.4), E(9.5, 19, 4, 4, GOLD)];
-[['', 0.5], ['_up', -0.5]].forEach(([suffix, slope]) => {
-  add(`rider${suffix}`, 96, 132, 48, 100, [shadow(48, 100, 34, 11), tilted(slope, [scooter('#e5584a'), driver('#f08a4b', '#2f9b8a')])]);
-  add(`courier${suffix}`, 96, 132, 48, 100, [shadow(48, 100, 34, 11), tilted(slope, [scooter('#2fa56a'), parcel, driver('#43a047', '#1f6b3a')])]);
+// Model 3D kecil: f = ke depan, s = ke samping (positif = sisi yang terlihat), h = tinggi.
+// d = 1 melaju ke kanan bawah (tampak depan), d = -1 ke kanan atas (tampak belakang).
+function vehicle(d, { body, rider, parcel }) {
+  const at3 = (f, s, h) => [60 + f * 0.9 - s * 0.9 * d, 106 + f * 0.45 * d + s * 0.45 - h];
+  const pts = list => list.map(p => at3(...p).join(' ')).join(' L');
+  // Sisi bersudut tumpul supaya bodinya terlihat membulat, bukan balok.
+  const face = (list, c, o = {}) => {
+    const q = list.map(p => at3(...p)), n = q.length;
+    const near = (a, b) => {
+      const k = Math.min(0.42, 6 / (Math.hypot(b[0] - a[0], b[1] - a[1]) || 1));
+      return `${a[0] + (b[0] - a[0]) * k} ${a[1] + (b[1] - a[1]) * k}`;
+    };
+    const d0 = q.map((p, i) => `${i ? 'L' : 'M'}${near(p, q[(i + n - 1) % n])} Q${p.join(' ')} ${near(p, q[(i + 1) % n])}`).join(' ');
+    return P(`${d0} Z`, c, { 'stroke-width': 1.2, ...o });
+  };
+  // Balok berujung lancip: hanya sisi yang menghadap pemirsa yang digambar.
+  const block = (f0, f1, w, h0, h1, c, taper = 0) => {
+    const end = d > 0 ? f1 : f0;
+    return [
+      face([[f0, w, h0], [f1, w, h0], [f1, w, h1 - taper], [f0, w, h1]], c),
+      face([[end, w, h0], [end, -w, h0], [end, -w, end === f1 ? h1 - taper : h1], [end, w, end === f1 ? h1 - taper : h1]], dark(c, 0.2)),
+      face([[f0, w, h1], [f1, w, h1 - taper], [f1, -w, h1 - taper], [f0, -w, h1]], light(c, 0.28)),
+    ];
+  };
+  const tube = (list, c, width) => [L(`M${pts(list)}`, dark(c, 0.45), width + 2.4), L(`M${pts(list)}`, c, width), L(`M${pts(list)}`, light(c, 0.3), width * 0.25)];
+  const dot = (f, s, h, rx, ry, c) => E(...at3(f, s, h), rx, ry, c);
+  const wheel = f => {
+    const [x, y] = at3(f, 0, 12), tilt = `rotate(${-24 * d} ${x} ${y})`;
+    return [E(x, y, 9.5, 13, '#35304a', { transform: tilt, 'stroke-width': 1.6 }), E(x + 1.5, y, 5, 7.5, '#c9d1e0', { transform: tilt }),
+      O(x + 1.5, y, 2, 3, '#5a5470')];
+  };
+
+  const rearBody = [block(-36, -4, 9, 13, 33, body, -2), tube([[-33, 9.5, 22], [-10, 9.5, 20]], '#fff1d0', 2)];
+  const seat = block(-31, 1, 8, 33, 38, '#3b3050');
+  const floor = block(-5, 17, 10, 9, 15, dark(body, 0.12));
+  const shield = [block(15, 24, 11, 13, 47, body, 3), d > 0 ? [dot(25, 0, 30, 3, 6, '#fff1d0')] : []];
+  const fender = block(19, 36, 6, 22, 28, body, 4);
+  const column = tube([[25, 0, 36], [19, 0, 57]], '#6a6480', 4);
+  const handlebar = [tube([[18, -17, 57], [19, 0, 58], [18, 17, 57]], '#3b3050', 3.4),
+    [-1, 1].map(side => [tube([[18, side * 13, 58], [17, side * 16, 66]], '#6a6480', 1.6), dot(17, side * 16, 67, 3.4, 3, '#cdeaf6')])];
+  const lamp = d > 0 ? [dot(25, 0, 49, 5.5, 6, '#ffe9a0'), O(...at3(25.5, 0, 49), 11, 12, '#ffd873', 0.28)] : [];
+  const tail = d < 0 ? [dot(-37, 0, 27, 5, 3.6, RED), face([[-37, -5, 15], [-37, 5, 15], [-37, 5, 21], [-37, -5, 21]], '#f4f4f4')] : [];
+  const box3 = parcel ? [block(-39, -23, 10, 38, 57, '#2fa56a'), tube([[-39, 10.5, 50], [-23, 10.5, 50]], '#fff1d0', 2),
+    dot(-31, 10.5, 43.5, 3.4, 3.4, GOLD)] : [];
+
+  const leg = side => rider ? [tube([[-12, side * 6, 41], [7, side * 9, 39]], rider.pants, 9), tube([[7, side * 9, 39], [11, side * 9, 19]], rider.pants, 7.5),
+    dot(14, side * 9, 17, 6, 4, '#5b3a35')] : [];
+  const arm = side => rider ? [tube([[-6, side * 10, 58], [6, side * 15, 51], [17, side * 14, 58]], rider.jacket, 6), dot(18, side * 13.5, 58, 3.4, 3.4, '#f4c197')] : [];
+  const torso = rider ? [face([[-18, 9, 39], [-4, 10, 39], [1, 10, 62], [-11, 9, 66]], rider.jacket),
+    face(d > 0 ? [[-4, 10, 39], [-4, -10, 39], [1, -10, 62], [1, 10, 62]] : [[-18, 9, 39], [-18, -9, 39], [-11, -9, 66], [-11, 9, 66]], dark(rider.jacket, 0.14)),
+    face([[-11, 9, 66], [1, 10, 62], [1, -10, 62], [-11, -9, 66]], light(rider.jacket, 0.2))] : [];
+  let head = [];
+  if (rider) {
+    const [x, y] = at3(-3, 0, 78);
+    head = d > 0
+      ? [E(x, y, 11.5, 11.5, '#f4c197'), O(x - 0.5, y + 1, 1.7, 2.3, INK), O(x + 7, y + 3, 1.6, 2.2, INK), O(x - 4.5, y + 5.5, 2.4, 1.5, '#ff7a6b', 0.45),
+        L(`M${x + 1} ${y + 7.5} q2.5 2 5 0.8`, '#8a3f3a', 1.3),
+        P(`M${x - 13} ${y + 2} C${x - 16} ${y - 19} ${x + 15} ${y - 19} ${x + 13} ${y + 1} Q${x + 4} ${y - 7} ${x - 3} ${y - 4} Q${x - 8} ${y - 1} ${x - 8} ${y + 8} Q${x - 13} ${y + 8} ${x - 13} ${y + 2} Z`, rider.helmet),
+        F(`M${x - 9} ${y - 6} Q${x - 6} ${y - 13} ${x + 3} ${y - 12} Q${x - 4} ${y - 10} ${x - 6} ${y - 4} Z`, '#ffffff', 0.45)]
+      : [E(x, y + 3, 10, 10, '#f4c197'),
+        P(`M${x - 13} ${y + 4} C${x - 16} ${y - 18} ${x + 15} ${y - 18} ${x + 13} ${y + 4} Q${x} ${y + 11} ${x - 13} ${y + 4} Z`, rider.helmet),
+        L(`M${x + 4} ${y - 12} Q${x + 7} ${y - 3} ${x + 5} ${y + 7}`, '#fff1d0', 2.2),
+        F(`M${x - 9} ${y - 4} Q${x - 6} ${y - 11} ${x + 1} ${y - 11} Q${x - 5} ${y - 7} ${x - 6} ${y - 2} Z`, '#ffffff', 0.45)];
+  }
+  const [sx, sy] = at3(0, 0, 0);
+  const shade = `<g transform="rotate(${27 * d} ${sx} ${sy})">${shadow(sx, sy, 48, 15)}</g>`;
+  // Urutan gambar dari yang paling jauh ke yang paling dekat.
+  return [shade, ...(d > 0
+    ? [wheel(-24), rearBody, box3, seat, floor, leg(-1), arm(-1), torso, leg(1), shield, column, wheel(27), fender, lamp, handlebar, arm(1), head]
+    : [wheel(27), fender, column, handlebar, shield, lamp, floor, leg(-1), arm(-1), wheel(-24), rearBody, seat, leg(1), torso, arm(1), head, box3, tail])];
+}
+const red = '#e5584a', green = '#2fa56a';
+const driver = { jacket: '#f08a4b', helmet: '#2f9b8a', pants: '#3f4470' };
+const kurir = { jacket: '#43a047', helmet: '#1f6b3a', pants: '#3f4470' };
+[['', 1], ['_up', -1]].forEach(([suffix, d]) => {
+  add(`rider${suffix}`, 120, 144, 60, 106, vehicle(d, { body: red, rider: driver }));
+  add(`courier${suffix}`, 120, 144, 60, 106, vehicle(d, { body: green, rider: kurir, parcel: true }));
 });
-add('courierbike', 96, 132, 48, 100, [shadow(48, 100, 34, 11), tilted(0.5, [scooter('#2fa56a'), parcel])]);
-add('motor', 96, 132, 48, 100, [shadow(48, 100, 34, 11), tilted(0.5, scooter('#e5584a'))]);
+add('courierbike', 120, 144, 60, 106, vehicle(1, { body: green, parcel: true }));
+add('motor', 120, 144, 60, 106, vehicle(1, { body: red }));
 
 // ---------- hiasan ----------
 const blob = (x, y, r, c) => P(`M${x - r} ${y} C${x - r * 1.25} ${y - r * 0.7} ${x - r * 0.55} ${y - r * 1.15} ${x - r * 0.15} ${y - r * 0.85} C${x + r * 0.1} ${y - r * 1.35} ${x + r * 0.95} ${y - r * 1.05} ${x + r * 0.85} ${y - r * 0.45} C${x + r * 1.35} ${y - r * 0.2} ${x + r * 1.15} ${y + r * 0.65} ${x + r * 0.55} ${y + r * 0.6} C${x + r * 0.3} ${y + r * 1.05} ${x - r * 0.45} ${y + r} ${x - r * 0.6} ${y + r * 0.65} C${x - r * 1.15} ${y + r * 0.75} ${x - r * 1.3} ${y + r * 0.25} ${x - r} ${y} Z`, c);
@@ -383,6 +438,183 @@ icon('beras', [sack(22, 34, '#d9b36c', '#ffffff'), E(33, 34, 6, 7.5, '#f7e3c4')]
 icon('boneka', [bear(22, 30, '#c98a54')]);
 icon('hadiah', [R(8, 18, 28, 20, '#e5584a', 3), R(6, 14, 32, 7, '#f06a5a', 2), R(19, 14, 6, 24, '#f7c948', 1), L('M22 13 Q10 2 14 13 M22 13 Q34 2 30 13', '#f7c948', 3.5)]);
 icon('solar', [jerry(22, 38, '#f7b23b')]);
+
+// ---------- fasilitas (petak 2x2) ----------
+function hut(name, roof, wall, label, extra) {
+  add(name, 144, 170, 72, 140, [
+    shadow(72, 145, 62, 30), box(72, 166, 46, 46, light(wall, 0.3), wall),
+    P('M12 80 Q42 92 72 114 L72 40 Z', roof), P('M72 114 Q102 92 132 80 L72 40 Z', dark(roof, 0.22)), L('M72 41 L72 112', light(roof, 0.35), 3),
+    extra, plank(72, 150, label, dark(roof, 0.18)),
+  ]);
+}
+const door = (x, y, c) => [P(`M${x} ${y} l14 7 v-30 l-14 -7 Z`, c), O(x + 10, y - 12, 1.3, 1.6, GOLD)];
+hut('toilet', '#4a7ab0', '#dbeaf5', 'TOILET', [door(34, 132, '#4a9be0'), door(52, 141, '#e86a9a'), R(84, 118, 20, 16, '#fff1d0', 3), T(94, 130, 10, 'WC', '#2f5f8f')]);
+hut('sampah', '#4c8f57', '#e2eccd', 'KEBERSIHAN', [door(36, 133, '#8a5a3c'),
+  [[92, 142, '#3fa35c'], [108, 134, '#f7c948'], [124, 126, '#4a9be0']].map(([x, y, c]) => [R(x - 7, y - 18, 14, 20, c, 3), R(x - 9, y - 22, 18, 5, dark(c, 0.15), 2)])]);
+hut('info', '#d9873b', '#fbe9c8', 'INFORMASI', [P('M34 128 l30 15 v-28 l-30 -15 Z', '#cdeaf6'), E(98, 112, 11, 11, '#4a9be0'), T(98, 117, 14, 'i'),
+  P('M108 72 l20 -10 v24 l-20 -8 Z', '#e5584a'), R(101, 71, 8, 8, '#56607a', 2)]);
+hut('keamanan', '#56607a', '#e4e8f2', 'KEAMANAN', [door(40, 135, '#56607a'), P('M82 116 l24 -12 v18 l-24 12 Z', '#cdeaf6'),
+  E(72, 36, 6, 6, '#e5584a'), O(72, 36, 11, 11, '#ff6a5a', 0.3), at(104, 158, person({ shirt: '#56607a', hat: '#2f2a4f' }))]);
+add('mushola', 144, 170, 72, 140, [
+  shadow(72, 145, 62, 30), box(72, 166, 46, 46, '#f4f7ee', '#eef3e4'),
+  P('M36 84 C34 50 58 44 72 30 C86 44 110 50 108 84 Q72 104 36 84 Z', '#3fa88f'), F('M46 78 Q46 56 66 44 Q56 62 56 80 Z', '#ffffff', 0.3),
+  L('M72 30 v-12', GOLD, 2.5), P('M70 10 a7 7 0 1 0 9 9 a5.5 5.5 0 1 1 -9 -9 Z', GOLD),
+  P('M40 137 v-20 q7 -12 14 4 v23 Z', '#8a5a3c'), P('M88 141 v-20 q7 -14 14 -4 v17 Z', '#cdeaf6'), plank(72, 150, 'MUSHOLA', '#2c7a67'),
+]);
+add('panggung', 208, 210, 104, 164, [
+  shadow(104, 170, 100, 46), box(104, 206, 86, 24, '#c98a54', '#8a4a5f'),
+  P('M36 140 V56 Q104 30 172 56 V140 Q104 116 36 140 Z', '#5b2f6b'),
+  [0, 1, 2, 3, 4, 5].map(k => L(`M${52 + k * 21} ${54 - Math.sin(k / 5 * Math.PI) * 8} v${74 - Math.sin(k / 5 * Math.PI) * 14}`, '#7a4090', 5)),
+  bambooPole(30, 150, 38), bambooPole(178, 150, 38),
+  P('M22 44 Q104 4 186 44 L182 62 Q104 26 26 62 Z', '#e5584a'), T(104, 41, 13, 'PANGGUNG'),
+  [0, 1, 2, 3, 4, 5, 6].map(k => bulb(50 + k * 18, 56 - Math.sin((k + 1) / 8 * Math.PI) * 14)),
+  [[30, 150], [178, 150]].map(([x, y]) => [R(x - 13, y - 26, 26, 34, '#3b3050', 4), E(x, y - 4, 8, 8, '#6a6480'), E(x, y - 19, 4, 4, '#6a6480')]),
+]);
+add('bendera', 120, 40, 60, 6, [L('M4 4 Q60 22 116 4', INK, 1.2),
+  [0, 1, 2, 3, 4, 5, 6].map(k => { const x = 14 + k * 15, y = 7 + Math.sin((k + 0.7) / 7.4 * Math.PI) * 9;
+    return [P(`M${x - 6} ${y} h12 v7 h-12 Z`, '#e5584a'), P(`M${x - 6} ${y + 7} h12 l-6 9 Z`, '#fff1d0')]; })]);
+add('boat', 110, 76, 55, 58, [O(55, 62, 50, 8, '#ffffff', 0.35), P('M6 44 Q20 66 55 66 Q92 66 104 42 Q55 56 6 44 Z', '#b8794a'),
+  P('M14 46 Q55 56 96 45 Q55 62 14 46 Z', '#e5584a'), L('M52 50 V8', '#7a4d33', 3), P('M54 10 Q86 26 54 42 Z', '#fff1d0'), P('M50 14 Q30 28 50 40 Z', '#f7c948')]);
+[['#8fa3c4', 0], ['#c49a8f', 1]].forEach(([c, n]) => add(`tower${n}`, 120, 230, 60, 196, [
+  shadow(60, 200, 56, 22), box(60, 222, 44, 170 - n * 30, light(c, 0.3), c),
+  Array.from({ length: 7 - n }, (_, k) => [L(`M24 ${196 - k * 22} L54 ${211 - k * 22}`, '#ffe9a0', 5), L(`M66 ${211 - k * 22} L96 ${196 - k * 22}`, '#ffd873', 5)]),
+  L(`M60 ${8 + n * 30} v18`, INK, 2), E(60, 8 + n * 30, 3, 3, '#e5584a'),
+]));
+
+// ---------- tukang dan tumpukan bahan ----------
+const tukang = hit => [shadow(28, 70, 15, 5), at(28, 70, [person({ shirt: '#f08a4b', pants: '#3f4470' }),
+  P('M-11 -47 Q-11 -61 0 -60 Q11 -61 11 -47 Z', '#ffc94d'), R(-13, -48, 26, 4, '#f7b23b', 2),
+  hit ? [L('M8 -27 Q16 -24 18 -17', '#f08a4b', 5), L('M18 -17 L26 -10', '#8a5a3c', 3), R(22, -14, 10, 8, '#8a86a0', 2)]
+    : [L('M8 -28 Q16 -32 16 -42', '#f08a4b', 5), L('M16 -42 L13 -54', '#8a5a3c', 3), R(6, -60, 12, 8, '#8a86a0', 2)]])];
+add('worker0', 62, 80, 28, 70, tukang(false));
+add('worker1', 62, 80, 28, 70, tukang(true));
+add('material', 70, 48, 35, 34, [shadow(35, 36, 30, 10), box(26, 42, 20, 9, '#e8a472', '#c46a46'), box(26, 33, 16, 8, '#e8a472', '#c46a46'),
+  L('M38 34 L66 20 M40 39 L68 25 M42 30 L64 19', '#b8794a', 5), L('M38 34 L66 20', '#e0b080', 1.5)]);
+
+// ---------- lapak tambahan ----------
+const poles = (x, y, w, top) => [bambooPole(x - w - 1, y - 18, y - top), bambooPole(x + w + 1, y - 18, y - top)];
+const wheels = (x, y, w) => [cartWheel(x - w + 3, y + 8), cartWheel(x + w - 3, y + 8)];
+const cob = (x, y) => [P(`M${x - 4} ${y} Q${x - 7} ${y - 14} ${x} ${y - 22} Q${x + 7} ${y - 14} ${x + 4} ${y} Z`, '#f7c948'),
+  [-2, 1].map(dx => L(`M${x + dx} ${y - 3} v-14`, '#d98c32', 0.8)), P(`M${x - 3} ${y + 2} Q${x - 13} ${y - 6} ${x - 6} ${y - 13} Q${x - 6} ${y - 4} ${x} ${y} Z`, '#7fbf5a')];
+const bowl = (x, y) => [P(`M${x - 12} ${y - 6} Q${x - 10} ${y + 6} ${x} ${y + 6} Q${x + 10} ${y + 6} ${x + 12} ${y - 6} Z`, '#fff1d0'), E(x, y - 6, 12, 4, '#e8a33c'),
+  E(x - 4, y - 8, 4, 3.6, '#c9a08a'), E(x + 4, y - 7, 4, 3.6, '#c9a08a'), L(`M${x - 3} ${y - 13} q-4 -6 0 -11 M${x + 5} ${y - 13} q4 -6 0 -11`, '#ffffff', 1.4)];
+const stick = (x, y) => [L(`M${x - 16} ${y + 4} L${x + 16} ${y - 8}`, '#d9a94e', 2), [-8, 0, 8].map(dx => E(x + dx, y - dx * 0.375 - 2, 4.5, 4, '#a5522f'))];
+const loaf = (x, y) => [E(x, y, 17, 9, '#c98a32'), O(x, y - 2, 13, 6, '#f2c464'), L(`M${x - 9} ${y - 2} l18 0 M${x - 5} ${y - 6} l10 9 M${x + 5} ${y - 6} l-10 9`, '#8a5a2a', 1.2)];
+
+stall('jagung', 2, 'JAGUNG BAKAR', '#c9891f', (x, y, w, front) => ({
+  base: [poles(x, y, w, 88), counter(x, front, w, '#c9891f'), tarp(x, y - 88, w + 12, '#7fbf5a', '#f7c948'), wheels(x, y, w)],
+  goods: [R(x - 36, y - 38, 34, 14, '#56607a', 3), [-30, -22, -14, -6].map(dx => O(x + dx, y - 37, 3, 2.4, '#ff8a2a')),
+    [-30, -18, -8].map((dx, k) => cob(x + dx, y - 40 + k)), [10, 21, 31].map((dx, k) => cob(x + dx, y - 20 - k * 6))],
+}));
+stall('gelang', 2, 'LEMPAR GELANG', '#c4466f', (x, y, w, front) => ({
+  base: [poles(x, y, w, 92), counter(x, front, w, '#c4466f'), scallops(x - w - 8, y - 92, x + w + 8, y - 92, 7, '#c4466f', '#fff1d0', 9), L(`M${x - w - 10} ${y - 93} h${2 * w + 20}`, '#7a4d33', 5)],
+  goods: [[-28, -14, 0, 14, 28].map((dx, k) => [R(x + dx - 3, y - 36 - (k % 2) * 9, 6, 18, ['#3fb8a6', '#4a9be0', '#e5584a'][k % 3], 3), E(x + dx, y - 40 - (k % 2) * 9, 3, 3, GOLD)]),
+    [[-20, -16], [8, -26], [30, -30]].map(([dx, dy]) => `<ellipse cx="${x + dx}" cy="${y + dy}" rx="9" ry="4" fill="none" stroke="#f7c948" stroke-width="2.6"/>`)],
+}));
+stall('bakso', 3, 'BAKSO URAT', '#b0362a', (x, y, w, front) => ({
+  base: [poles(x, y, w + 5, 104), counter(x, front, w, '#b0362a'), tarp(x, y - 104, w + 24, '#e5584a'),
+    R(x - 46, y - 96, 92, 16, '#fff1d0', 5), T(x, y - 84, 11, 'BAKSO MALANG', '#b0362a'), wheels(x, y, w)],
+  goods: [R(x - 52, y - 46, 38, 24, '#b7c2d4', 6), E(x - 33, y - 46, 19, 6, '#e6ecf5'), E(x - 33, y - 49, 10, 3.5, '#d8b27c'),
+    L(`M${x - 42} ${y - 56} q-6 -10 0 -18 M${x - 28} ${y - 56} q7 -10 0 -20`, '#ffffff', 2), bowl(x + 8, y - 28), bowl(x + 34, y - 32), bench(x - 66, y + 26), bench(x + 60, y + 32)],
+}));
+stall('sate', 3, 'SATE AYAM', '#2f7d4a', (x, y, w, front) => ({
+  base: [poles(x, y, w + 5, 100), counter(x, front, w, '#2f7d4a'),
+    P(`M${x - w - 18} ${y - 92} L${x} ${y - 134} L${x + w + 18} ${y - 92} Q${x} ${y - 80} ${x - w - 18} ${y - 92} Z`, '#8a5a3c'),
+    [-3, -2, -1, 0, 1, 2, 3].map(k => L(`M${x} ${y - 130} L${x + k * 20} ${y - 88}`, '#d9a94e', 1.6)), wheels(x, y, w)],
+  goods: [R(x - 54, y - 40, 46, 14, '#4a4458', 3), [-48, -40, -32, -24, -16].map(dx => O(x + dx, y - 39, 4, 2.6, '#ff7a2a')), stick(x - 38, y - 44), stick(x - 26, y - 48),
+    L(`M${x - 46} ${y - 52} q-8 -12 2 -20 q9 -8 0 -16 M${x - 24} ${y - 56} q8 -10 0 -18`, '#e8e4f2', 3), stick(x + 20, y - 22), stick(x + 34, y - 30),
+    E(x + 46, y - 18, 10, 4.5, '#ffffff'), O(x + 46, y - 20, 6, 2.5, '#a5522f'), bench(x - 66, y + 26), bench(x + 60, y + 32)],
+}));
+stall('martabak', 3, 'MARTABAK', '#3d5fa8', (x, y, w, front) => ({
+  base: [poles(x, y, w + 5, 102), counter(x, front, w, '#3d5fa8'), canopy(x, y - 92, w + 28, 36, '#3d5fa8', '#f7c948', 10),
+    R(x - 44, y - 90, 88, 15, '#fff1d0', 5), T(x, y - 79, 10.5, 'MANIS & TELUR', '#3d5fa8'), wheels(x, y, w)],
+  goods: [E(x - 32, y - 34, 22, 8, '#4a4458'), loaf(x - 32, y - 38), loaf(x + 14, y - 26), loaf(x + 26, y - 40),
+    R(x - 4, y - 36, 8, 18, '#f7c948', 2), R(x - 3, y - 41, 6, 6, '#e5584a', 1), bench(x - 66, y + 26), bench(x + 60, y + 32)],
+}));
+
+// ---------- wahana tambahan ----------
+add('korakora', 272, 240, 136, 170, [
+  shadow(136, 184, 124, 50), E(136, 190, 112, 40, '#8a5a3c'), E(136, 184, 112, 40, '#d9a566'),
+  [[56, 178], [96, 202], [176, 202], [216, 178]].map(([x, y]) => [L(`M136 26 L${x} ${y}`, '#2c5f8f', 11), L(`M136 26 L${x} ${y}`, '#4a9be0', 7)]),
+  E(136, 26, 11, 11, GOLD), E(136, 26, 4, 4, RED),
+  Array.from({ length: 13 }, (_, k) => { const a = (Math.PI * (k + 0.5)) / 13; return bulb(136 - Math.cos(a) * 108, 190 + Math.sin(a) * 40); }),
+  plank(136, 214, 'KORA-KORA', '#2c5f8f'),
+]);
+add('kapal', 200, 170, 100, 8, [
+  L('M100 8 L46 122 M100 8 L154 122 M100 8 L100 122', '#6a5848', 4),
+  P('M8 98 Q16 128 30 140 Q100 162 170 140 Q184 128 192 98 Q166 120 100 120 Q34 120 8 98 Z', '#b8794a'),
+  P('M22 128 Q100 150 178 128 Q166 144 100 150 Q34 144 22 128 Z', '#e5584a'),
+  [44, 70, 100, 130, 156].map((x, k) => [E(x, 112 + (k % 4 ? 4 : 0), 8, 8, '#f4c197'), R(x - 9, 119 + (k % 4 ? 4 : 0), 18, 11, ['#e5584a', '#f7c948', '#3fb8a6', '#e86a9a', '#4a9be0'][k], 4),
+    O(x - 3, 111 + (k % 4 ? 4 : 0), 1.2, 1.6, INK), O(x + 3, 111 + (k % 4 ? 4 : 0), 1.2, 1.6, INK)]),
+  P('M8 98 Q2 80 16 74 Q14 88 24 96 Z', GOLD), P('M192 98 Q198 80 184 74 Q186 88 176 96 Z', GOLD),
+  L('M30 134 Q100 152 170 134', GOLD, 2),
+]);
+add('hantu', 272, 240, 136, 170, [
+  shadow(136, 190, 122, 50), box(136, 214, 98, 96, '#6a5a86', '#4d3f6b'),
+  P('M30 72 L84 14 L136 52 L188 8 L242 72 L136 126 Z', '#2f2a4f'), L('M84 14 L136 124 M188 8 L136 124', '#4d3f6b', 2),
+  P('M112 207 V168 Q136 138 160 168 V193 L136 207 Z', '#1d1636'), O(128, 172, 3, 4, '#d8ff6a'), O(144, 172, 3, 4, '#d8ff6a'),
+  [[62, 142], [90, 156], [182, 156], [210, 142]].map(([x, y]) => [R(x - 8, y - 10, 16, 20, '#ffd873', 7), L(`M${x} ${y - 10} v20 M${x - 8} ${y} h16`, '#4d3f6b', 1.4)]),
+  E(136, 92, 17, 16, '#f4f0e0'), O(129, 90, 4.5, 5, INK), O(143, 90, 4.5, 5, INK), L('M129 103 h14 M133 100 v6 M139 100 v6', INK, 1.4),
+  plank(136, 214, 'RUMAH HANTU', '#5b2f6b'),
+]);
+add('hantu_ghost', 40, 52, 20, 26, [
+  P('M5 46 V22 Q5 4 20 4 Q35 4 35 22 V46 L29 40 L24 47 L20 41 L15 47 L11 40 Z', '#eef3fa', { 'fill-opacity': 0.92 }),
+  O(14, 21, 2.6, 4, INK), O(26, 21, 2.6, 4, INK), O(20, 31, 3.5, 4.5, INK),
+]);
+
+// ---------- fasilitas tambahan ----------
+hut('banksampah', '#2f7d6a', '#dcefe2', 'BANK SAMPAH', [door(36, 133, '#6a4a34'),
+  [[90, 142, '#3fa35c'], [104, 135, '#f7c948'], [118, 128, '#e5584a']].map(([x, y, c]) => [R(x - 6, y - 24, 13, 26, c, 3), R(x - 8, y - 28, 17, 6, dark(c, 0.2), 2), T(x + 0.5, y - 8, 9, '♻')]),
+  R(96, 92, 30, 18, '#fff1d0', 3), T(111, 105, 12, 'Rp', '#2f7d4a')]);
+hut('damkar', '#c4302b', '#fbe3d0', 'POS DAMKAR', [door(36, 133, '#c4302b'),
+  [88, 103, 118].map((x, k) => [R(x, 112 - k * 7, 11, 28, '#e5584a', 5), R(x + 3, 106 - k * 7, 5, 7, '#56607a', 1), L(`M${x + 8} ${109 - k * 7} q8 0 6 14`, INK, 1.6)]),
+  E(72, 36, 6, 6, '#f7c948')]);
+hut('posko', '#3fa88f', '#f4f7ee', 'POSKO MEDIS', [door(36, 133, '#4a9be0'), R(88, 102, 30, 30, '#ffffff', 5), R(99, 106, 8, 22, '#e5584a', 1), R(92, 113, 22, 8, '#e5584a', 1)]);
+hut('pendingin', '#4a9be0', '#e6f6ff', 'GUDANG ES', [P('M36 133 l22 11 v-34 l-22 -11 Z', '#bfe6f2'), L('M40 112 v14 M50 117 v14', '#4a7ab0', 2),
+  [[92, 132], [112, 122]].map(([x, y]) => [box(x, y + 10, 12, 16, '#e8f8ff', '#8ecbe8'), O(x, y - 9, 3, 2, '#ffffff')]), T(98, 104, 20, '❄', '#2f7fc8')]);
+
+const mat = (x, y, c) => [P(`M${x} ${y - 16} L${x + 32} ${y} L${x} ${y + 16} L${x - 32} ${y} Z`, c), L(`M${x - 16} ${y - 8} L${x + 16} ${y + 8} M${x + 16} ${y - 8} L${x - 16} ${y + 8}`, light(c, 0.4), 1.4),
+  R(x - 11, y - 9, 22, 7, WOOD, 2), L(`M${x - 8} ${y - 2} v6 M${x + 8} ${y - 2} v6`, '#7a4d33', 2), cup(x - 2, y - 9)];
+add('lesehan', 144, 170, 72, 140, [
+  shadow(72, 146, 66, 32), bambooPole(72, 138, 58), mat(72, 118, '#c4473f'), mat(40, 138, '#3d7fc4'), mat(104, 138, '#2f9b6a'), mat(72, 154, '#c9891f'),
+  canopy(72, 66, 52, 26, '#f7c948', '#e5584a'), plank(72, 152, 'LESEHAN', '#8a5a3c'),
+]);
+const sink = (x, y) => [box(x, y, 16, 22, '#eef3fa', '#8ecbe8'), E(x, y - 30, 9, 4, '#5cc8ea'), L(`M${x - 6} ${y - 32} v-12 q0 -4 7 -3 v4`, '#6a7187', 2.4), O(x + 1, y - 36, 1.4, 3, '#5cc8ea')];
+add('wastafel', 144, 170, 72, 140, [
+  shadow(72, 146, 62, 30), L('M44 130 V56 M100 130 V56', '#7a4d33', 4), R(38, 30, 68, 36, '#f08a4b', 10), T(72, 53, 12, 'AIR BERSIH'),
+  L('M72 66 v40', '#6a7187', 3), sink(38, 140), sink(72, 156), sink(106, 140), plank(72, 154, 'CUCI TANGAN', '#2f7fc8'),
+]);
+add('genset', 144, 170, 72, 140, [
+  shadow(72, 146, 62, 30), box(72, 164, 48, 40, '#ffd35c', '#e0a52a'),
+  R(34, 122, 26, 18, '#4a4458', 3), [126, 131, 136].map(y => L(`M37 ${y} h20`, '#8a86a0', 1.6)), E(96, 128, 8, 9, '#4a4458'), L('M96 128 l4 -5', GOLD, 2),
+  R(84, 78, 9, 30, '#56607a', 3), [[92, 66, 7], [101, 52, 10], [96, 36, 8]].map(([x, y, r]) => O(x, y, r, r, '#d9d6e6', 0.7)),
+  T(60, 106, 16, '⚡', '#7a3f1f'), plank(72, 148, 'GENSET', '#8a5a1a'),
+]);
+
+// ---------- NPC, pengunjung tambahan, dan hiasan ----------
+[{ shirt: '#8fbf4a', pants: '#3f4470', hat: '#e5584a' }, { shirt: '#c4466f', hijab: '#2f7d6a', dress: true }, { shirt: '#eef3fa', pants: '#8a5a3c', hair: '#c9c4d6' }]
+  .forEach((look, n) => [0, 1, 2, 3].forEach(step => add(`walker${n + 5}_${step}`, 48, 70, 24, 64, [shadow(24, 64, 14, 5), at(24, 64, person({ ...look, step }))])));
+add('npc_preman', 48, 70, 24, 64, [shadow(24, 64, 15, 5), at(24, 64, [person({ shirt: '#2f2a3f', pants: '#56566a', hat: '#c4302b' }), R(-8, -42, 16, 4.5, INK, 2), L('M-6 -26 q6 8 12 0', GOLD, 1.6)])]);
+add('npc_satpol', 48, 70, 24, 64, [shadow(24, 64, 15, 5), at(24, 64, [person({ shirt: '#c9a15a', pants: '#6a5a34', hat: '#4a5f2f' }), O(-3, -23, 2.4, 2.4, GOLD), R(-8, -17, 16, 3, '#3b3050', 1)])]);
+add('npc_warga', 48, 70, 24, 64, [shadow(24, 64, 15, 5), at(24, 64, [person({ shirt: '#8a7a9a', hijab: '#a0522d', dress: true, arm: 1 })])]);
+add('umbul', 30, 100, 6, 96, [shadow(6, 96, 7, 3), bambooPole(6, 96, 6), P('M7 8 Q26 14 22 40 Q18 62 26 76 Q10 66 9 46 Z', '#e5584a'), P('M8 26 Q18 32 15 46 Q14 54 17 60 Q10 54 9 44 Z', '#fff1d0'), E(6, 6, 3, 3, GOLD)]);
+add('beringin', 128, 132, 64, 120, [shadow(64, 120, 48, 13),
+  P('M50 122 Q58 100 52 76 L76 76 Q70 100 80 122 Q64 114 50 122 Z', '#8a5a3c'), [44, 56, 74, 86].map(x => L(`M${x} 66 q-3 22 1 44`, '#a5713f', 1.6)),
+  [[34, 62, 26], [94, 62, 26], [64, 40, 34], [48, 46, 26], [84, 46, 26], [64, 66, 28]].map(([x, y, r], k) => E(x, y, r, r * 0.82, k % 2 ? '#4f8a45' : '#5f9e4e')),
+  leaves(54, 34, '#5f9e4e'), leaves(88, 56, '#4f8a45'), leaves(38, 60, '#4f8a45'),
+]);
+add('bambu', 72, 112, 36, 102, [shadow(36, 102, 24, 8), [[24, 14, -3], [36, 4, 2], [48, 20, 4]].map(([x, top, lean]) => [L(`M${x} 102 Q${x + lean} 60 ${x + lean * 2} ${top}`, '#6a9a3f', 4.5),
+  [0.25, 0.5, 0.75].map(k => L(`M${x + lean * k - 4} ${102 - (102 - top) * k} h8`, '#4f7a2f', 1.6)), leaves(x + lean * 2, top + 16, '#8fbf4a'), leaves(x + lean, top + 36, '#7aa83f')])]);
+add('bangku', 52, 34, 26, 24, [shadow(26, 25, 22, 7), bench(26, 20)]);
+const litter = (k) => [O(14, 13, 12, 5, '#2e1a47', 0.15), P(`M${4 + k * 3} 13 l5 -7 6 3 -2 6 Z`, '#fff1d0'), E(18, 13 - k * 2, 4.5, 3, k ? '#e5584a' : '#4a9be0'), L('M8 16 l12 -4', '#d9a94e', 1.4), O(22, 16, 2.4, 1.8, '#7fbf5a')];
+add('litter0', 28, 20, 14, 14, litter(0));
+add('litter1', 28, 20, 14, 14, litter(1));
+add('api', 40, 52, 20, 46, [O(20, 44, 17, 6, '#ff8a2a', 0.4), P('M6 40 Q2 24 14 18 Q12 28 18 26 Q14 12 24 4 Q22 18 32 22 Q40 34 32 44 Q20 52 6 40 Z', '#ff7a2a'), P('M13 40 Q12 30 20 24 Q20 32 26 30 Q32 40 24 46 Q15 46 13 40 Z', '#ffd84a')]);
+
+icon('jagung', [cob(17, 38), cob(29, 36)]);
+icon('daging', [E(16, 28, 9, 9, '#c9a08a'), E(29, 30, 9, 9, '#c9a08a'), E(23, 18, 9, 9, '#c9a08a'), O(20, 15, 3, 2, '#ffffff', 0.6)]);
+icon('ayam', [stick(22, 18), stick(22, 30)]);
+icon('terigu', [sack(22, 34, '#e8d3a4', '#ffffff'), loaf(29, 34)]);
 
 const height = cy + rowH;
 fs.writeFileSync(__dirname + '/sheet.svg',

@@ -6,9 +6,11 @@ test('petak beda ukuran hanya menerima lapak yang muat', () => {
   const s = r.newState();
   assert(!r.build(s, 0, 'nasgor'), '3x3 tidak muat di 2x2');
   assert(r.build(s, 0, 'esteh'));
+  r.finishWork(s);
   assert(!r.build(s, 1, 'esteh'), 'petak belum dibeli');
   assert(r.buyLot(s, 1));
   assert(r.build(s, 1, 'gulali'), 'lapak kecil boleh di petak besar');
+  r.finishWork(s);
   assert(r.demolish(s, 1));
   assert.equal(s.stalls[1], null);
 });
@@ -36,6 +38,7 @@ test('pasar buka pagi, jasa antar tiba sejam kemudian', () => {
 test('malam berjalan: jual, stok habis, tutup, ganti hari', () => {
   const s = r.newState();
   r.build(s, 0, 'esteh');
+  r.finishWork(s);
   s.stock.teh = 5;
   s.stock.cilok = 10;
   s.time = r.OPEN;
@@ -53,6 +56,7 @@ test('malam berjalan: jual, stok habis, tutup, ganti hari', () => {
 test('save: utuh, rusak, dan versi lama', () => {
   const s = r.newState();
   r.build(s, 0, 'cilok');
+  r.finishWork(s);
   assert.deepEqual(r.load(JSON.stringify(s)), s);
   for (const bad of [null, 'x', '{}', JSON.stringify({ ...s, stalls: [1] })]) assert.deepEqual(r.load(bad), r.newState());
   const old = r.load(JSON.stringify({ money: 1000, day: 4, stalls: [{ type: 'esteh' }, null] }));
@@ -63,6 +67,7 @@ test('save: utuh, rusak, dan versi lama', () => {
 test('laporan malam: sebab batal beli, uang hari itu, dan saran', () => {
   const s = r.newState();
   r.build(s, 0, 'esteh');
+  r.finishWork(s);
   r.buyMarket(s, 'teh', 5);
   s.time = r.OPEN;
   const close = r.tick(s, 1000, () => 0).find(e => e.kind === 'close');
@@ -79,6 +84,7 @@ test('laporan malam: sebab batal beli, uang hari itu, dan saran', () => {
   const run = price => {
     const t = r.newState();
     r.build(t, 0, 'esteh');
+    r.finishWork(t);
     t.stock.teh = 500;
     t.stalls[0].price = price;
     t.time = r.OPEN;
@@ -89,4 +95,297 @@ test('laporan malam: sebab batal beli, uang hari itu, dan saran', () => {
   const high = run(5000);
   assert(high.pricey > 0);
   assert.match(high.tips[0], /di atas wajar/);
+});
+
+test('antrean, peningkatan, kurir kilat, jumlah bebas', () => {
+  const s = r.newState();
+  r.build(s, 0, 'esteh');
+  r.finishWork(s);
+  const before = r.serveTime(s.stalls[0]);
+  s.money = 1e6;
+  assert(r.upgrade(s, 0));
+  r.finishWork(s);
+  assert.equal(s.stalls[0].price, 4500, 'harga ikut naik');
+  assert(r.serveTime(s.stalls[0]) < before);
+  assert(r.upgrade(s, 0));
+  r.finishWork(s);
+  assert.equal(r.servers(s.stalls[0]), 2);
+  assert.equal(r.stallName(s.stalls[0]), 'Es Teh Lemon');
+
+  // Pelayan sibuk lama: pembeli tidak mau menunggu.
+  const t = r.newState();
+  r.build(t, 0, 'esteh');
+  r.finishWork(t);
+  t.stock.teh = 99;
+  t.lines = { 0: [r.OPEN + 500] };
+  t.time = r.OPEN;
+  const events = r.tick(t, 30, () => 0).filter(e => e.kind === 'visit');
+  assert(events.length && events.every(e => e.reason === 'antre'));
+  assert.equal(t.night.queued, events.length);
+
+  const u = r.newState();
+  u.money = 1e6;
+  assert(!r.orderDelivery(u, 'teh', 0));
+  assert(!r.orderDelivery(u, 'teh', 2.5));
+  assert(!r.buyMarket(u, 'teh', -5));
+  assert(r.buyMarket(u, 'teh', 17));
+  assert.equal(u.stock.teh, 17);
+  assert(r.orderDelivery(u, 'gula', 7, true));
+  assert.equal(u.money, 1e6 - 17 * r.marketPrice('teh', 1) - r.deliveryPrice('gula', 1, 7, true));
+  assert(r.deliveryPrice('gula', 1, 7, true) > r.deliveryPrice('gula', 1, 7));
+  r.tick(u, r.EXPRESS_MINUTES);
+  assert.equal(u.stock.gula, 7);
+});
+
+test('fasilitas, biaya harian, dan koperasi', () => {
+  const s = r.newState();
+  s.money = 1e6;
+  assert(r.build(s, 0, 'toilet'));
+  r.finishWork(s);
+  assert(!r.upgrade(s, 0));
+  assert.equal(r.bills(s), 2000 + 8000);
+  s.money = 0;
+  s.time = r.OPEN;
+  r.tick(s, 1000, () => 0);
+  assert.equal(s.debt, 11000, 'tagihan tak terbayar jadi utang');
+  assert(!r.borrow(s), 'masih punya utang');
+  s.debt = 0;
+  assert(r.borrow(s));
+  assert(r.repay(s));
+  assert.equal(s.debt, 20000);
+});
+
+test('acara diumumkan lalu memberi bonus kalau siap', () => {
+  assert.equal(r.eventOn(5), null);
+  assert.equal(r.eventOn(6).id, 'agustus');
+  assert.equal(r.upcoming(3).ahead, 3);
+  assert.equal(r.eventOn(20).id, 'saingan');
+  const s = r.newState();
+  s.money = 5e6;
+  s.day = 6;
+  [0, 1, 2, 3].forEach(i => r.buyLot(s, i));
+  r.build(s, 1, 'panggung');
+  r.finishWork(s);
+  r.build(s, 0, 'toilet');
+  r.finishWork(s);
+  r.build(s, 2, 'esteh');
+  r.finishWork(s);
+  s.stock.teh = 200;
+  s.time = r.OPEN;
+  const close = r.tick(s, 1000, () => 0.3).find(e => e.kind === 'close');
+  assert(close.agenda.won);
+  assert.equal(close.money.rewards >= close.agenda.reward, true);
+});
+
+test('kejadian mendadak bisa dijawab atau kedaluwarsa', () => {
+  const s = r.newState();
+  s.incident = { type: 'anak', until: s.time + 60 };
+  assert.equal(r.resolve(s, 'umumkan'), null, 'belum punya pos informasi');
+  assert(r.resolve(s, 'cari'));
+  assert.equal(s.incident, null);
+  s.incident = { type: 'hujan', until: s.time + 1 };
+  assert(r.tick(s, 1).some(e => e.kind === 'expired'));
+});
+
+test('pindah kota: cabang tetap menyetor, resep terbawa, save lama diperluas', () => {
+  const s = r.newState();
+  assert(!r.moveCity(s));
+  s.money = 1e7;
+  s.rep = 5;
+  s.profits = [100000, 200000];
+  s.recipes = { esteh: 2 };
+  assert(r.moveCity(s));
+  assert.equal(s.city, 1);
+  assert.equal(s.money, 3000000);
+  assert.equal(s.branches[0].income, 60000);
+  r.build(s, 0, 'esteh');
+  r.finishWork(s);
+  assert.equal(s.stalls[0].level, 2);
+  assert(r.upgradeBranch(s, 0));
+  assert.equal(s.branches[0].income, 75000);
+  s.time = r.OPEN;
+  const close = r.tick(s, 1000, () => 0).find(e => e.kind === 'close');
+  assert.equal(close.money.branches, 75000);
+  assert.deepEqual(r.load(JSON.stringify(s)).branches, s.branches);
+  const old = r.newState();
+  old.stalls = old.stalls.slice(0, 24);
+  assert.equal(r.load(JSON.stringify(old)).stalls.length, r.PLOTS);
+});
+
+test('riwayat penjualan tercatat, bertahan di save, dan data rusak dibuang', () => {
+  const s = r.newState();
+  r.build(s, 0, 'esteh');
+  r.finishWork(s);
+  s.stock.teh = 5;
+  for (let day = 0; day < 2; day++) {
+    s.time = r.OPEN;
+    r.tick(s, 1000, () => 0);
+  }
+  assert.deepEqual(s.history.map(d => d.day), [1, 2]);
+  assert.equal(s.history[0].items.esteh.sold, 5);
+  assert(s.history[0].tips.length && s.history[0].items.esteh.soldOut > 0);
+  assert(Array.isArray(s.history[0].spoiled) && Number.isInteger(s.history[0].browsing));
+  assert.deepEqual(r.load(JSON.stringify(s)).history, s.history);
+  const old = structuredClone(s);
+  delete old.history[0].spoiled;
+  delete old.history[0].browsing;
+  const loaded = r.load(JSON.stringify(old)).history[0];
+  assert(!('spoiled' in loaded) && !('browsing' in loaded));
+  s.history.push({ day: 'x' });
+  assert.equal(r.load(JSON.stringify(s)).history.length, 2);
+});
+
+test('membangun dan meningkatkan butuh waktu', () => {
+  const s = r.newState();
+  s.money = 1e6;
+  r.build(s, 0, 'esteh');
+  s.stock.teh = 50;
+  s.time = r.OPEN;
+  assert.equal(r.tick(s, 30, () => 0).filter(e => e.kind === 'visit').length, 0, 'belum jadi, belum jualan');
+  assert(!r.upgrade(s, 0), 'tidak bisa ditingkatkan saat dibangun');
+  const done = r.tick(s, 30, () => 0).find(e => e.kind === 'built');
+  assert(done && !done.upgraded && !s.stalls[0].work);
+  assert(r.upgrade(s, 0));
+  assert.equal(s.stalls[0].level, 1);
+  assert.deepEqual(r.load(JSON.stringify(s)).stalls[0], s.stalls[0]);
+  assert(r.tick(s, r.buildTime('esteh'), () => 0).some(e => e.kind === 'built' && e.upgraded));
+  assert.equal(s.stalls[0].level, 2);
+});
+
+// ---------- sistem pengelolaan ----------
+const dayOfStalls = (types, patch = {}) => {
+  const s = r.newState();
+  s.money = 1e9;
+  s.blocks = s.blocks.map(() => true);
+  s.lots = s.lots.map(() => true);
+  types.forEach(type => {
+    const i = s.stalls.findIndex((st, n) => !st && r.fits(type, n));
+    assert(r.build(s, i, type), type);
+  });
+  r.finishWork(s);
+  Object.keys(s.stock).forEach(k => { s.stock[k] = 999; });
+  s.today.start = s.money;
+  s.today.invest = 0;
+  return Object.assign(s, patch);
+};
+const night = (s, random = () => 0.9) => {
+  s.time = r.OPEN;
+  return r.tick(s, 1000, random).find(e => e.kind === 'close');
+};
+
+test('tiap jualan dan fasilitas punya petak, bahan, dan kios', () => {
+  Object.entries(r.GOODS).forEach(([type, g]) => {
+    assert(r.LAYOUT.some(([, , n]) => g.size <= n), type);
+    if (!g.facility) assert(r.ITEMS[g.item] && r.VENDORS[r.ITEMS[g.item].vendor], type);
+  });
+  assert.equal(r.PLOTS, r.BLOCKS.length * r.BLOCK_SIZE);
+  r.CITIES.forEach(c => assert(c.blocks <= r.BLOCKS.length));
+});
+
+test('kelaikan wahana turun, bisa diservis, dan yang diabaikan bisa disegel', () => {
+  const s = dayOfStalls(['korakora']);
+  const i = s.stalls.findIndex(Boolean);
+  night(s);
+  assert.equal(s.stalls[i].kondisi, 91);
+  assert(r.care(s, i));
+  assert.equal(s.stalls[i].kondisi, 100);
+  assert(!r.care(s, i), 'sudah prima');
+  s.stalls[i].kondisi = 20;
+  const close = night(s, () => 0);
+  assert.equal(s.stalls[i].kondisi, 0);
+  assert(close.notes.some(t => /disegel/.test(t)));
+  assert.equal(night(s).visitors, 0, 'wahana disegel tidak menerima penumpang');
+});
+
+test('lapak kotor menimbulkan keracunan, posko mengurangi akibatnya', () => {
+  const run = extra => {
+    const s = dayOfStalls(['bakso', ...extra]);
+    s.stalls.find(st => st?.type === 'bakso').kondisi = 10;
+    const close = night(s);
+    assert(close.notes.some(t => /sakit perut/.test(t)));
+    return s;
+  };
+  assert(run([]).rep < run(['posko']).rep);
+  const clean = dayOfStalls(['bakso']);
+  assert(!night(clean, () => 0.5).notes.length);
+});
+
+test('izin habis memanggil Satpol PP, dan bisa diperpanjang', () => {
+  const s = dayOfStalls(['esteh'], { day: 11 });
+  assert.equal(r.permitDays(s), 0);
+  s.time = r.OPEN;
+  const events = r.tick(s, 181, () => 0.9);
+  assert(events.some(e => e.kind === 'incident' && e.type === 'razia'));
+  assert(r.resolve(s, 'urus'));
+  assert.equal(r.permitDays(s), r.IZIN_DAYS);
+  assert(r.renewPermit(s));
+  assert.equal(r.permitDays(s), 2 * r.IZIN_DAYS);
+});
+
+test('parkir dan bank sampah jadi pendapatan lain, bukan hadiah', () => {
+  const s = dayOfStalls(['esteh', 'banksampah'], { parking: true, tarif: 'mahal' });
+  const close = night(s);
+  assert.equal(close.money.other, Math.round(close.visitors * 0.4) * r.PARKIR.mahal + close.sold * 150);
+  assert.equal(close.money.rewards, close.mission?.reward ?? 0);
+});
+
+test('kebijakan menambah biaya, libur memulihkan tenaga tanpa pengunjung', () => {
+  const s = dayOfStalls(['esteh']);
+  const base = r.bills(s);
+  assert(r.togglePolicy(s, 'shift') && r.togglePolicy(s, 'kas'));
+  assert.equal(r.bills(s), base + 8000 + 20000);
+  assert(!r.togglePolicy(s, 'ngawur'));
+  s.lelah = 90;
+  assert(r.rest(s));
+  const close = night(s);
+  assert.equal(close.visitors, 0);
+  assert.equal(s.lelah, 30);
+  assert.equal(s.libur, false);
+});
+
+test('faktor pengunjung: tanggal tua, kotor, warga, listrik; letak dan antrean', () => {
+  const names = s => r.factors(s).map(f => f.name);
+  assert(names(dayOfStalls(['esteh'], { day: 25 })).includes('Tanggal tua'));
+  const s = dayOfStalls(['esteh'], { bersih: 20, warga: 10 });
+  assert(names(s).includes('Pasar kotor') && names(s).includes('Warga protes'));
+  const big = dayOfStalls(Array(6).fill('bianglala'), {});
+  big.blocks = big.blocks.map((_, b) => b === 0);
+  assert(r.overload(big));
+  assert(r.pull(s, s.stalls.findIndex(Boolean)) > 1, 'blok dekat gerbang');
+  assert.equal(r.patience(dayOfStalls(['lesehan'])), r.PATIENCE + 15);
+});
+
+test('save menyimpan kondisi baru; save 8 blok tanpa kondisi dilengkapi', () => {
+  const s = dayOfStalls(['bakso', 'korakora'], { warga: 41, bersih: 55, lelah: 12, tarif: 'mahal', day: 4, izin: 9 });
+  s.policy.qris = true;
+  assert.deepEqual(r.load(JSON.stringify(s)), s);
+  const old = r.newState();
+  old.day = 40;
+  old.stalls = old.stalls.slice(0, 48);
+  old.stalls[0] = { type: 'esteh', level: 1, price: 4000 };
+  ['bersih', 'warga', 'lelah', 'izin', 'policy', 'tarif', 'libur'].forEach(k => delete old[k]);
+  const loaded = r.load(JSON.stringify(old));
+  assert.equal(loaded.stalls.length, r.PLOTS);
+  assert.equal(loaded.stalls[0].kondisi, 100);
+  assert.equal(r.permitDays(loaded), r.IZIN_DAYS);
+});
+
+// Jangan sampai pemain baru dihukum: seminggu pertama tanpa mengurus apa pun tetap untung.
+test('keseimbangan awal: tujuh malam es teh tidak memicu hukuman', () => {
+  const s = r.newState();
+  r.build(s, 0, 'esteh');
+  r.finishWork(s);
+  let random = 0.37;
+  const next = () => (random = (random * 9301 + 0.49297) % 1);
+  for (let day = 0; day < 7; day++) {
+    s.stock.teh = 100;
+    const close = night(s, next);
+    assert.deepEqual(close.notes, []);
+  }
+  assert(s.money > 250000 && s.warga >= 70 && s.rep >= 3);
+});
+
+test('jadwal acara lama tidak bergeser oleh acara baru', () => {
+  assert.deepEqual([1, 2, 3, 4, 5, 6, 7].map(n => r.EVENTS[n - 1].id), ['agustus', 'dangdut', 'saingan', 'lebaran', 'tahunbaru', 'liburan', 'kuliner']);
+  assert.equal(r.eventOn(24).id, 'lebaran');
 });

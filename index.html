@@ -18,7 +18,9 @@
       <p id="goal-text" class="small"></p>
       <p id="weather" class="small"></p>
     </div>
+    <p id="agenda-line" class="small agenda-title"></p>
     <p id="stock" class="small"></p>
+    <p id="vitals" class="small"></p>
     <div id="tracker"></div>
     <p id="mission" class="mission"></p>
     <div class="speeds" role="group" aria-label="Kecepatan waktu">
@@ -40,6 +42,7 @@
   </nav>
 
   <footer>
+    <div id="alerts" role="alert"></div>
     <p id="message" aria-live="polite"></p>
     <section id="sheet" class="card" hidden>
       <div class="row"><h2 id="title"></h2><button id="close" aria-label="Tutup">✕</button></div>
@@ -49,6 +52,10 @@
     <div class="bar">
       <button id="travel" class="primary"></button>
       <button id="delivery">Jasa antar</button>
+      <button id="agenda-btn">Agenda</button>
+      <button id="manage-btn">Kelola</button>
+      <button id="city-btn">Kota</button>
+      <button id="history-btn">Riwayat</button>
       <button id="open-now" class="gold">Buka pasar malam</button>
     </div>
   </footer>
