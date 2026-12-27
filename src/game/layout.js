@@ -6,6 +6,8 @@ import { BH, BLOCK_AT, BW, ROAD, plotRect } from './routes.js';
 export { BH, BLOCK_AT, BW, ROAD, plotRect };
 
 export const COURIER_FROM = -7, COURIER_STOP = 10;
+// Gapura jalan di celah antara blok pertama dan kedua; tiangnya di kedua trotoar.
+export const GATE = { c: 17, r: 14, half: 1.7 };
 export const RIVER = 30, PARK = { c: 35, r: 4, w: 6, h: 6 };
 
 // Warna tanah dan hiasan tiap kota.

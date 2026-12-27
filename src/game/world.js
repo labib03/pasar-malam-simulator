@@ -3,7 +3,7 @@ import * as Phaser from 'phaser';
 import { Base } from './base.js';
 import { effectsMethods } from './effects.js';
 import { TH, TW, center, corners, inRect, iso, still, tileAt } from './iso.js';
-import { BH, BLOCK_AT, BW, LOOK, PARK, RIVER, ROAD, blockRect, lightAt, plotRect } from './layout.js';
+import { BH, GATE, BLOCK_AT, BW, LOOK, PARK, RIVER, ROAD, blockRect, lightAt, plotRect } from './layout.js';
 import { GATE_HALF, gatesOf } from './routes.js';
 import { movementMethods } from './movement.js';
 import { queueMethods } from './queue.js';
@@ -94,8 +94,10 @@ export class World extends Base {
       const paved = (r > 11 && r < 17) || inRect({ c, r }, PARK) || BLOCK_AT.slice(0, this.blocks).some((b, i) => inRect({ c, r }, blockRect(i)));
       if (!paved) { const p = iso(c, r); this.art(p.x, p.y, rnd.pick(['tuft', 'tuft', 'tuft', 'flower', 'rock'])).setDepth(-50); }
     }
-    const gate = iso(16.5, 12.6);
-    this.art(gate.x, gate.y, 'gate', 0.8).setDepth(gate.y);
+    // Dua lapis dengan kedalaman tiang masing-masing, supaya yang lewat ada di antara keduanya.
+    const arch = iso(GATE.c, GATE.r);
+    this.art(arch.x, arch.y, 'gate_back').setDepth(iso(GATE.c, GATE.r - GATE.half).y);
+    this.art(arch.x, arch.y, 'gate').setDepth(iso(GATE.c, GATE.r + GATE.half).y);
     if (ui.state.city === 1) {
       [2, 13, 25, 39, 52].forEach((c, n) => {
         const p = iso(c, RIVER + 2.5 + (n % 2) * 2), boat = this.art(p.x, p.y, 'boat').setDepth(-60);
@@ -134,6 +136,7 @@ export class World extends Base {
     // Umbul-umbul di sudut blok dan bangku di trotoar.
     BLOCK_AT.slice(0, this.blocks).forEach(b => {
       [[b.c - 0.6, b.r + BH], [b.c + BW + 0.6, b.r + BH]].forEach(([c, r]) => {
+        if (Math.abs(c - GATE.c) < 1 && Math.abs(r - GATE.r) < 4) return; // jangan berdempetan dengan gapura
         const p = iso(c, r);
         this.sway(this.art(p.x, p.y, 'umbul').setDepth(p.y), 4, 1600);
       });

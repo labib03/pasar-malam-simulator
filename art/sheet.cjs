@@ -415,14 +415,9 @@ add('tree1', 88, 112, 44, 100, [shadow(44, 100, 24, 8), P('M40 101 Q48 70 40 36 
     E(20, 84, 8, 6, '#56a35c'), O(18, 81, 2, 2, '#ff8fb4'), O(23, 83, 2, 2, '#ffd84a'),
   ]));
 const pillar = x => [bambooPole(x - 5, 116, 34), bambooPole(x + 5, 116, 30), [52, 78, 104].map(y => R(x - 9, y, 18, 6, RED, 3))];
-add('gate', 216, 130, 108, 120, [
-  shadow(34, 120, 18, 6), shadow(182, 120, 18, 6), pillar(34), pillar(182),
-  [34, 182].map((x, k) => [L(`M${x} 32 Q${x + (k ? 16 : -16)} 12 ${x + (k ? 26 : -26)} 30`, '#c9a227', 2.4), O(x + (k ? 26 : -26), 33, 3.5, 6, '#f7c948')]),
-  P('M20 40 Q108 -8 196 40 L192 66 Q108 24 24 66 Z', '#d9483b'), L('M27 45 Q108 2 189 45', GOLD, 2), L('M29 60 Q108 20 187 60', GOLD, 2),
-  `<path id="arc" d="M36 56 Q108 20 180 56" fill="none"/>`, T(108, 36, 15, 'PASAR MALAM'),
-  [0, 1, 2, 3, 4, 5, 6].map(k => { const x = 54 + k * 18, y = 62 - Math.sin(((k + 1) / 8) * Math.PI) * 17; return [L(`M${x} ${y - 6} v5`, INK, 1), E(x, y + 4, 5, 6, [GOLD, '#3fb8a6', '#e86a9a'][k % 3])]; }),
-]);
-// Lampion, tiang bambu, balon, dan rumput: dipakai berulang di peta.
+// Gapura melintang di atas jalan: lapis depan (tiang dekat + palang) dan lapis belakang (tiang jauh). Ditimpa sprite 3D.
+add('gate', 180, 260, 90, 210, [bambooPole(36, 237, 92), P('M30 92 L150 32 L150 62 L30 122 Z', '#d8403a'), plank(90, 62, 'PASAR MALAM', '#b0362a')]);
+add('gate_back', 180, 260, 90, 210, [bambooPole(144, 183, 38)]);
 add('lantern0', 22, 30, 11, 4, [L('M11 1 v6', INK, 1.2), R(6, 6, 10, 3, GOLD, 1), E(11, 16, 8, 8.5, '#e5584a'), L('M11 8 v16 M6 10 Q4 16 6 22 M16 10 Q18 16 16 22', '#ffb08a', 1), R(7, 23.5, 8, 3, GOLD, 1), L('M11 26 v3', GOLD, 2)]);
 add('lantern1', 22, 30, 11, 4, [L('M11 1 v6', INK, 1.2), R(6, 6, 10, 3, '#3fb8a6', 1), E(11, 16, 8, 8.5, '#f7b23b'), L('M11 8 v16 M6 10 Q4 16 6 22 M16 10 Q18 16 16 22', '#fff1a8', 1), R(7, 23.5, 8, 3, '#3fb8a6', 1), L('M11 26 v3', '#3fb8a6', 2)]);
 add('post', 14, 46, 7, 42, [shadow(7, 42, 6, 2.5), bambooPole(7, 42, 4), E(7, 4, 3.5, 3, RED)]);

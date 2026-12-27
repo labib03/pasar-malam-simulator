@@ -45,21 +45,32 @@ function tower(wall, accent, floors) {
 }
 
 // ---------- hiasan peta ----------
-function gate() {
-  const g = group(), w = facing(g);
-  for (const s of [-1, 1]) {
-    const x = px(s * 82);
-    cyl(w, px(8), px(9), px(92), '#d9a94e', x, px(46), 0);
-    for (const y of [18, 46, 74]) torus(w, px(9), px(2.6), '#e5584a', x, px(y), 0).rotation.x = Math.PI / 2;
-    ball(w, px(11), gold, x, px(98), 0);
-  }
-  box(w, px(188), px(30), px(14), '#d8403a', 0, px(86), 0, px(11));
-  const s = group(w);
-  sign(s, 'PASAR MALAM', px(150), px(20), 0, px(86), px(9), '#d8403a', '#ffe9a8');
+// Gapura jalan: tiang di kedua trotoar (z = ±GATE_Z), palang tinggi supaya motor lewat di bawahnya.
+const GATE_Z = 2.75; // 1,7 ubin
+function gatePillar(g, z) {
+  puck(g, 0.34, 0.24, '#c9a0b8', 0, 0, z);
+  cyl(g, 0.17, 0.2, 5.3, '#d9a94e', 0, 2.75, z);
+  for (const y of [1.0, 2.4, 3.8]) torus(g, 0.2, 0.07, '#e5584a', 0, y, z).rotation.x = Math.PI / 2;
+  ball(g, 0.3, gold, 0, 5.65, z);
+}
+function gateFront() {
+  const g = group();
+  gatePillar(g, GATE_Z);
+  box(g, 0.34, 0.95, GATE_Z * 2 + 0.5, '#d8403a', 0, 4.85, 0, 0.16);
+  box(g, 0.46, 0.16, GATE_Z * 2 + 0.8, '#ffc93c', 0, 5.4, 0, 0.07);
+  const face = at(g, 0.19, 4.85, 0, Math.PI / 2); // tulisan menghadap timur, terbaca dari kamera
+  sign(face, 'PASAR MALAM', GATE_Z * 1.65, 0.66, 0, 0, 0, '#d8403a', '#ffe9a8');
   for (let k = 0; k < 9; k++) {
-    const x = px(-60 + k * 15), y = px(62 - Math.sin(((k + 0.5) / 9) * Math.PI) * 4);
-    ball(w, px(5.5), mat(['#ffd23f', '#3fc4b0', '#ff86ad'][k % 3]), x, y, px(3));
+    const z = -GATE_Z + 0.55 + k * ((GATE_Z * 2 - 1.1) / 8);
+    cyl(g, 0.012, 0.012, 0.18, '#6d4f7c', 0.05, 4.3, z);
+    const lamp = ['#ffd23f', '#3fc4b0', '#ff86ad'][k % 3];
+    ball(g, 0.14, new THREE.MeshStandardMaterial({ color: lamp, emissive: lamp, emissiveIntensity: 0.45 }), 0.05, 4.1 - Math.sin((k / 8) * Math.PI) * 0.12, z);
   }
+  return g;
+}
+function gateBack() {
+  const g = group();
+  gatePillar(g, -GATE_Z);
   return g;
 }
 // Pintu blok: membentang sepanjang pagar (sumbu x), selebar 1,6 ubin.
@@ -286,7 +297,8 @@ export const DECOR = {
   house2: [() => house('#f2f8e4', '#57a85e'), [36, 13], 0.82],
   tower0: [() => tower('#dfe4fb', '#8a9ce0', 7), [34, 13], 0.92],
   tower1: [() => tower('#fbe0d8', '#e89a8a', 6), [34, 13], 0.92],
-  gate: [gate, null, 1],
+  gate: [gateFront, null, 1],
+  gate_back: [gateBack, null, 1],
   pintu_masuk: [() => blockGate('MASUK', '#2f8a52'), null, 1],
   pintu_keluar: [() => blockGate('KELUAR', '#c4403a'), null, 1],
   post: [post, [6, 3], 1],

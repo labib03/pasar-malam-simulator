@@ -1,7 +1,7 @@
 // Cuaca, acara, kejadian, dan kembang api.
 import * as Phaser from 'phaser';
 import { iso, still } from './iso.js';
-import { RIVER, ROAD } from './layout.js';
+import { GATE, RIVER, ROAD } from './layout.js';
 import { GOODS, OPEN } from '../rules/constants.js';
 import { eventOn } from '../rules/events.js';
 import { ui } from '../ui/core.js';
@@ -34,13 +34,14 @@ export const effectsMethods = {
       return add(this.label(p.x, p.y - 140, 'Pasar Saingan', '#ffffff', '#7a2f5f', 16));
     }
     for (let c = 2; c < this.edge; c += 5) {
+      if (Math.abs(c - GATE.c) < 2.5) continue; // bendera tidak melintang di tiang gapura
       [ROAD[0] - 1, ROAD[1] + 2].forEach(r => {
         const p = iso(c, r);
         add(this.art(p.x, p.y - 52, 'bendera', 1.3).setAngle(26.5).setDepth(p.y + 40));
       });
     }
-    const gate = iso(16.5, 12.6);
-    add(this.label(gate.x, gate.y - 118, event.name, '#ffffff', '#c4402f', 15));
+    const gate = iso(GATE.c, GATE.r);
+    add(this.label(gate.x, gate.y - 178, event.name, '#ffffff', '#c4402f', 15));
   },
 
   weatherFx(on) {

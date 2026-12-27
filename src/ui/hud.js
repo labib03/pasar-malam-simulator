@@ -85,7 +85,7 @@ export const hudMethods = {
       row.onclick = () => this.select({ kind: 'delivery' });
       return row;
     }));
-    if (!rows.length) $('stock').textContent = 'Gudang kosong';
+    if (!rows.length) $('stock').textContent = 'Kosong';
   },
 
   // Saat pasar buka dan ada bahan habis: tombol kurir kilat.
