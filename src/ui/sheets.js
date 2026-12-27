@@ -3,8 +3,8 @@ import { PATIENCE } from '../rules/constants.js';
 import { queueInfo, serveMinutes } from '../rules/staff.js';
 import { AWAY_HOURS } from '../rules/offline.js';
 import { GATE_PULL, NOISE_BY_BLOCK, PARKIR, care, careCost } from '../rules/conditions.js';
-import { DELIVERY_FEE, DELIVERY_MARKUP, DELIVERY_MINUTES, GOODS, ITEMS, MAX_LEVEL, OPEN, VENDORS } from '../rules/constants.js';
-import { blockNeeds, buyBlock, buyMarket, buyParking, deliveryPrice, marketOpen, marketPrice, orderDelivery, saleValue, wholesale } from '../rules/economy.js';
+import { DELIVERY_MARKUP, DELIVERY_MINUTES, GOODS, ITEMS, MAX_LEVEL, OPEN, VENDORS } from '../rules/constants.js';
+import { blockNeeds, buyBlock, buyMarket, buyParking, deliveryCost, deliveryFee, marketOpen, marketPrice, orderDelivery, saleValue, wholesale } from '../rules/economy.js';
 import { PLANS, planPrice, subscribe, subscriptionDays } from '../rules/offline.js';
 import { BH, BLOCKS, BLOCK_SIZE, BW, blockOf, cityOf } from '../rules/places.js';
 import { placeBlock, spotFor } from '../rules/land.js';
@@ -15,7 +15,6 @@ import { agendaView } from './views/agenda.js';
 import { buildBlock, rushCost, upgradeBlock } from '../rules/balai.js';
 import { shoppingList } from '../rules/insights.js';
 import { PERKS, PERK_LEVELS, PERK_TEXT } from '../rules/perks.js';
-import { rankBonus } from '../rules/progress.js';
 import { span } from './career.js';
 
 const el = (tag, className, ...children) => {
@@ -125,7 +124,7 @@ export const sheetsMethods = {
   },
 
   express(key) {
-    const s = this.state, cost = deliveryPrice(key, s.day, 20, true, rankBonus(s));
+    const s = this.state, cost = deliveryCost(s, key, 20, true);
     this.ask(`Kirim kilat 20 ${ITEMS[key].name}?`, cost,
       () => this.act(orderDelivery(s, key, 20, true), `Kurir kilat berangkat membawa ${ITEMS[key].name}.`), this.stockNote(key, 20, cost));
   },
@@ -187,18 +186,18 @@ export const sheetsMethods = {
     }
     if (sel.kind === 'delivery') {
       title('Jasa antar');
-      note(`Harga pasar +${Math.round((DELIVERY_MARKUP - 1) * 100)}% dan ongkir ${rp(DELIVERY_FEE)}. Kurir butuh ${DELIVERY_MINUTES} menit, lacak di panel atas.`);
+      note(`Harga pasar +${Math.round((DELIVERY_MARKUP - 1) * 100)}% dan ongkir ${rp(deliveryFee(s))}${subscriptionDays(s) ? ' (potongan pelanggan 50%)' : ''}. Kurir butuh ${DELIVERY_MINUTES} menit, lacak di panel atas.`);
       const days = subscriptionDays(s);
       box.append(Object.assign(document.createElement('p'), { className: 'wide agenda-title', textContent: days
         ? `Langganan aktif sampai hari ke-${s.antar} (${days} hari lagi).` : 'Langganan belum aktif.' }));
-      box.append(Object.assign(document.createElement('p'), { className: 'wide small', textContent: `Selama langganan aktif, stok dibeli otomatis saat kamu offline, tanpa ongkir. Membeli lagi memperpanjang. Satu hari game sekitar 9 menit nyata, jadi ${AWAY_HOURS} jam offline sekitar 56 hari.` }));
+      box.append(Object.assign(document.createElement('p'), { className: 'wide small', textContent: `Selama langganan aktif, ongkir pesananmu setengah harga, dan stok dibeli otomatis saat kamu offline tanpa ongkir. Membeli lagi memperpanjang. Satu hari game sekitar 9 menit nyata, jadi ${AWAY_HOURS} jam offline sekitar 56 hari.` }));
       PLANS.forEach(plan => this.button(box, `+${plan.name} ${rp(planPrice(s, plan))}`,
         () => this.ask(`Langganan ${plan.name}?`, planPrice(s, plan),
           () => this.act(subscribe(s, plan.id), `Langganan diperpanjang ${plan.name}.`))));
-      this.restockButton(box, Object.keys(ITEMS), (key, n) => deliveryPrice(key, s.day, n, false, rankBonus(s)), (key, n) => orderDelivery(s, key, n), 'Kurir berangkat membawa belanjaan.');
+      this.restockButton(box, Object.keys(ITEMS), (key, n) => deliveryCost(s, key, n), (key, n) => orderDelivery(s, key, n), 'Kurir berangkat membawa belanjaan.');
       const used = neededItems(s);
-      Object.entries(ITEMS).sort((a, b) => used.includes(b[0]) - used.includes(a[0])).forEach(([key, item]) => this.shopRow(box, key, [20, 50], n => deliveryPrice(key, s.day, n, false, rankBonus(s)),
-        n => this.buyStock(key, n, deliveryPrice(key, s.day, n, false, rankBonus(s)),
+      Object.entries(ITEMS).sort((a, b) => used.includes(b[0]) - used.includes(a[0])).forEach(([key, item]) => this.shopRow(box, key, [20, 50], n => deliveryCost(s, key, n),
+        n => this.buyStock(key, n, deliveryCost(s, key, n),
           () => this.act(orderDelivery(s, key, n), `Kurir berangkat membawa ${item.name}.`))));
       return;
     }
@@ -290,7 +289,7 @@ export const sheetsMethods = {
       this.button(stepper, '+', price(500)).setAttribute('aria-label', 'Naikkan harga');
       box.append(stepper);
 
-      if (!s.stock[g.item]) this.button(box, `Kirim kilat 20 ${item.name} ${rp(deliveryPrice(g.item, s.day, 20, true, rankBonus(s)))}`, () => this.express(g.item), 'gold wide', `icon_${g.item}`);
+      if (!s.stock[g.item]) this.button(box, `Kirim kilat 20 ${item.name} ${rp(deliveryCost(s, g.item, 20, true))}`, () => this.express(g.item), 'gold wide', `icon_${g.item}`);
       if ((g.food || size === 4) && st.kondisi < 100) this.button(box, `${g.food ? 'Bersihkan lapak' : 'Servis wahana'} ${rp(careCost(st))}`,
         () => this.ask(g.food ? `Bersihkan ${g.name}?` : `Servis ${g.name}?`, careCost(st),
           () => this.act(care(s, i), g.food ? 'Lapak kinclong lagi.' : 'Wahana lolos pemeriksaan.')), 'wide');

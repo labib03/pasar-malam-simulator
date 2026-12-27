@@ -735,3 +735,17 @@ test('bangunan kembar makin mahal, pemasukan dibatasi seperempat laba lapak', ()
   const report = r.tick(s, r.CLOSE - r.OPEN, () => 0.3).find(e => e.kind === 'close');
   assert(report.money.other > 0 && report.money.other <= Math.round((report.revenue - report.cost) * r.INCOME_SHARE));
 });
+
+test('pelanggan jasa antar membayar ongkir setengah', () => {
+  const s = r.newState();
+  const normal = r.deliveryCost(s, 'teh', 20), express = r.deliveryCost(s, 'teh', 20, true);
+  assert.equal(normal, r.deliveryPrice('teh', s.day, 20));
+  s.antar = s.day;
+  assert.equal(normal - r.deliveryCost(s, 'teh', 20), r.DELIVERY_FEE / 2);
+  assert.equal(express - r.deliveryCost(s, 'teh', 20, true), r.EXPRESS_FEE / 2);
+  const money = s.money;
+  assert(r.orderDelivery(s, 'teh', 20));
+  assert.equal(money - s.money, normal - r.DELIVERY_FEE / 2);
+  s.day++;
+  assert.equal(r.deliveryFee(s), r.DELIVERY_FEE, 'langganan habis');
+});

@@ -79,6 +79,15 @@ export function marketPrice(item, day) {
 export const deliveryPrice = (item, day, qty, express = false, discount = 0) =>
   Math.round(marketPrice(item, day) * (1 - discount) * (express ? EXPRESS_MARKUP : DELIVERY_MARKUP)) * qty + (express ? EXPRESS_FEE : DELIVERY_FEE);
 
+// Pelanggan jasa antar membayar ongkir setengahnya, biasa maupun kilat.
+export const SUBSCRIBER_FEE = 0.5;
+
+export const deliveryFee = (s, express = false) => (express ? EXPRESS_FEE : DELIVERY_FEE) * (s.antar >= s.day ? SUBSCRIBER_FEE : 1);
+
+// Harga antar yang benar-benar dibayar pemain ini.
+export const deliveryCost = (s, item, qty, express = false) =>
+  deliveryPrice(item, s.day, qty, express, rankBonus(s)) - (express ? EXPRESS_FEE : DELIVERY_FEE) + deliveryFee(s, express);
+
 // Harga kios hari ini untuk pemain ini.
 export const wholesale = (s, item) => Math.round(marketPrice(item, s.day) * (1 - rankBonus(s)));
 
@@ -95,7 +104,7 @@ export function buyMarket(s, item, qty) {
 export const clockOf = s => s.day * 1440 + s.time;
 
 export function orderDelivery(s, item, qty, express = false) {
-  if (!validQty(qty) || !pay(s, deliveryPrice(item, s.day, qty, express, rankBonus(s)), 'supplies')) return false;
+  if (!validQty(qty) || !pay(s, deliveryCost(s, item, qty, express), 'supplies')) return false;
   const dur = express ? EXPRESS_MINUTES : DELIVERY_MINUTES;
   s.orders.push({ item, qty, dur, at: clockOf(s) + dur });
   return true;

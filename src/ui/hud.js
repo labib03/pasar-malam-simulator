@@ -1,10 +1,10 @@
 // Panel atas: angka, peringatan, dan pelacak kiriman.
 import { payday, permitCost, permitDays, powerCap, powerUse, renewPermit } from '../rules/conditions.js';
 import { CLOSE, GOODS, ITEMS, MORNING, OPEN } from '../rules/constants.js';
-import { deliveryPrice, saleValue } from '../rules/economy.js';
+import { deliveryCost, saleValue } from '../rules/economy.js';
 import { forecast } from '../rules/insights.js';
 import { marketEventOn } from '../rules/market-events.js';
-import { RANKS, atCap, levelOf, rankBonus, xpFor } from '../rules/progress.js';
+import { RANKS, atCap, levelOf, xpFor } from '../rules/progress.js';
 import { eventOn, upcoming } from '../rules/events.js';
 import { INCIDENTS, resolve } from '../rules/incidents.js';
 import { LEGACY, inLastCity } from '../rules/legacy.js';
@@ -146,7 +146,7 @@ export const hudMethods = {
     }
     if (expiring) this.button($('alerts'), `Perpanjang izin keramaian ${rp(permitCost(s))}`, () => this.ask('Perpanjang izin keramaian?', permitCost(s), () => this.act(renewPermit(s), 'Izin diperpanjang 10 malam.')), 'gold');
     empty.forEach(k => {
-      const cost = deliveryPrice(k, s.day, 20, true, rankBonus(s)), value = saleValue(s, k, 20);
+      const cost = deliveryCost(s, k, 20, true), value = saleValue(s, k, 20);
       this.button($('alerts'), `${ITEMS[k].name} habis! Kirim kilat 20, ${rp(cost)}${value === null ? '' : ` (${value >= cost ? 'untung' : 'rugi'} ${rp(Math.abs(value - cost))})`}`,
         () => this.express(k), 'gold', `icon_${k}`);
     });

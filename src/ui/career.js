@@ -1,10 +1,10 @@
 // Lembar Juragan (level, ujian, Balai, tukang, target, pencapaian, dekorasi) dan lembar Saran.
 import { BALAI_COST, BUILDER_COINS, MAX_BUILDERS, UNLOCK, WORK_MINUTES, balaiBlock, busyBuilders, hireBuilder, rush, rushCost, upgradeBalai } from '../rules/balai.js';
 import { GOODS, ITEMS, MAX_LEVEL } from '../rules/constants.js';
-import { buyMarket, deliveryPrice, marketOpen, orderDelivery, wholesale } from '../rules/economy.js';
+import { buyMarket, deliveryCost, marketOpen, orderDelivery, wholesale } from '../rules/economy.js';
 import { applyCrowdPrices, applyPrices, browserTips, buildTips, cautions, demand, forecast, priceTips, shoppingList } from '../rules/insights.js';
 import { marketEventOn } from '../rules/market-events.js';
-import { AWARDS, DECORATIONS, EXAMS, EXAM_FEE, RANKS, RANK_PERKS, atCap, buyDecor, dailyTarget, examBlock, levelOf, rankBonus, takeExam, xpFor } from '../rules/progress.js';
+import { AWARDS, DECORATIONS, EXAMS, EXAM_FEE, RANKS, RANK_PERKS, atCap, buyDecor, dailyTarget, examBlock, levelOf, takeExam, xpFor } from '../rules/progress.js';
 import { spotFor } from '../rules/land.js';
 import { blockOf } from '../rules/places.js';
 import { $, rp } from './dom.js';
@@ -126,7 +126,7 @@ export const careerMethods = {
         return el('li', short ? '' : 'done', `${short ? '○' : '✔'} ${ITEMS[item].name}: peminat ±${Math.round(n)}, gudang ${s.stock[item]}${short ? `, kurang ${short.qty}` : ''}`);
       })));
     if (marketOpen(s)) this.restockButton(box, Object.keys(ITEMS), (key, n) => wholesale(s, key) * n, (key, n) => buyMarket(s, key, n), 'Belanjaan masuk gudang.');
-    else this.restockButton(box, Object.keys(ITEMS), (key, n) => deliveryPrice(key, s.day, n, false, rankBonus(s)), (key, n) => orderDelivery(s, key, n), 'Kurir berangkat membawa belanjaan.');
+    else this.restockButton(box, Object.keys(ITEMS), (key, n) => deliveryCost(s, key, n), (key, n) => orderDelivery(s, key, n), 'Kurir berangkat membawa belanjaan.');
 
     const prices = priceTips(s);
     if (prices.length) {
