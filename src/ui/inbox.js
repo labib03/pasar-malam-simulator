@@ -6,7 +6,9 @@ import { eventOn, upcoming } from '../rules/events.js';
 import { forecast, today } from '../rules/insights.js';
 import { payday } from '../rules/conditions.js';
 import { $, clock, rp } from './dom.js';
-import { agendaView } from './views/agenda.js';
+import { checklist } from './views/agenda.js';
+import { calendarView } from './views/calendar.js';
+import { eventNotice } from '../rules/calendar.js';
 
 const el = (tag, className, ...children) => {
   const node = document.createElement(tag);
@@ -15,7 +17,7 @@ const el = (tag, className, ...children) => {
   return node;
 };
 
-export const INBOX_TABS = [['inbox', 'Kabar'], ['hari', 'Hari ini'], ['koran', 'Koran Pagi'], ['agenda', 'Agenda']];
+export const INBOX_TABS = [['inbox', 'Kabar'], ['hari', 'Hari ini'], ['koran', 'Koran Pagi'], ['agenda', 'Kalender']];
 
 const percent = value => `${value > 1 ? '+' : '−'}${Math.round(Math.abs(value - 1) * 100)}%`;
 
@@ -31,7 +33,7 @@ function todayView(s) {
     panel('Kalender', line(pay === 'muda' ? 'Tanggal muda: dompet pembeli masih tebal.' : pay === 'tua' ? 'Tanggal tua: pembeli berhemat.' : 'Tanggal pertengahan: biasa saja.'),
       ...(t.bazaar ? [line(`${t.bazaar.name}: ${t.bazaar.tip}`)] : []),
       ...(t.tomorrow && t.tomorrow !== t.bazaar ? [line(`Besok: ${t.tomorrow.name}. ${t.tomorrow.tip}`)] : []),
-      line(now ? `Acara hari ini: ${now.name}. Cek persiapannya di tab Agenda.` : next ? `${next.event.name} ${next.ahead} hari lagi.` : 'Belum ada acara dekat.')),
+      line(now ? `Acara hari ini: ${now.name}. Cek persiapannya di tab Kalender.` : next ? `${next.event.name} ${next.ahead} hari lagi.` : 'Belum ada acara dekat.')),
     panel('Pengaruh ke pembeli', ...(t.lines.length ? t.lines.map(f => row(f.name, percent(f.value))) : [line('Tidak ada pengaruh khusus.')])),
     panel('Malam ini', row('Perkiraan pembeli', buyers.expected ? `${buyers.low}–${buyers.high}` : 'belum ada lapak buka'),
       row('Jam buka', '17.00–23.00'), row('Paling ramai', `sekitar ${t.peak}.00`)),
@@ -69,6 +71,29 @@ export const inboxMethods = {
     this.unread = !INBOX_TABS.some(([kind]) => kind === this.selected?.kind);
   },
 
+  calendar: {},
+
+  // Spanduk besar untuk acara: tetap tampil sampai ditutup, tanpa menghentikan permainan.
+  banner() {
+    const s = this.state, box = $('banner'), notice = eventNotice(s.day);
+    const id = notice && `${s.day}:${notice.event.id}`;
+    const shown = notice && id !== this.bannerClosed ? `${id}:${notice.event.needs(s).map(n => +n.ok).join('')}` : '';
+    if (shown === this.shownBanner) return;
+    this.shownBanner = shown;
+    box.hidden = !shown;
+    if (!shown) return box.replaceChildren();
+    const { event, ahead } = notice;
+    const open = el('button', 'primary', 'Lihat kalender'), close = el('button', '', 'Tutup');
+    close.onclick = () => { this.bannerClosed = id; this.banner(); };
+    open.onclick = () => {
+      this.calendar = { day: s.day + ahead, month: Math.floor((s.day + ahead - 1) / 30) };
+      close.onclick();
+      this.select({ kind: 'agenda' });
+    };
+    box.replaceChildren(el('p', 'banner-when', ahead ? `${ahead} hari lagi` : 'Hari ini!'), el('h2', '', event.name), el('p', 'small', event.tip),
+      checklist(event, s), el('div', 'banner-actions', open, close));
+  },
+
   bell() {
     const open = INBOX_TABS.some(([kind]) => kind === this.selected?.kind);
     this.select(open ? null : { kind: 'inbox' });
@@ -84,7 +109,7 @@ export const inboxMethods = {
     const wrap = el('div', 'wide feed');
     box.append(wrap);
 
-    if (kind === 'agenda') return wrap.append(...agendaView(s));
+    if (kind === 'agenda') return wrap.append(calendarView(s, this.calendar));
     if (kind === 'hari') return wrap.append(...todayView(s));
     if (kind === 'koran') {
       const news = morningNews(s);

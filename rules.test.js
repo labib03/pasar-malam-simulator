@@ -156,12 +156,12 @@ test('fasilitas, biaya harian, dan koperasi', () => {
 
 test('acara diumumkan lalu memberi bonus kalau siap', () => {
   assert.equal(r.eventOn(5), null);
-  assert.equal(r.eventOn(6).id, 'agustus');
+  assert.equal(r.eventOn(6).id, 'dangdut');
   assert.equal(r.upcoming(3).ahead, 3);
-  assert.equal(r.eventOn(20).id, 'saingan');
+  assert.equal(r.eventOn(20).id, 'liburan');
   const s = r.newState();
   s.money = 5e6;
-  s.day = 6;
+  Object.assign(s, { day: 47, izin: 60 }); // 17 Agustus
   r.build(s, 1, 'panggung');
   r.finishWork(s);
   r.build(s, 0, 'toilet');
@@ -388,7 +388,7 @@ test('keseimbangan awal: tujuh malam es teh tidak memicu hukuman', () => {
 
 test('jadwal acara lama tidak bergeser oleh acara baru', () => {
   assert.deepEqual([1, 2, 3, 4, 5, 6, 7].map(n => r.EVENTS[n - 1].id), ['agustus', 'dangdut', 'saingan', 'lebaran', 'tahunbaru', 'liburan', 'kuliner']);
-  assert.equal(r.eventOn(24).id, 'lebaran');
+  assert.equal(r.eventOn(24).id, 'kuliner');
 });
 
 test('karyawan: rekrut, tugaskan, upah, lelah, dan bertahan di save', () => {
@@ -935,4 +935,21 @@ test('ringkasan hari ini: cuaca, tanggal, dan jualan yang dicari', () => {
   assert(t.crowd < 1);
   assert(t.lines.some(f => f.name === 'Gerimis') && t.lines.some(f => f.name === 'Tanggal tua'));
   assert.equal(t.wanted[0].type, 'cilok');
+});
+
+test('penanggalan: hari raya di tanggalnya, Malam Minggu jatuh hari Sabtu', () => {
+  assert.equal(r.dateLabel(1), 'Minggu, 1 Juli');
+  assert.equal(r.WEEKDAYS[r.dateOf(7).weekday], 'Sabtu');
+  assert.equal(r.dateLabel(47), 'Kamis, 17 Agustus');
+  assert.equal(r.eventOn(47).id, 'agustus');
+  assert.equal(r.eventOn(180).id, 'tahunbaru');
+  assert.equal(r.eventOn(61).id, 'lebaran');
+  assert.equal(r.eventOn(407).id, 'agustus', 'berulang setahun sekali');
+});
+
+test('kalender: tenggat ditandai, event harga hanya sampai besok, acara besar diumumkan H-3, H-1, dan hari H', () => {
+  const s = dayOfStalls(['esteh'], { day: 40, izin: 45 });
+  assert(r.marksOn(s, 45).some(m => m.kind === 'tenggat'));
+  for (let day = 42; day < 90; day++) assert(!r.marksOn(s, day).some(m => m.kind === 'pasar'));
+  assert.deepEqual([44, 45, 46, 47].map(d => r.eventNotice(d)).filter(n => n?.event.id === 'agustus').map(n => n.ahead), [3, 1, 0]);
 });

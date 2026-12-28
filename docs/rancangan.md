@@ -36,3 +36,9 @@ Disepakati 28 Desember 2026. Dikerjakan bertahap; tiap tahap dicoba dulu sebelum
 - Promo malam ini: harga dipotong 15%, pengunjung +25%, peluang beli tetap dari harga pasang. Sasaran: laba kira-kira setara, penjualan dan EXP lebih banyak.
 - Kabar mulut ke mulut: −1..1, mengubah pengunjung paling banyak ±12%.
 - Tamu istimewa: hanya untuk pasar yang dirawat, tiap jenis sekali semalam (VIP pangkat 5 di luar itu). Sasaran: tambahan laba sekitar 10% pada pasar prima.
+
+## Penanggalan
+
+- Hari ke-1 = Minggu, 1 Juli; bulan 30 hari, setahun 360 hari. Hari kelipatan 7 = Sabtu (Malam Minggu).
+- 17 Agustus, Malam Lebaran (1 September, tanggal karangan), dan Malam Tahun Baru (30 Desember) setahun sekali; acara lain bergiliran tiap 6 hari.
+- Event pasar di kalender hanya sampai besok. Spanduk acara muncul 3 hari sebelum, sehari sebelum, dan pada harinya.

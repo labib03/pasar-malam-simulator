@@ -2,6 +2,7 @@
 import { permitCost, permitDays, powerCap, powerUse, renewPermit } from '../rules/conditions.js';
 import { CLOSE, GOODS, ITEMS, MORNING, OPEN } from '../rules/constants.js';
 import { deliveryCost, saleValue } from '../rules/economy.js';
+import { MONTHS, WEEKDAYS, dateOf } from '../rules/calendar.js';
 import { forecast, today } from '../rules/insights.js';
 import { RANKS, atCap, levelOf } from '../rules/progress.js';
 import { INCIDENTS, resolve } from '../rules/incidents.js';
@@ -17,7 +18,12 @@ export const hudMethods = {
   hud() {
     const s = this.state, w = WEATHER[s.weather];
     $('clock').textContent = clock(s.time);
-    $('day').textContent = `Hari ${s.day}, ${cityOf(s).name}`;
+    const date = dateOf(s.day);
+    $('day').replaceChildren(Object.assign(document.createElement('b'), { textContent: `${WEEKDAYS[date.weekday].slice(0, 3)}, ${date.date} ${MONTHS[date.month].slice(0, 3)}` }),
+      Object.assign(document.createElement('span'), { textContent: cityOf(s).name }));
+    $('day').title = `Hari ke-${s.day}. Buka kalender`;
+    $('day').onclick = () => this.select({ kind: 'agenda' });
+    this.banner();
     $('now').style.left = `${((s.time - MORNING) / (CLOSE - MORNING)) * 100}%`;
     const { crowd } = today(s), pct = Math.round((crowd - 1) * 100);
     const word = Object.assign(document.createElement('span'), { className: 'word', textContent: 'pembeli ' });

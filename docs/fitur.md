@@ -21,7 +21,8 @@ Siang: belanja bahan, bangun, atur harga. 17.00–23.00: pasar buka, pembeli dat
 | Saran (belanja, harga, bangunan, "cuma lihat") | `src/rules/insights.js`, `advice` di `night.js` | `src/ui/career.js`, `report.js` | peluang beli, biaya bangun, lahan kosong, harga kios dan antar |
 | Penutupan malam, biaya, laporan, riwayat | `src/rules/night.js` | `src/ui/views/report.js`, `src/ui/views/history.js` | hampir semua; field baru di `night` harus masuk `TALLY` atau `loadNight` |
 | Kondisi: kebersihan, warga, listrik, izin, bising, keramaian | `src/rules/conditions.js` | `src/ui/hud.js`, `src/ui/panels.js` | fasilitas, kebijakan, faktor pembeli, kejadian |
-| Acara terjadwal | `src/rules/events.js` | `src/ui/views/agenda.js`, `src/game/effects.js` | pakaian 17 Agustus, hadiah, syarat ujian, stok |
+| Acara terjadwal: hari raya di tanggalnya, lainnya tiap 6 hari | `src/rules/events.js` | `src/ui/views/agenda.js`, `src/game/effects.js` | pakaian 17 Agustus, hadiah, syarat ujian, stok, kalender, spanduk |
+| Kalender dan spanduk acara | `src/rules/calendar.js` (diturunkan, tidak disimpan) | `src/ui/views/calendar.js` (tab Kalender di lonceng), `inbox.js` (`banner`), tanggal di papan jam | acara, event pasar (hanya sampai besok), izin, kontrak penyewa, ujian, tanggal muda/tua (bulan 30 hari) |
 | Tamu istimewa (dan VIP pangkat 5) | `src/rules/guests.js`, `visit` di `simulation.js` | `src/ui/core.js`, `src/ui/panels.js` (Kelola) | kebersihan, warga, reputasi, kabar mulut ke mulut; dihitung sebagai `vip` untuk EXP; `night.guests` di `loadNight` |
 | Promo malam ini, kabar mulut ke mulut | `promo`, `factors` di `conditions.js`; `nextBuzz` di `night.js` | `src/ui/panels.js`, saran laporan | ramalan (lewat `factors`), harga di `visit`, direset tiap tutup / pindah kota |
 | Event pasar (harga, daya beli, keramaian) | `src/rules/market-events.js` | `hud.js`, lembar Saran | harga grosir, peluang beli, keramaian; ditentukan dari nomor hari |
