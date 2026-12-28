@@ -4,7 +4,7 @@ import { PARKIR, WARGA, overload, permitDays, powerCap, powerUse, restEase, warg
 import { CLOSE, FACILITY_MIN_STALLS, GOODS, HISTORY_DAYS, ITEMS, MORNING, clamp, isRide } from './constants.js';
 import { marketPerk, perk } from './perks.js';
 import { claimAwards, gainXp, gradeExam, nightXp, reviews, settleTarget, trainStaff } from './progress.js';
-import { INCOME_SHARE, bills, clockOf, deliver, incomeOf, marketPrice, pay, policyCost } from './economy.js';
+import { INCOME_SHARE, bills, branchCap, clockOf, deliver, incomeOf, marketPrice, pay, policyCost } from './economy.js';
 import { EVENT_REWARD, eventOn, ready } from './events.js';
 import { INCIDENTS, resolve } from './incidents.js';
 import { grade } from './legacy.js';
@@ -219,7 +219,7 @@ export function closeNight(s, random, events, away = false) {
   }
   // Cabang ikut batas pemasukan non-lapak (dihitung sendiri): berjualan di kota ini tetap inti.
   const owed = s.branches.reduce((sum, b) => sum + b.income, 0);
-  const branches = Math.min(owed, Math.round(Math.max(0, night.revenue - night.cost) * INCOME_SHARE));
+  const branches = Math.min(owed, branchCap(night.revenue, night.cost));
   if (branches < owed) notes.push(`Setoran cabang dibatasi 25% laba lapak: Rp${branches.toLocaleString('id-ID')}.`);
   s.money += branches;
   s.profits = [...s.profits, night.revenue - night.cost + other - due].slice(-7);

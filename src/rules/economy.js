@@ -158,3 +158,11 @@ export function incomeOf(s, visitors) {
 
 // Bangunan non-lapak paling banyak seperempat laba lapak: berjualan tetap inti permainan.
 export const INCOME_SHARE = 0.25;
+
+export const branchCap = (revenue, cost) => Math.round(Math.max(0, revenue - cost) * INCOME_SHARE);
+
+// Setoran sudah mentok menurut malam terakhir di kota ini: menaikkan cabang belum menambah apa pun.
+export function branchesCapped(s) {
+  const last = s.history.findLast(d => d.city === s.city);
+  return s.branches.reduce((sum, b) => sum + b.income, 0) >= branchCap(last?.revenue ?? 0, last?.cost ?? 0);
+}

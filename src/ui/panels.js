@@ -5,7 +5,7 @@ import { newState } from '../rules/state.js';
 import { PROMO, WARGA_PERKS, wargaChange, factors, permitCost, powerCap, powerUse, promo, renewPermit, rest } from '../rules/conditions.js';
 import { GUESTS } from '../rules/guests.js';
 import { CLOSE, GOODS, MAX_LEVEL, OPEN } from '../rules/constants.js';
-import { POLICIES, bills, borrow, repay, togglePolicy } from '../rules/economy.js';
+import { POLICIES, bills, branchesCapped, borrow, repay, togglePolicy } from '../rules/economy.js';
 import { LEGACY, canFestival, fundLegacy, startFestival } from '../rules/legacy.js';
 import { warnings } from '../rules/night.js';
 import { CITIES, cityOf } from '../rules/places.js';
@@ -148,9 +148,9 @@ export const panelsMethods = {
       box.append(row);
       if (b.level < MAX_LEVEL && b.income) this.button(box, `Tingkatkan cabang ${CITIES[b.city].name} ${rp(branchUpgradeCost(b))}`,
         () => this.ask('Tingkatkan lapak cabang?', branchUpgradeCost(b),
-          () => this.act(upgradeBranch(s, n), 'Manajer meningkatkan lapak cabang.'), 'Setoran semua cabang tetap paling banyak 25% laba lapak di sini.'), 'wide');
+          () => this.act(upgradeBranch(s, n), 'Manajer meningkatkan lapak cabang.'), 'Setoran semua cabang tetap paling banyak 25% laba lapak di sini.'), 'wide').disabled = branchesCapped(s);
     });
-    if (s.branches.length) box.append(Object.assign(document.createElement('p'), { className: 'wide small', textContent: 'Setoran semua cabang paling banyak 25% laba lapak di kota ini. Tanpa jualan, tidak ada setoran.' }));
+    if (s.branches.length) box.append(Object.assign(document.createElement('p'), { className: 'wide small', textContent: `Setoran semua cabang paling banyak 25% laba lapak di kota ini. Tanpa jualan, tidak ada setoran.${branchesCapped(s) ? ' Menurut malam terakhir sudah mentok, jadi cabang belum bisa ditingkatkan: besarkan dulu laba lapak di sini.' : ''}` }));
     const bank = document.createElement('p');
     bank.className = 'wide small';
     bank.textContent = `Koperasi: pinjam Rp200.000, kembali Rp220.000. Dicicil 10% dari omzet. Sewa dan gaji malam ini paling banyak ${rp(bills(s))}; upah tambahan lapak hanya dibayar kalau lapaknya laku.`;

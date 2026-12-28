@@ -101,7 +101,7 @@ export function reportView(e) {
     el('p', 'between', el('span', '', 'Izin keramaian'), el('strong', k.izin <= 2 ? 'down' : '', k.izin > 0 ? `${k.izin} malam lagi` : 'habis'))));
   if (e.rows.length) left.append(panel('Per lapak', table));
   const right = el('div', 'column',
-    panel('Saran untuk besok', el('ul', 'tips', ...e.tips.map(t => el('li', '', t)))),
+    panel('Saran untuk besok', el('ul', 'tips', ...e.tips.filter(t => !e.notes.includes(t)).map(t => el('li', '', t)))),
     ...(upcoming(ui.state.day - 1) || eventOn(ui.state.day) ? [panel('Agenda', ...agendaView(ui.state))] : []),
     panel('Uang hari ini', ledger));
   const bonus = [

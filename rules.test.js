@@ -1550,3 +1550,13 @@ test('pesanan khusus: opsional, diambil dari sisa gudang saat tutup, gagal hanya
   assert(close.notes.some(t => t.includes('terpenuhi')));
   assert.equal(s.pesanan, null);
 });
+
+test('cabang dianggap mentok menurut laba lapak malam terakhir di kota ini', () => {
+  const s = r.newState();
+  Object.assign(s, { city: 1, branches: [{ city: 0, income: 100000, level: 1 }] });
+  assert(r.branchesCapped(s), 'belum pernah berjualan di sini');
+  s.history = [{ city: 1, revenue: 900000, cost: 100000 }];
+  assert(!r.branchesCapped(s));
+  s.history.push({ city: 1, revenue: 300000, cost: 100000 });
+  assert(r.branchesCapped(s));
+});
