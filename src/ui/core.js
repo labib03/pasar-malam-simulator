@@ -174,6 +174,7 @@ export const ui = {
 
   select(target) {
     if (target?.kind !== 'place') this.placing = null;
+    this.query = '';
     this.selected = target;
     if (target) sfx('tap');
     this.render();

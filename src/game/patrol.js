@@ -3,7 +3,7 @@ import { iso, still } from './iso.js';
 import { BLOCK_AT, pointAlong, routesFor } from './routes.js';
 import { ENTRY, SPOT } from './scenes.js';
 import { areaOf, frontCells, pathBetween } from '../rules/land.js';
-import { DISPATCH, activePosts } from '../rules/officers.js';
+import { DISPATCH, activePosts, sweepTargets } from '../rules/officers.js';
 import { blockOf } from '../rules/places.js';
 import { isStall } from '../rules/stalls.js';
 import { GOODS } from '../rules/constants.js';
@@ -27,7 +27,8 @@ export const patrolMethods = {
     // Jam gambar yang mulus milik kurir (moveCouriers); jam aturan sendiri hanya maju tiap 100 ms.
     const carry = this.courierClock - (s.day * 1440 + s.time);
 
-    for (const { st, plot } of activePosts(s, 'sampah')) {
+    const dirty = sweepTargets(s);
+    for (const [n, { st, plot }] of activePosts(s, 'sampah').entries()) {
       const officer = this.officer(seen, `sampah:${plot}`, 'cast_bersih_');
       const home = world(blockOf(plot), front(st)), job = st.job;
       if (job && s.stalls[job.plot]) {
@@ -40,6 +41,18 @@ export const patrolMethods = {
         const t = still ? 1 : 1 - (job.walk - carry) / job.trip;
         this.place(officer, pointAlong(officer.path, t), time, !job.walk);
         officer.back = 0;
+      } else if (dirty.length && !still) {
+        // Tiap petugas mulai dari tempat berbeda, supaya tidak menyapu bertumpuk.
+        const others = dirty.filter(i => i !== plot), spots = others.length ? others : dirty;
+        const round = this.courierClock / 20 + n * 0.37, target = spots[(Math.floor(round) + n * 3) % spots.length], to = s.stalls[target];
+        const key = `sapu:${target}:${to.c}:${to.r}:${st.c}:${st.r}`;
+        if (officer.key !== key) Object.assign(officer, { key, path: cleanerPath(s, plot, target) });
+        const k = round % 1, far = Math.min(1, Math.min(k, 1 - k) * 2.6);
+        // Di tempat tujuan ia mondar-mandir kecil sambil mengayun sapu.
+        const spot = pointAlong(officer.path, far), sway = far === 1 ? Math.sin(time / 450) * 22 : 0;
+        this.place(officer, { x: spot.x + sway, y: spot.y + sway / 4 }, time, far === 1);
+        if (far === 1) this.dust(officer, time);
+        officer.back = HOME_MS;
       } else if (officer.path && !still && officer.back < HOME_MS) {
         officer.back += delta; // pulang hanya tontonan; aturan tidak menghitungnya
         this.place(officer, pointAlong(officer.path, 1 - officer.back / HOME_MS), time);
@@ -92,6 +105,14 @@ export const patrolMethods = {
       officer.sprite.destroy();
       this.patrols.delete(key);
     });
+  },
+
+  dust(officer, time) {
+    if (time < (officer.puff ?? 0)) return;
+    officer.puff = time + 280;
+    const { x, y } = officer.sprite, side = Math.random() < 0.5 ? -1 : 1;
+    const puff = this.add.circle(x + side * 14, y - 4, 5, 0xf3e2bd, 0.85).setDepth(y + 1);
+    this.tweens.add({ targets: puff, x: puff.x + side * 14, y: y - 18, scale: 2, alpha: 0, duration: 550, onComplete: () => puff.destroy() });
   },
 
   officer(seen, key, frames) {

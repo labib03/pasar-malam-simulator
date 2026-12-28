@@ -73,7 +73,12 @@ export const sheetsMethods = {
     bar.setAttribute('role', 'group');
     bar.setAttribute('aria-label', 'Kategori bangunan');
     CATEGORIES.forEach(([id, name]) => this.button(bar, name, () => { this.category = id; this.sheet(); }).setAttribute('aria-pressed', id === current));
-    box.append(bar);
+    // Menyaring kartu yang sudah ada (bukan menggambar ulang), supaya kursor tidak lepas saat mengetik.
+    const search = el('input', 'build-search wide');
+    Object.assign(search, { type: 'search', placeholder: 'Cari bangunan…', value: this.query ?? '' });
+    search.setAttribute('aria-label', 'Cari bangunan');
+    const typing = document.activeElement?.classList.contains('build-search');
+    box.append(search, bar);
     // Yang bisa dibangun sekarang di atas, termurah dulu; yang terkunci dilipat di bawah.
     const list = Object.keys(GOODS).filter(type => current === 'all' || categoryOf(type) === current)
       .sort((x, y) => buildCost(s, x) - buildCost(s, y));
@@ -86,6 +91,23 @@ export const sheetsMethods = {
     if (!open.length) cards.append(el('p', 'small', 'Belum ada yang terbuka di kategori ini.'));
     if (locked.length) box.append(el('details', 'build-locked wide', el('summary', '', `Terkunci (${locked.length})`),
       el('div', 'build-list', ...locked.map(type => this.buildCard(type, block, sel)))));
+    const none = el('p', 'small wide', 'Tidak ada bangunan yang cocok. Coba kata lain atau kategori Semua.');
+    box.append(none);
+    const filter = () => {
+      this.query = search.value;
+      const q = search.value.trim().toLowerCase();
+      box.querySelectorAll('.build-card').forEach(card => { card.hidden = !card.querySelector('strong').firstChild.textContent.toLowerCase().includes(q); });
+      const group = box.querySelector('.build-locked');
+      if (group) {
+        const hits = group.querySelectorAll('.build-card:not([hidden])').length;
+        group.hidden = !hits;
+        if (q) group.open = true;
+      }
+      none.hidden = !!box.querySelector('.build-card:not([hidden])');
+    };
+    search.oninput = filter;
+    filter();
+    if (typing) search.focus();
   },
 
   buildCard(type, block, sel) {

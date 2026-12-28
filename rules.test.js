@@ -745,6 +745,18 @@ test('semua bangunan selain wahana bisa diputar dan punya gambar tiap arah', () 
   assert.deepEqual([...r.ROTATABLE].sort(), Object.keys(r.GOODS).filter(t => r.GOODS[t].size < 4).sort(), 'tanpa wahana');
 });
 
+test('menyapu keliling hanya saat pasar kotor, di komplek yang dibuka', () => {
+  const s = r.newState();
+  s.stalls[0] = { type: 'sampah', level: 1, price: 0, c: 1, r: 1 };
+  s.stalls[r.BLOCK_SIZE] = { type: 'esteh', level: 1, price: 4000, c: 1, r: 1 };
+  s.bersih = r.SWEEP_BELOW;
+  assert.deepEqual(r.sweepTargets(s), []);
+  s.bersih = r.SWEEP_BELOW - 1;
+  assert.deepEqual(r.sweepTargets(s), [0], 'komplek kedua belum dibuka');
+  s.blocks[1] = true;
+  assert.deepEqual(r.sweepTargets(s), [0, r.BLOCK_SIZE]);
+});
+
 test('simpanan petak tetap: posisi bertahan dan uang petak kembali', () => {
   const old = rules.newState();
   delete old.land;

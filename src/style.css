@@ -182,6 +182,8 @@ progress.wide { width: 100%; accent-color: var(--mint); }
 .build-price small.bad { color: #a52a22; font-weight: 700; line-height: 1.2; }
 .build-card small { display: block; }
 .build-card:has(> small) { flex-direction: row; }
+.build-search { min-height: 40px; box-sizing: border-box; width: 100%; padding: 0 12px; font: 700 1rem "Baloo 2", sans-serif; color: var(--ink); background: #fff; border: 2px solid var(--line); border-radius: 10px; }
+.build-search:focus-visible { outline: 3px solid var(--gold); }
 .build-locked summary { min-height: 36px; display: flex; align-items: center; cursor: pointer; font-weight: 800; color: var(--muted); }
 .build-locked summary::before { content: '▸'; margin-right: 6px; }
 .build-locked[open] summary::before { content: '▾'; }

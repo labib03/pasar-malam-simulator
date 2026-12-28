@@ -26,6 +26,12 @@ export const INCIDENT_AT = { block: 0, c: Math.floor(BW / 2), r: BH };
 
 const at = (plot, st) => ({ block: blockOf(plot), c: st.c, r: st.r });
 
+// Di bawah angka ini petugas yang menganggur keliling menyapu (tontonan; angka kebersihan tetap dihitung saat tutup).
+export const SWEEP_BELOW = 60;
+
+// Tempat yang disapu: depan tiap bangunan di komplek yang sudah dibuka.
+export const sweepTargets = s => (s.bersih >= SWEEP_BELOW ? [] : s.stalls.flatMap((st, i) => (st && s.blocks[blockOf(i)] ? [i] : [])));
+
 // Pos yang sedang ditingkatkan tetap bekerja di level lamanya; yang baru dibangun belum.
 export const activePosts = (s, type) => s.stalls.flatMap((st, plot) => (st?.type === type && (!st.work || st.next) ? [{ st, plot }] : []));
 

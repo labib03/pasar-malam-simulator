@@ -78,6 +78,9 @@ Rancangan lengkap: `docs/superpowers/specs/2026-12-28-petugas-keliling-design.md
 - Tahap 1 (dikerjakan): bangunan bisa dipindah antar komplek, hanya siang hari. Ongkos 10% × harga bangun × level, 1 tukang selama 120 menit, tutup selama dikerjakan, tidak bisa dibatalkan. Lembar "Pindahkan" menampilkan sebelum → sesudah (daya tarik, lapak tertarik, lapak sekomplek, bising). Dalam komplek yang sama tetap gratis dan langsung.
 - Tahap 2 (dikerjakan): putar 4 arah asli untuk 34 bangunan (wahana tidak), gratis dan langsung, antrean ikut ke sisi muka. Gambarnya `src/assets/tier/<jenis>_d1..d3.png`: lapak dari set render `putar` (arah 1 cermin arah 0 dengan penjual dicerminkan, arah 2 dan 3 memakai sprite pejalan tampak punggung), fasilitas dan bangunan pemasukan dari set `balik` (bangunan beralas hanya badannya yang diputar; papan nama terbaca dari belakang).
 
+- Saat kebersihan pasar di bawah 60 (`SWEEP_BELOW`), petugas yang tidak punya tugas lapak keliling menyapu di depan bangunan semua komplek. Hanya tontonan; butuh Pos Kebersihan.
+- Daftar bangun punya kotak pencarian nama (bersama filter kategori).
+
 ## Efek karyawan
 
 - Karyawan segar selalu memangkas layanan minimal 1 menit; Cekatan 12% per bintang, lainnya 6%.

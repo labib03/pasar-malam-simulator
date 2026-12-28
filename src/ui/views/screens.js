@@ -37,7 +37,7 @@ export function awayView(away) {
 
 // Ringkasan temuan riset dan artinya di dalam game.
 export const GUIDE = [
-  ['Sampah', 'Studi pasar malam Selangor menilai pengelolaan sampah paling sering terabaikan.', 'Tiap porsi menambah sampah. Pos Kebersihan dan Bank Sampah membersihkan; Bank Sampah juga menghasilkan uang.'],
+  ['Sampah', 'Studi pasar malam Selangor menilai pengelolaan sampah paling sering terabaikan.', 'Tiap porsi menambah sampah. Pos Kebersihan dan Bank Sampah membersihkan (petugas pos keliling menyapu kalau kebersihan di bawah 60); Bank Sampah juga menghasilkan uang.'],
   ['Higiene makanan', 'Studi Cebu: beban kerja dan umpan balik menentukan budaya keamanan pangan.', 'Lapak makanan makin kotor saat ramai dan saat penjual lelah. Bersihkan sebelum di bawah 20 atau ada yang sakit.'],
   ['Kepuasan pengunjung', 'Ulasan pasar malam Phuket: ragam, harga terjangkau, dan suasana paling menentukan.', 'Ragam jualan menambah pengunjung. Harga di atas wajar membuat batal beli.'],
   ['Antrean', 'Antrean bisa terbaca sebagai tanda laris, asal ruang tunggunya nyaman.', 'Antrean pendek menarik pembeli. Lesehan membuat mereka mau menunggu lebih lama.'],
