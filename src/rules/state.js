@@ -6,6 +6,7 @@ import { MAX_BUILDERS } from './balai.js';
 import { AWARDS, DECORATIONS, xpFor } from './progress.js';
 import { need } from './events.js';
 import { INCIDENTS } from './incidents.js';
+import { DISPATCH } from './officers.js';
 import { GUESTS } from './guests.js';
 import { GRADES } from './legacy.js';
 import { TALLY, emptyDay, emptyNight } from './night.js';
@@ -37,7 +38,7 @@ export function moveCity(s) {
   const fresh = newState();
   Object.assign(s, {
     city: s.city + 1, money: carryOver(s), blocks: fresh.blocks, stalls: fresh.stalls,
-    stock: fresh.stock, orders: [], night: fresh.night, lines: {}, traffic: {}, staff: [], help: null, profits: [], parking: false, won: false, incident: null, slow: null, rep: 3, time: MORNING,
+    stock: fresh.stock, orders: [], night: fresh.night, lines: {}, traffic: {}, staff: [], help: null, profits: [], parking: false, won: false, incident: null, slow: null, rep: 3, time: MORNING, autoStock: false,
     bersih: 100, warga: 70, lelah: 0, libur: false, izin: s.day + IZIN_DAYS - 1, promo: false, buzz: 0,
   });
   s.today = emptyDay(s.money);
@@ -59,7 +60,7 @@ export const newState = () => ({
   v: 2, run: 0, savedAt: 0, antar: 0, money: 250000, day: 1, time: MORNING, rep: 3, weather: 'cerah', mission: 0, won: false, parking: false,
   blocks: BLOCKS.map((_, b) => b === 0), land: 2,
   stalls: Array(PLOTS).fill(null), stock: Object.fromEntries(Object.keys(ITEMS).map(k => [k, 0])),
-  orders: [], night: emptyNight(), queue: 0, group: 1, lines: {}, traffic: {}, staff: [], help: null, legacy: 0, festival: false, ending: null,
+  orders: [], night: emptyNight(), queue: 0, group: 1, lines: {}, traffic: {}, staff: [], help: null, legacy: 0, festival: false, ending: null, autoStock: false,
   bersih: 100, warga: 70, lelah: 0, libur: false, promo: false, buzz: 0, izin: IZIN_DAYS, tarif: 'resmi', policy: Object.fromEntries(Object.keys(POLICIES).map(k => [k, false])),
   xp: 0, rank: 1, coins: 0, balai: 1, balaiWork: null, builders: 2, exam: false, examAfter: 0, eventsWon: 0, targets: 0, awards: [], decor: [],
   city: 0, branches: [], saham: {}, recipes: {}, profits: [], debt: 0, incident: null, slow: null, history: [], today: emptyDay(250000), last: null,
@@ -95,7 +96,7 @@ const okJob = j => isPlot(j?.plot) && Object.hasOwn(GOODS, j.type) && [j.trip, j
 
 function loadIncident(incident) {
   const { guard, ...rest } = incident;
-  return isPlot(guard?.plot) && count(guard.trip) && count(guard.at) ? incident : rest;
+  return Object.hasOwn(DISPATCH, incident.type) && isPlot(guard?.plot) && count(guard.trip) && count(guard.at) ? incident : rest;
 }
 
 function loadStall(st) {
@@ -184,7 +185,7 @@ export function load(json) {
       awards: ids(s.awards, AWARDS), decor: ids(s.decor, DECORATIONS),
       ...common, time: Math.floor(s.time), stalls, city, debt: num(s.debt) ? s.debt : 0,
       bersih: meter(s.bersih, 100), warga: meter(s.warga, 70), lelah: meter(s.lelah, 0), libur: s.libur === true,
-      promo: s.promo === true, buzz: Number.isFinite(s.buzz) ? Math.min(1, Math.max(-1, s.buzz)) : 0,
+      promo: s.promo === true, autoStock: s.autoStock === true, buzz: Number.isFinite(s.buzz) ? Math.min(1, Math.max(-1, s.buzz)) : 0,
       izin: num(s.izin) ? s.izin : s.day + IZIN_DAYS - 1, // save lama dapat izin baru
       tarif: Object.hasOwn(PARKIR, s.tarif) ? s.tarif : 'resmi',
       policy: Object.fromEntries(Object.keys(POLICIES).map(k => [k, s.policy?.[k] === true])),

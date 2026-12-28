@@ -3,8 +3,9 @@ import { iso, still } from './iso.js';
 import { BLOCK_AT, pointAlong, routesFor } from './routes.js';
 import { ENTRY, SPOT } from './scenes.js';
 import { pathBetween } from '../rules/land.js';
-import { activePosts } from '../rules/officers.js';
+import { DISPATCH, activePosts } from '../rules/officers.js';
 import { blockOf } from '../rules/places.js';
+import { isStall } from '../rules/stalls.js';
 import { GOODS } from '../rules/constants.js';
 import { ui } from '../ui/core.js';
 
@@ -49,13 +50,41 @@ export const patrolMethods = {
     }
 
     const guard = s.incident?.guard;
-    for (const { st, plot } of activePosts(s, 'keamanan')) {
-      const officer = this.officer(seen, `keamanan:${plot}`, 'cast_satpam_');
+    for (const [type, frames] of [['keamanan', 'cast_satpam_'], ['posko', 'cast_medis_']]) {
+      for (const { st, plot } of activePosts(s, type)) {
+        const officer = this.officer(seen, `${type}:${plot}`, frames);
+        const home = world(blockOf(plot), front(st));
+        officer.duty = guard?.plot === plot && type === DISPATCH[s.incident.type].post;
+        if (officer.duty) {
+          if (officer.key !== guard.at) Object.assign(officer, { key: guard.at, path: [home, ...routesFor(s, plot).leave.map(at), ...ENTRY.map(at), at(SPOT)] });
+          officer.at = still ? 1 : 1 - (guard.at - s.time - carry) / guard.trip;
+          officer.back = 0;
+          this.place(officer, pointAlong(officer.path, officer.at), time);
+        } else if (officer.path && !still && officer.back < 1) {
+          // Jalan pulang dari tempat terakhirnya; medis membawa yang pingsan.
+          officer.back += delta / (HOME_MS * 2);
+          const t = (officer.at ?? 1) * (1 - officer.back);
+          this.place(officer, pointAlong(officer.path, t), time);
+          if (type === 'posko' && this.patient) this.place(this.officer(seen, `pasien:${plot}`, 'walker4_'), pointAlong(officer.path, t + 0.04), time);
+        } else {
+          Object.assign(officer, { path: null, key: null, back: 1 });
+          this.place(officer, home, time);
+        }
+      }
+    }
+
+    for (const { st, plot } of activePosts(s, 'pangkalan')) {
+      if (!s.autoStock) continue;
+      const officer = this.officer(seen, `pangkalan:${plot}`, 'cast_manajer_');
+      const stalls = s.stalls.flatMap((o, i) => (isStall(o) && s.blocks[blockOf(i)] ? [i] : []));
       const home = world(blockOf(plot), front(st));
-      if (guard?.plot === plot) {
-        if (officer.key !== guard.at) Object.assign(officer, { key: guard.at, path: [home, ...routesFor(s, plot).leave.map(at), ...ENTRY.map(at), at(SPOT)] });
-        this.place(officer, pointAlong(officer.path, still ? 1 : 1 - (guard.at - s.time - carry) / guard.trip), time);
-      } else this.place(officer, home, time);
+      if (!stalls.length || still) { this.place(officer, home, time); continue; }
+      // Keliling hanya tontonan: pergi ke satu lapak, memeriksa, lalu kembali, bergiliran.
+      const round = this.courierClock / 30, target = stalls[Math.floor(round) % stalls.length];
+      const key = `${target}:${s.stalls[target].c}:${s.stalls[target].r}:${st.c}:${st.r}`;
+      if (officer.key !== key) Object.assign(officer, { key, path: cleanerPath(s, plot, target) });
+      const k = round % 1;
+      this.place(officer, pointAlong(officer.path, Math.min(1, Math.min(k, 1 - k) * 2.6)), time);
     }
 
     this.patrols.forEach((officer, key) => {

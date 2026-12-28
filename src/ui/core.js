@@ -1,4 +1,5 @@
 // Objek ui: jam berjalan dan aksi pemain. Metode lain ditempel dari file di folder ini.
+import { DISPATCH } from '../rules/officers.js';
 import { MS_PER_MINUTE } from '../rules/offline.js';
 import { isMuted, isMusicOff, setNight, sfx } from '../audio.js';
 import { GOODS, ITEMS, OPEN } from '../rules/constants.js';
@@ -103,8 +104,10 @@ export const ui = {
         if (this.selected?.kind === 'plot') this.sheet();
       } else if (e.kind === 'guard') {
         this.notify(e.text);
-        if (world) this.world.answer('copet', null); // satpamnya sudah berdiri di sana
+        if (world) this.world.answer(e.type, DISPATCH[e.type].option, true); // petugasnya sudah berdiri di sana
         this.render();
+      } else if (e.kind === 'reorder') {
+        this.notify(`Manajer stok memesan ${e.qty} ${ITEMS[e.item].name} (${rp(e.cost)}).`);
       } else if (e.kind === 'expired') {
         this.notify(e.text);
       } else if (e.kind === 'open') {

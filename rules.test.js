@@ -1125,3 +1125,108 @@ test('satpam dari pos yang sedang ditingkatkan tetap menangkap copet', () => {
   assert(r.tick(s, s.incident.guard.trip).some(e => e.kind === 'guard'));
   assert.equal(s.incident, null);
 });
+
+const jaga = (trait, skill, type = 'esteh') => {
+  const s = r.newState();
+  s.money = 1e7;
+  r.build(s, 0, type, { c: 1, r: 1 });
+  r.finishWork(s);
+  if (trait) s.staff = [{ id: 'x', name: 'Uji', trait, skill, wage: 1, xp: 0, stamina: 100, plot: 0 }];
+  return s;
+};
+
+test('karyawan segar selalu mempercepat layanan minimal semenit', () => {
+  assert.equal(r.serveMinutes(jaga(), 0), 8);
+  assert.equal(r.serveMinutes(jaga('ramah', 1), 0), 7);
+  assert(r.serveMinutes(jaga('cepat', 3), 0) < r.serveMinutes(jaga('ramah', 3), 0));
+  const tired = jaga('cepat', 3);
+  tired.staff[0].stamina = 0;
+  assert.equal(r.serveMinutes(tired, 0), 8);
+});
+
+test('ramah menambah pengunjung walau lapaknya cuma satu', () => {
+  assert(Math.abs(r.crowdPerHour(jaga('ramah', 3), 1) / r.crowdPerHour(jaga('cepat', 3), 1) - 1.09) < 1e-9);
+  const shut = jaga('ramah', 3);
+  Object.assign(shut.stalls[0], { work: 100, total: 100, next: 2 });
+  assert.equal(r.staffCrowd(shut), 0);
+});
+
+test('rapi membuat lapak jauh lebih lama bersih', () => {
+  const s = jaga('rapi', 3);
+  s.stock.teh = 10;
+  s.time = r.OPEN + 1;
+  r.visit(s, () => 0);
+  assert.equal(s.stalls[0].kondisi, 100 - 0.25 * 0.25);
+});
+
+test('manfaat karyawan dijelaskan dengan angka', () => {
+  assert.equal(r.staffBenefit(jaga('ramah', 3), 0), 'layanan 8 jadi 7 menit, pengunjung pasar +9%');
+  assert.equal(r.staffBenefit(jaga('rapi', 3), 0), 'layanan 8 jadi 7 menit, lapak 75% lebih lambat kotor');
+  assert.equal(r.staffBenefit(jaga('teliti', 3), 0), 'layanan 8 jadi 7 menit (sifatnya hanya berguna di wahana)');
+});
+
+test('petugas medis membawa yang pingsan tanpa diminta', () => {
+  const s = r.newState();
+  r.build(s, 0, 'posko', { c: 1, r: 1 });
+  r.finishWork(s);
+  s.time = 19 * 60;
+  s.incident = { type: 'pingsan', until: s.time + r.INCIDENT_MINUTES };
+  r.sendGuard(s);
+  const rep = s.rep;
+  assert(r.tick(s, s.incident.guard.trip).some(e => e.kind === 'guard' && e.type === 'pingsan'));
+  assert.equal(s.rep, rep + 0.5);
+  assert.equal(r.upgradeCost({ type: 'posko', level: 1 }), 660000);
+  assert.equal(r.upgradeCost({ type: 'pangkalan', level: 1 }), 750000);
+});
+
+const gudang = (pos = 'pangkalan') => {
+  const s = r.newState();
+  s.money = 1e7;
+  r.build(s, 0, 'esteh', { c: 1, r: 1 });
+  if (pos) r.build(s, 1, pos, { c: 5, r: 1 });
+  r.finishWork(s);
+  s.autoStock = true;
+  s.time = 10 * 60 - 1;
+  return s;
+};
+
+test('manajer stok memesan kurir saat stok menipis, sekali saja', () => {
+  const s = gudang(), money = s.money;
+  const [order] = r.tick(s, 1).filter(e => e.kind === 'reorder');
+  assert.equal(order.item, 'teh');
+  assert.equal(money - s.money, order.cost);
+  assert.equal(s.orders.length, 1);
+  s.orders[0].at += 600;
+  r.tick(s, 60);
+  assert.equal(s.orders.length, 1);
+});
+
+test('manajer stok diam kalau dimatikan, tanpa pos, larut malam, atau uang kurang', () => {
+  for (const change of [s => { s.autoStock = false; }, s => { s.stalls[1] = null; }, s => { s.time = 21 * 60 + 59; }, s => { s.money = 10; }]) {
+    const s = gudang();
+    change(s);
+    r.tick(s, 1);
+    assert.equal(s.orders.length, 0);
+    assert(s.money >= 0);
+  }
+});
+
+test('pilihan manajer stok ikut tersimpan dan bawaan mati', () => {
+  assert.equal(r.newState().autoStock, false);
+  assert.equal(r.load(JSON.stringify(gudang())).autoStock, true);
+});
+
+test('manajer stok tidak belanja saat game ditutup, dan berhenti kalau posnya dibongkar', () => {
+  const s = gudang(), money = s.money;
+  r.tick(s, 1, () => 0.5, true);
+  assert.equal(s.orders.length, 0);
+  assert.equal(s.money, money);
+  r.demolish(s, 1);
+  assert.equal(s.autoStock, false);
+});
+
+test('petugas di kejadian yang tidak ditangani pos dibuang saat dimuat', () => {
+  const s = r.newState();
+  s.incident = { type: 'preman', until: s.time + 60, guard: { plot: 0, trip: 5, at: s.time + 5 } };
+  assert.equal(r.load(JSON.stringify(s)).incident.guard, undefined);
+});

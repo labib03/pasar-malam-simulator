@@ -59,7 +59,7 @@ export const INCIDENTS = {
   } },
   // ---------- masalah ----------
   pingsan: { title: 'Seorang pengunjung pingsan', options: s => [
-    ...(has(s, 'posko') ? [{ id: 'posko', label: 'Bawa ke Posko Medis', cost: 0, rep: 0.5, text: 'Ditangani cepat dan pulang dengan selamat.' }] : []),
+    ...(facilityLevel(s, 'posko') ? [{ id: 'posko', label: 'Bawa ke Posko Medis', cost: 0, rep: 0.5, text: 'Ditangani cepat dan pulang dengan selamat.' }] : []),
     { id: 'ojek', label: 'Antar ke klinik', cost: 35000 * (s.city + 1), rep: 0, text: 'Sampai di klinik, keluarganya berterima kasih.' },
     { id: 'kipas', label: 'Kipasi di pinggir lapak', cost: 0, rep: -0.5, slow: 0.8, text: 'Lama siumannya; pengunjung cemas.', last: true },
   ] },

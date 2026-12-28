@@ -1,4 +1,5 @@
 // Panel atas: angka, peringatan, dan pelacak kiriman.
+import { workNote } from './sheets.js';
 import { permitCost, permitDays, powerCap, powerUse, renewPermit } from '../rules/conditions.js';
 import { CLOSE, GOODS, ITEMS, MORNING, OPEN } from '../rules/constants.js';
 import { deliveryCost, saleValue } from '../rules/economy.js';
@@ -201,7 +202,7 @@ export const hudMethods = {
     if (this.work?.meter.isConnected && this.work.st.work) {
       const { note, meter, st } = this.work;
       meter.value = st.total - st.work;
-      note.textContent = `Selesai dalam ${span(st.work)}. ${st.next ? 'Lapak tutup selama direnovasi.' : 'Belum bisa dipakai.'}`;
+      note.textContent = `Selesai dalam ${span(st.work)}. ${workNote(st)}`;
     }
   },
 

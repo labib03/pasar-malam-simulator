@@ -113,6 +113,7 @@ export function demolish(s, i) {
   if (!s.stalls[i]) return false;
   s.money += GOODS[s.stalls[i].type].build / 2;
   s.today.refund += GOODS[s.stalls[i].type].build / 2;
+  if (s.stalls[i].type === 'pangkalan') s.autoStock = false; // persetujuan belanja tidak diwariskan ke pos berikutnya
   s.stalls[i] = null;
   s.staff.forEach(p => { if (p.plot === i) p.plot = null; });
   return true;

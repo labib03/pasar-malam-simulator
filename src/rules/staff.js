@@ -1,14 +1,15 @@
 // Karyawan.
 import { slowness } from './conditions.js';
+import { GOODS, isRide } from './constants.js';
 import { pay } from './economy.js';
 import { isStall, serveTime, servers } from './stalls.js'
 
 // ---------- karyawan ----------
 export const TRAITS = {
   cepat:  { name: 'Cekatan', effect: 'melayani jauh lebih cepat' },
-  ramah:  { name: 'Ramah', effect: 'menarik lebih banyak pembeli' },
-  rapi:   { name: 'Rapi', effect: 'lapak makanan lebih lama bersih' },
-  teliti: { name: 'Teliti', effect: 'wahana lebih awet' },
+  ramah:  { name: 'Ramah', effect: 'menambah pengunjung pasar (paling banyak 20% dari semua karyawan)' },
+  rapi:   { name: 'Rapi', effect: 'lapak makanan jauh lebih lama bersih' },
+  teliti: { name: 'Teliti', effect: 'wahana jauh lebih awet' },
 };
 
 export const STAFF_NAMES = ['Sari', 'Budi', 'Wati', 'Joko', 'Rina', 'Agus', 'Dewi', 'Bayu', 'Tari', 'Eko', 'Lina', 'Dodi', 'Maya', 'Raka'];
@@ -52,11 +53,35 @@ export const skillAt = (s, plot, trait) => {
 
 export const serveSpeed = (s, plot) => {
   const p = s.staff.find(p => p.plot === plot);
-  return !p || p.stamina < TIRED ? 1 : 1 - (p.trait === 'cepat' ? 0.12 : 0.04) * p.skill;
+  return !p || p.stamina < TIRED ? 1 : 1 - (p.trait === 'cepat' ? 0.12 : 0.06) * p.skill;
 };
 
 // Menit nyata untuk melayani satu pembeli di petak itu, sudah termasuk kebijakan dan karyawan.
-export const serveMinutes = (s, plot, st = s.stalls[plot]) => Math.max(1, Math.round(serveTime(st) * slowness(s) * serveSpeed(s, plot)));
+// Dibulatkan ke menit, jadi karyawan segar dijamin memangkas minimal semenit: tanpa itu efeknya sering nol.
+export const serveMinutes = (s, plot, st = s.stalls[plot]) => {
+  const base = serveTime(st) * slowness(s), speed = serveSpeed(s, plot);
+  return Math.max(1, speed < 1 ? Math.min(Math.round(base) - 1, Math.round(base * speed)) : Math.round(base));
+};
+
+export const CROWD_PER_STAR = 0.03, CROWD_CAP = 0.2, CARE_PER_STAR = 0.25, CARE_CAP = 0.9;
+const careCut = skill => Math.min(CARE_CAP, CARE_PER_STAR * skill);
+// Pengali kotor (Rapi) atau aus (Teliti).
+export const careFactor = skill => 1 - careCut(skill);
+// Tambahan pengunjung dari semua karyawan Ramah yang sedang bertugas.
+export const staffCrowd = s => Math.min(CROWD_CAP, s.staff.reduce((sum, p) => sum + (p.plot !== null && isStall(s.stalls[p.plot]) ? CROWD_PER_STAR * skillAt(s, p.plot, 'ramah') : 0), 0));
+
+// Manfaat karyawan yang bertugas di petak itu, dalam angka, untuk ditampilkan.
+export function staffBenefit(s, plot) {
+  const p = s.staff.find(p => p.plot === plot), st = s.stalls[plot];
+  if (!p) return '';
+  if (p.stamina < TIRED) return 'terlalu lelah, belum berpengaruh';
+  const serve = `layanan ${serveMinutes({ ...s, staff: [] }, plot)} jadi ${serveMinutes(s, plot)} menit`;
+  const cut = Math.round(careCut(p.skill) * 100);
+  if (p.trait === 'ramah') return `${serve}, pengunjung pasar +${Math.round(CROWD_PER_STAR * p.skill * 100)}%`;
+  if (p.trait === 'rapi') return GOODS[st.type].food ? `${serve}, lapak ${cut}% lebih lambat kotor` : `${serve} (sifatnya hanya berguna di lapak makanan)`;
+  if (p.trait === 'teliti') return isRide(st.type) ? `${serve}, wahana ${cut}% lebih lambat aus` : `${serve} (sifatnya hanya berguna di wahana)`;
+  return serve;
+}
 
 // Perkiraan keadaan antrean sekarang, untuk lembar lapak.
 export function queueInfo(s, plot) {

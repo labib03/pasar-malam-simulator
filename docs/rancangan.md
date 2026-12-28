@@ -65,8 +65,15 @@ Di luar tahap ini: akun, peringkat, pelacak pemakaian, monetisasi.
 
 ## Petugas keliling (28 Desember 2026)
 
-Rancangan lengkap: `docs/superpowers/specs/2026-12-28-petugas-keliling-design.md`. Irisan 1 (kebersihan, satpam) dikerjakan; medis, manajer stok, dan perbaikan efek karyawan menyusul.
+Rancangan lengkap: `docs/superpowers/specs/2026-12-28-petugas-keliling-design.md`. Irisan 1 (kebersihan, satpam) dan irisan 2–3 (medis, manajer stok) dikerjakan.
 
 - Petugas kebersihan mendatangi lapak makanan di bawah kelaikan 70, gratis, juga saat game ditutup. Satpam berangkat sendiri kalau ada copet.
 - Waktu tempuh 2..40 menit game menurut jarak ubin (+10 beda komplek); tiap level pos memangkasnya 7%.
 - Peningkatan pos berpetugas 3× biaya dan 2× lama.
+- Petugas medis (Posko Medis) menjemput yang pingsan tanpa diminta, lalu membawanya ke posko.
+- Manajer stok ada di Pangkalan Kurir, mati secara bawaan; menyalakannya lewat konfirmasi (pengecualian dari "semua pembelian dikonfirmasi"). Tiap jam sampai 21.00, stok di bawah seperempat kebutuhan dipesan kurir biasa dengan ongkir. Kios Sewa tidak terlibat. Saat game ditutup manajer tidak belanja (itu bagian langganan jasa antar).
+
+## Efek karyawan
+
+- Karyawan segar selalu memangkas layanan minimal 1 menit; Cekatan 12% per bintang, lainnya 6%.
+- Ramah menambah pengunjung seluruh pasar 3% per bintang (maksimal 20%). Rapi dan Teliti memperlambat kotor atau aus 25% per bintang (maksimal 90%).

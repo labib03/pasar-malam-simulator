@@ -1,7 +1,7 @@
 // Lembar bawah: lapak, petak, kios, dan jasa antar.
 import { facilityBenefit } from '../rules/insights.js';
 import { PATIENCE, maxLevel } from '../rules/constants.js';
-import { queueInfo, serveMinutes } from '../rules/staff.js';
+import { queueInfo, serveMinutes, staffBenefit } from '../rules/staff.js';
 import { AWAY_HOURS } from '../rules/offline.js';
 import { GATE_PULL, NOISE_BY_BLOCK, PARKIR, care, careCost } from '../rules/conditions.js';
 import { DELIVERY_MARKUP, GOODS, ITEMS, MAX_LEVEL, OPEN, VENDORS } from '../rules/constants.js';
@@ -24,6 +24,9 @@ const el = (tag, className, ...children) => {
   node.append(...children);
   return node;
 };
+
+// Pos berpetugas tetap bekerja di level lamanya selama ditingkatkan.
+export const workNote = st => (!st.next ? 'Belum bisa dipakai.' : st.type === 'pangkalan' ? 'Tetap bekerja selama ditingkatkan.' : GOODS[st.type].aktif ? 'Petugas tetap bertugas, tetapi manfaat malam hari pos ini jeda sampai selesai.' : GOODS[st.type].facility ? 'Ditingkatkan sambil ditutup.' : 'Lapak tutup selama direnovasi.');
 
 export const sheetsMethods = {
   // Satu baris bahan: pintasan jumlah, kolom isian bebas, dan harga yang ikut berubah.
@@ -269,7 +272,7 @@ export const sheetsMethods = {
     if (st.work) {
       const g = GOODS[st.type];
       title(`${g.name}: ${st.next ? `naik ke level ${st.next}` : 'sedang dibangun'}`);
-      note(`Selesai dalam ${span(st.work)}. ${st.next ? 'Lapak tutup selama direnovasi.' : 'Belum bisa dipakai.'}`);
+      note(`Selesai dalam ${span(st.work)}. ${workNote(st)}`);
       const meter = document.createElement('progress');
       meter.className = 'wide';
       meter.max = st.total;
@@ -284,11 +287,19 @@ export const sheetsMethods = {
       title(top > 1 ? `${g.name} · Lv ${st.level}/${top}` : g.name);
       note(`${g.effect} Gaji petugas Rp8.000 per malam. Memakai listrik ${g.daya ?? 1}.`);
       const now = facilityBenefit(st.type, st.level), then = st.level < top ? facilityBenefit(st.type, st.level + 1) : '';
-      if (g.aktif) {
+      if (g.aktif && st.type !== 'pangkalan') {
         const at = st.job && s.stalls[st.job.plot];
         const doing = at ? `${st.job.walk ? 'Menuju' : 'Membersihkan'} ${GOODS[at.type].name}`
-          : s.incident?.guard?.plot === i ? 'Mengejar copet' : 'Berjaga di pos';
+          : s.incident?.guard?.plot === i ? (st.type === 'posko' ? 'Menjemput yang pingsan' : 'Mengejar copet') : 'Berjaga di pos';
         box.append(el('p', 'wide small', `Petugas: ${doing}.`));
+      }
+      if (st.type === 'pangkalan') {
+        const toggle = () => {
+          if (!s.autoStock && !window.confirm('Pekerjakan manajer stok? Selama game dibuka, tiap jam sampai 21.00 ia memesan kurir untuk bahan yang menipis dan membayarnya (harga antar + ongkir) tanpa bertanya lagi. Bisa dimatikan kapan saja.')) return;
+          s.autoStock = !s.autoStock;
+          this.act(true, s.autoStock ? 'Manajer stok mulai bekerja.' : 'Manajer stok berhenti.');
+        };
+        this.button(box, s.autoStock ? '✔ Manajer stok bekerja (ketuk untuk berhenti)' : 'Pekerjakan manajer stok', toggle, 'wide policy').setAttribute('aria-pressed', s.autoStock);
       }
       if (now) box.append(el('p', 'wide small', `Sekarang: ${now}.`));
       if (then && then !== now) box.append(el('p', 'wide small', `Lv${st.level + 1}: ${then}.`));
@@ -342,11 +353,11 @@ export const sheetsMethods = {
       }
       const worker = s.staff.find(p => p.plot === i);
       if (worker) this.button(box, `Tarik ${worker.name} (${TRAITS[worker.trait].name} ${'★'.repeat(worker.skill)}, tenaga ${Math.round(worker.stamina)})`,
-        () => this.act(assign(s, worker.id, null), `${worker.name} ditarik.`), 'wide');
+        () => this.act(assign(s, worker.id, null), `${worker.name} ditarik.`), 'wide').append(el('small', '', staffBenefit(s, i)));
       else s.staff.filter(p => p.plot === null).slice(0, 4).forEach(p => {
-        const after = serveMinutes({ ...s, staff: [{ ...p, plot: i }] }, i);
+        const benefit = staffBenefit({ ...s, staff: [{ ...p, plot: i }] }, i);
         this.button(box, `Tugaskan ${p.name}: ${TRAITS[p.trait].name} ${'★'.repeat(p.skill)}`, () => this.act(assign(s, p.id, i), `${p.name} bertugas di ${g.name}.`), 'wide')
-          .append(el('small', '', after < queue.each ? `Layanan ${queue.each} jadi ${after} menit` : TRAITS[p.trait].effect));
+          .append(el('small', '', benefit));
       });
       this.moveButton(box, i, st);
       if (!s.staff.length) this.button(box, 'Cari karyawan', () => this.select({ kind: 'staff' }), 'wide');

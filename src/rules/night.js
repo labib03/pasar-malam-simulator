@@ -8,7 +8,7 @@ import { EVENT_REWARD, eventOn, ready } from './events.js';
 import { INCIDENTS, resolve } from './incidents.js';
 import { grade } from './legacy.js';
 import { claim } from './missions.js';
-import { TIRED, skillAt } from './staff.js';
+import { TIRED, careFactor, skillAt } from './staff.js';
 import { dividends } from './stocks.js';
 import { RENT_SHARE, ageLeases, collectRent } from './tenants.js';
 import { advanceWork, count, fairPrice, has, isStall, stallCount } from './stalls.js';
@@ -29,7 +29,7 @@ export function settle(s, night, random, away = false) {
     notes.push(`Pembeli sakit perut setelah jajan di lapak ${GOODS[dirty.type].name}. Bersihkan lapak sebelum terlalu kotor.`);
   }
   if (open) selling.filter(st => isRide(st.type) && st.kondisi > 0).forEach(st => {
-    st.kondisi = clamp(st.kondisi - (s.weather === 'gerimis' ? 14 : 9) * (1 - 0.15 * skillAt(s, s.stalls.indexOf(st), 'teliti')) * (1 - perk(st, 'awet')));
+    st.kondisi = clamp(st.kondisi - (s.weather === 'gerimis' ? 14 : 9) * careFactor(skillAt(s, s.stalls.indexOf(st), 'teliti')) * (1 - perk(st, 'awet')));
     if (st.kondisi >= 40 || random() >= (40 - st.kondisi) / 40) return;
     st.kondisi = 0;
     fine += (posko ? 75000 : 200000) * scale;

@@ -8,7 +8,7 @@ import { INCIDENTS } from '../rules/incidents.js';
 import { ui } from '../ui/core.js';
 
 // Urutan baris di src/assets/cast.png (lihat CAST di art/clay/scene.js).
-export const CAST = ['jual0', 'jual1', 'jual2', 'jual3', 'pengamen', 'kreator', 'turis', 'hajatan', 'medis', 'teknisi', 'damkar', 'maling', 'satpam', 'bersih'];
+export const CAST = ['jual0', 'jual1', 'jual2', 'jual3', 'pengamen', 'kreator', 'turis', 'hajatan', 'medis', 'teknisi', 'damkar', 'maling', 'satpam', 'bersih', 'manajer'];
 export const CAST_FRAME = [64, 100, 32, 94];
 
 // Di lorong depan blok pertama, tidak tertutup gapura; dan jalur masuknya dari trotoar.
@@ -187,12 +187,20 @@ export const sceneMethods = {
   },
 
   // Pemain sudah memilih: petugas datang (kalau pilihannya memanggil orang), lalu semua pergi.
-  answer(type, id) {
+  answer(type, id, arrived = false) {
     const scene = this.cast;
     if (!scene || this.incidentType !== type) return;
     this.cast = null;
     this.incidentType = null;
-    const who = RESPONDER[id] ?? (type === 'anak' && id !== 'tunggu' ? 'parent' : type === 'rombongan' && id === 'sewa' ? 'parent' : null);
+    // Yang pingsan diangkut medis (patrol.js): hilang dari adegan, bukan berjalan pergi.
+    this.patient = arrived && type === 'pingsan';
+    if (this.patient) {
+      scene.people.forEach(p => this.leave(p));
+      scene.people = [];
+    }
+    // Petugas pos yang sudah di jalan tampil sendiri (patrol.js), jadi tidak dikirim orang kedua.
+    const coming = ['satpam', 'posko', 'ojek'].includes(id) && [...(this.patrols?.values() ?? [])].some(o => o.duty);
+    const who = coming ? null : RESPONDER[id] ?? (type === 'anak' && id !== 'tunggu' ? 'parent' : type === 'rombongan' && id === 'sewa' ? 'parent' : null);
     // Hiburan yang diterima tetap tampil sebentar.
     if (type === 'pengamen' && id !== 'tolak') return void this.time.delayedCall(7000, () => this.clearScene(scene));
     if (!who || still) return this.clearScene(scene);

@@ -1,10 +1,16 @@
-// Petugas keliling: kebersihan (Pos Kebersihan) dan satpam (Pos Keamanan).
+// Petugas keliling: kebersihan, satpam, medis, dan manajer stok (di Pangkalan Kurir).
 import { GOODS } from './constants.js';
+import { deliveryCost, orderDelivery } from './economy.js';
 import { resolve } from './incidents.js';
+import { stockTargets } from './offline.js';
 import { BH, BW, blockOf } from './places.js';
 import { isStall } from './stalls.js';
 
 export const CLEAN_BELOW = 70, CLEAN_MINUTES = 15, TRAVEL_MIN = 2, TRAVEL_MAX = 40, BLOCK_PENALTY = 10, LEVEL_CUT = 0.07;
+export const REORDER_EVERY = 60, REORDER_UNTIL = 21 * 60; // kurir yang dipesan lebih malam keburu pasar tutup
+
+// Kejadian yang ditangani petugas sendiri: jenis pos dan id pilihan di incidents.js.
+export const DISPATCH = { copet: { post: 'keamanan', option: 'satpam' }, pingsan: { post: 'posko', option: 'posko' } };
 
 export const paceOf = level => 1 - LEVEL_CUT * (level - 1);
 export const workMinutes = level => Math.round(CLEAN_MINUTES * paceOf(level));
@@ -34,8 +40,19 @@ function dispatch(s, st, plot) {
   st.job = { plot: target, type: s.stalls[target].type, trip, walk: trip, work: workMinutes(st.level) };
 }
 
+// Manajer stok memesan kurir biasa (dengan ongkir) kalau stok tinggal seperempat kebutuhan.
+function reorder(s, events) {
+  if (!s.autoStock || s.libur || s.time % REORDER_EVERY || s.time > REORDER_UNTIL || !activePosts(s, 'pangkalan').length) return;
+  for (const [item, target] of Object.entries(stockTargets(s))) {
+    const have = s.stock[item] + s.orders.reduce((n, o) => n + (o.item === item ? o.qty : 0), 0);
+    if (have >= target / 4) continue;
+    const qty = Math.min(999, target - have), cost = deliveryCost(s, item, qty);
+    if (orderDelivery(s, item, qty)) events.push({ kind: 'reorder', item, qty, cost });
+  }
+}
+
 // Dipanggil sekali tiap menit game.
-export function officersTick(s, events) {
+export function officersTick(s, events, away = false) {
   for (const { st, plot } of activePosts(s, 'sampah')) {
     const job = st.job;
     if (!job) { dispatch(s, st, plot); continue; }
@@ -48,18 +65,20 @@ export function officersTick(s, events) {
       events.push({ kind: 'cleaned', plot: job.plot });
     }
   }
+  if (!away) reorder(s, events); // saat game ditutup, belanja otomatis tetap milik langganan jasa antar
   const guard = s.incident?.guard;
   if (guard && s.time >= guard.at) {
-    const done = resolve(s, 'satpam');
-    if (done) events.push({ kind: 'guard', text: done.text });
+    const type = s.incident.type, done = resolve(s, DISPATCH[type].option);
+    if (done) events.push({ kind: 'guard', type, text: done.text });
     else delete s.incident.guard; // posnya sudah dibongkar
   }
 }
 
-// Satpam dari pos terdekat berangkat sendiri kalau ada copet.
+// Petugas dari pos terdekat berangkat sendiri: satpam untuk copet, medis untuk yang pingsan.
 export function sendGuard(s) {
-  if (s.incident?.type !== 'copet') return;
-  const best = activePosts(s, 'keamanan')
+  const job = DISPATCH[s.incident?.type];
+  if (!job) return;
+  const best = activePosts(s, job.post)
     .map(({ st, plot }) => ({ plot, trip: travelMinutes(at(plot, st), INCIDENT_AT, st.level) }))
     .sort((a, b) => a.trip - b.trip)[0];
   if (best) s.incident.guard = { ...best, at: s.time + best.trip };

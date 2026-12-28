@@ -71,14 +71,14 @@ Object.assign(GOODS, {
   pendingin:  { name: 'Gudang Es', size: 2, build: 250000, facility: true, effect: 'Bahan segar yang basi semalam berkurang setengah.' },
   genset:     { name: 'Genset Cadangan', size: 2, build: 350000, facility: true, effect: 'Menambah daya listrik 24. Suaranya mengganggu warga sampai dinaikkan ke Lv2 (senyap).' },
   damkar:     { name: 'Pos APAR & Damkar', size: 2, build: 170000, facility: true, effect: 'Kebakaran kompor bisa dipadamkan tanpa kerugian.' },
-  posko:      { name: 'Posko Medis', size: 2, build: 220000, facility: true, effect: 'Kerugian keracunan dan kecelakaan wahana jauh berkurang.' },
+  posko:      { name: 'Posko Medis', size: 2, build: 220000, facility: true, aktif: true, effect: 'Petugasnya menjemput yang pingsan; kerugian keracunan dan kecelakaan wahana jauh berkurang.' },
 });
 
 // Fasilitas karyawan, kurir, dan warga. max = tingkat tertinggi, balaiPer = Balai yang dibutuhkan per tingkat,
 // unik = cukup satu per kota, plate = gambarnya di src/assets/tier/.
 Object.assign(GOODS, {
   poskaryawan: { name: 'Pos Karyawan', size: 2, build: 250000, facility: true, plate: true, unik: true, max: 5, balaiPer: 2, effect: 'Semua penjual melayani lebih cepat dan tidak cepat lelah.' },
-  pangkalan:   { name: 'Pangkalan Kurir', size: 2, build: 250000, facility: true, plate: true, unik: true, max: 5, balaiPer: 2, effect: 'Kurir lebih cepat sampai dan ongkirnya lebih murah.' },
+  pangkalan:   { name: 'Pangkalan Kurir', size: 2, build: 250000, facility: true, aktif: true, plate: true, unik: true, max: 5, balaiPer: 2, effect: 'Kurir lebih cepat sampai dan ongkirnya lebih murah. Bisa mempekerjakan manajer stok.' },
   balaiwarga:  { name: 'Balai Warga', size: 2, build: 300000, facility: true, plate: true, unik: true, max: 5, effect: 'Tempat warga berkumpul: hubungan warga naik tiap malam.' },
   taman:       { name: 'Taman Peredam', size: 2, build: 120000, facility: true, plate: true, max: 1, effect: 'Meredam setengah kebisingan di kompleknya. Cukup satu per komplek.' },
 });
