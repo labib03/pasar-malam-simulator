@@ -215,6 +215,13 @@ if (SET.startsWith('wear_')) {
   ];
   CAST.forEach(([look, extra], n) => [Math.PI / 2 - 0.12, Math.PI + 0.12].forEach((ry, d) => [0, 1, 2, 3, 4].forEach(step =>
     item(`cast_${String(n * 10 + d * 5 + step).padStart(3, '0')}`, () => person({ ...look, step: step === 4 ? undefined : step, ry }, extra ?? undefined), [12, 5], [64, 100, 32, 94]))));
+} else if (SET === 'penjual') {
+  // Pose penjual di balik lapak: 0 diam, 1 melambai, 2-3 bekerja, 4 menyodorkan pesanan.
+  const spatula = (x, y, tilt) => c => { box(c, 0.05, 0.34, 0.05, '#c98a54', x, y, 0.46, 0.02).rotation.z = tilt; box(c, 0.15, 0.1, 0.03, '#b9b2c6', x - Math.sin(tilt) * 0.2, y + 0.19, 0.46, 0.02); };
+  const plate = c => { cyl(c, 0.27, 0.22, 0.06, '#fff4da', 0, 0.93, 0.56); [-0.1, 0.02, 0.12].forEach((x, k) => ball(c, 0.09, ['#e8943a', '#ffd83b', '#e4483f'][k], x, 1.02, 0.56)); };
+  const POSES = [[{}], [{ wave: true }], [{ grip: [0.22, 0.9, 0.42] }, spatula(0.22, 1.02, -0.4)], [{ grip: [0.12, 0.78, 0.48] }, spatula(0.12, 0.9, 0.35)], [{ grip: [0.2, 0.9, 0.52] }, plate]];
+  SELLERS.forEach((look, n) => POSES.forEach(([pose, extra], p) =>
+    item(`penjual_${String(n * 5 + p).padStart(2, '0')}`, () => person({ ...look, ...pose, noLegs: true }, extra), null, [64, 66, 32, 62])));
 } else if (SET === 'people') {
   // Dua arah jalan: serong bawah (+x) dan serong atas (-z). Kiri dicerminkan oleh game. Langkah 4 = diam.
   const poses = [['', Math.PI / 2 - 0.12], ['up_', Math.PI + 0.12]], STEPS = [0, 1, 2, 3, 4];

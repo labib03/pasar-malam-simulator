@@ -38,6 +38,7 @@ Siang: belanja bahan, bangun, atur harga. 17.00–23.00: pasar buka, pembeli dat
 | Pesan (toast kiri bawah) dan ringkasan "Hari ini" | `today` di `insights.js` | `src/ui/inbox.js` (`toast`, `notify`, tab Hari ini), baris cuaca di `hud.js` | `say` = petunjuk (tidak disimpan), `notify` = kabar (masuk lonceng); cuaca, tanggal, event pasar, acara, `factors` |
 | Adegan: penjual datang saat buka, pelaku kejadian, petugas | tidak memengaruhi aturan | `src/game/scenes.js`; gambar di `src/assets/cast.png` (`CAST` di `art/clay/scene.js`, digabung `art/clay/cast-pack.py`) | setiap kejadian baru di `incidents.js` perlu label dan adegan; petugas dipetakan dari id pilihan (`RESPONDER`) |
 | Layar muat dan transisi masuk | tidak punya aturan | markup dan CSS di `index.html`, `src/ui/loader.js`; gambar `src/assets/loader.png` (potongan `cast.png`) | jam, sapaan, dan dialog "Selama kamu pergi" menunggu `revealed`; HUD masuk lewat kelas `entering` |
+| Penjual dan karyawan di lapak (gerak) | tidak memengaruhi aturan | `src/game/crew.js`; pose di `src/assets/penjual.png` (`art/clay/scene.js`, set `penjual`) | antrean (bekerja saat melayani), penjual datang saat buka (`join` di `scenes.js`: lapak kosong sampai sampai), pasar induk |
 | NPC: jalan, antrean, pakaian, kurir | tidak memengaruhi aturan | `src/game/base.js`, `src/game/crowd.js`, `src/game/movement.js`, `queue.js` | rute, cuaca, acara |
 
 ## Berkas pendukung

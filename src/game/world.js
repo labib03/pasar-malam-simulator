@@ -7,6 +7,7 @@ import { TH, TW, center, corners, inRect, iso, still, tileAt } from './iso.js';
 import { BH, GATE, BLOCK_AT, BW, LOOK, PARK, RIVER, ROAD, blockRect, plotRect } from './layout.js';
 import { GATE_HALF, gatesOf } from './routes.js';
 import { lightMethods } from './lights.js';
+import { crewMethods } from './crew.js';
 import { movementMethods } from './movement.js';
 import { sceneMethods } from './scenes.js';
 import { queueMethods } from './queue.js';
@@ -32,6 +33,7 @@ export class World extends Base {
     this.stallViews = [];
     this.signature = '';
     this.arriving = new Set(); // lapak yang penjualnya masih di jalan
+    this.stallCrew = new Map(); // isi tiap lapak, disembunyikan sampai penjualnya sampai
     this.cast = null;
     this.incidentType = null;
     this.wasOpen = undefined;
@@ -183,6 +185,7 @@ export class World extends Base {
     this.items.forEach(o => { this.tweens.killTweensOf(o); o.destroy(); });
     this.items = [];
     this.stallViews = [];
+    this.stallCrew.clear();
     this.stallLights = [];
     this.halos = this.halos.filter(h => h.active);
     const add = (...o) => { this.items.push(...o); return o[0]; };
@@ -258,8 +261,9 @@ export class World extends Base {
       const area = plotRect(w.plot, st), p = iso(area.c, area.r + area.h);
       const look = `walker${w.name.length % 8}_4`;
       const worker = add(this.art(p.x + 10, p.y - 4, look, 0.9).setDepth(p.y + 40).setFlipX(true));
-      this.idle(worker, 1400 + (w.plot % 5) * 260, () => worker.setFlipX(Math.random() < 0.7));
-      add(this.label(p.x + 10, p.y - 70, w.name, '#ffffff', '#2f7d4a', 11));
+      const tag = add(this.label(p.x + 10, p.y - 70, w.name, '#ffffff', '#2f7d4a', 11));
+      this.stroll(worker, `walker${w.name.length % 8}_`, tag, w.plot);
+      this.join(w.plot, worker, tag);
     });
 
     // Lapak makanan yang kotor (sama dengan label "kotor") menodai lantai di sekelilingnya.
@@ -383,4 +387,4 @@ export class World extends Base {
   }
 }
 
-Object.assign(World.prototype, sceneMethods, groundMethods, lightMethods, movementMethods, effectsMethods, stallViewsMethods, queueMethods);
+Object.assign(World.prototype, crewMethods, sceneMethods, groundMethods, lightMethods, movementMethods, effectsMethods, stallViewsMethods, queueMethods);

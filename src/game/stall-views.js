@@ -32,12 +32,12 @@ export const stallViewsMethods = {
     const view = { i, type, p, open: open && stocked && !sealed, parts: [] };
     this.stallViews.push(view);
     if (view.open) this.stallLight(type, p, add);
+    const busy = () => !!this.queues.get(i)?.some(e => e.arrived);
     const seller = (x, y, depth) => {
       if (!open) return;
-      view.seller = add(this.art(x, y, `seller${i % 4}_0`).setDepth(depth));
-      view.sellerName = `seller${i % 4}`;
-      if (this.arriving.has(i)) view.seller.setVisible(false);
+      view.seller = add(this.seller(x, y, i % 4, busy).setDepth(depth));
       if (!still) this.tweens.add({ targets: view.seller, y: y - 2, duration: 500 + (i % 4) * 90, yoyo: true, repeat: -1 });
+      this.join(i, view.seller);
     };
 
     if (type === 'bianglala') {
@@ -79,7 +79,7 @@ export const stallViewsMethods = {
       });
     }
     if (st.level >= DELUXE_LEVEL) {
-      if (open && !ride) add(this.art(p.x + GOODS[type].size * 17, p.y - 4, `seller${(i + 2) % 4}_0`).setDepth(p.y + 4));
+      if (open && !ride) this.join(i, add(this.seller(p.x + GOODS[type].size * 17, p.y - 4, (i + 2) % 4, busy).setDepth(p.y + 4)));
       add(this.label(p.x, p.y + GOODS[type].size * 13 + 8, stallName(st), '#3a2a10', '#ffd35c', 12));
     }
     const top = { bianglala: 252, komidi: 176, korakora: 190, hantu: 188 }[type] ?? (GOODS[type].size === 3 ? 134 : 122);

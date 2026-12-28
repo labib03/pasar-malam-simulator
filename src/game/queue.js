@@ -1,7 +1,6 @@
 // Antrean yang terlihat: pembeli berbaris, dilayani selama waktu layanan yang sama dengan simulasi,
 // lalu pulang. Karena itu upgrade dan karyawan cepat langsung terlihat memendekkan barisan.
-import { iso, still } from './iso.js';
-import { pose } from './base.js';
+import { iso } from './iso.js';
 import { queueSpot, routesFor } from './routes.js';
 import { MS_PER_MINUTE } from '../rules/offline.js';
 import { GOODS } from '../rules/constants.js';
@@ -119,11 +118,7 @@ export const queueMethods = {
   served(entry, view) {
     const { person, event } = entry;
     this.pop(person.sprite.x, person.sprite.y - 52, `+${event.price / 1000}rb`, '#ffe9a8');
-    if (view?.seller?.active) {
-      pose(view.seller, `${view.sellerName}_1`);
-      if (!still) this.tweens.add({ targets: view.seller, scaleY: 0.47, duration: 60, yoyo: true });
-      this.time.delayedCall(500, () => view.seller.active && pose(view.seller, `${view.sellerName}_0`));
-    }
+    if (view?.seller?.active) this.handOver(view.seller);
     this.goHome(entry, entry.place);
   },
 

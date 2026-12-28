@@ -8,9 +8,13 @@ import { FRAMES, SHEETS } from '../assets/frames.js';
 import { FONT, corners, still } from './iso.js';
 import { CAST, CAST_FRAME } from './scenes.js';
 import CAST_SHEET from '../assets/cast.png';
+import SELLER_SHEET from '../assets/penjual.png';
+import { SELLER_FRAME } from './crew.js';
 
 // Frame bernama cast_* ada di lembar pelaku adegan, sisanya di lembar peta.
-const sheetKey = name => (name.startsWith('cast_') ? 'cast' : `sheet${FRAMES[name][6]}`);
+// cast_* = pelaku adegan, penjual* = pose penjual; keduanya di lembar sendiri.
+const sheetKey = name => (name.startsWith('cast_') ? 'cast' : name.startsWith('penjual') ? 'penjual' : `sheet${FRAMES[name][6]}`);
+const dims = name => (name.startsWith('cast_') ? CAST_FRAME : name.startsWith('penjual') ? SELLER_FRAME : FRAMES[name].slice(2, 6));
 // Ganti pose: frame bisa berada di lembar lain, jadi teksturnya ikut ditentukan.
 export const pose = (sprite, name) => sprite.setTexture(sheetKey(name), name);
 
@@ -34,6 +38,7 @@ export class Base extends Phaser.Scene {
     Object.entries(TIERS).forEach(([path, url]) => this.load.image(path.slice(path.lastIndexOf('/') + 1, -4), url));
     SHEETS.forEach((url, n) => this.load.image(`sheet${n}`, url));
     this.load.image('cast', CAST_SHEET);
+    this.load.image('penjual', SELLER_SHEET);
     Object.entries(WEAR).forEach(([path, url]) => this.load.spritesheet(`wear_${path.slice(path.lastIndexOf('/') + 1, -4)}`, url, { frameWidth: 128, frameHeight: 200 }));
   }
 
@@ -47,6 +52,10 @@ export class Base extends Phaser.Scene {
       const name = `cast_${id}_${dir}${step}`;
       if (!cast.has(name)) cast.add(name, 0, (d * 5 + step) * w, n * h, w, h);
     })));
+    const sellers = this.textures.get('penjual'), [sw, sh] = SELLER_FRAME.map(v => v * 2);
+    for (let n = 0; n < 4; n++) {
+      for (let p = 0; p < 5; p++) if (!sellers.has(`penjual${n}_${p}`)) sellers.add(`penjual${n}_${p}`, 0, p * sw, n * sh, sw, sh);
+    }
     this.people = [];
     this.cameras.main.setBackgroundColor('#b0db6a');
     this.overlay = this.add.rectangle(0, 400, 8000, 5000, 0, 0).setDepth(9000);
@@ -55,7 +64,7 @@ export class Base extends Phaser.Scene {
 
   // PNG diekspor 2x, jadi skala 0.5 = ukuran dunia.
   art(x, y, name, scale = 1) {
-    const [w, h, ax, ay] = name.startsWith('cast_') ? CAST_FRAME : FRAMES[name].slice(2, 6);
+    const [w, h, ax, ay] = dims(name);
     return this.add.image(x, y, sheetKey(name), name).setOrigin(ax / w, ay / h).setScale(scale / 2);
   }
 

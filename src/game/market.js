@@ -1,6 +1,7 @@
 // Pasar induk: tempat belanja bahan.
 import * as Phaser from 'phaser';
 import { Base, pose } from './base.js';
+import { crewMethods } from './crew.js';
 import { center, iso, still } from './iso.js';
 import { lightAt } from './layout.js';
 import { VENDORS } from '../rules/constants.js';
@@ -23,7 +24,7 @@ export class Market extends Base {
     this.kiosks = KIOSK_AT.map((k, n) => {
       const p = center({ ...k, w: 3, h: 3 });
       this.art(p.x, p.y, `vendor${n}`).setDepth(p.y);
-      const seller = this.art(p.x, p.y - 31, `seller${(n + 1) % 4}_0`).setDepth(p.y + 1);
+      const seller = this.seller(p.x, p.y - 31, (n + 1) % 4).setDepth(p.y + 1);
       this.art(p.x, p.y, `vendor${n}_front`).setDepth(p.y + 2);
       this.label(p.x, p.y - 138, VENDORS[n]);
       if (!still) this.tweens.add({ targets: seller, y: seller.y - 2, duration: 520 + n * 80, yoyo: true, repeat: -1 });
@@ -69,3 +70,5 @@ export class Market extends Base {
     this.animatePeople(time);
   }
 }
+
+Object.assign(Market.prototype, crewMethods);

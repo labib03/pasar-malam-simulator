@@ -44,6 +44,13 @@ export const sceneMethods = {
   },
 
   // ---------- penjual datang ----------
+  // Semua yang berada di lapak didaftarkan; disembunyikan selama penjualnya masih di jalan.
+  join(plot, ...objects) {
+    if (!this.stallCrew.has(plot)) this.stallCrew.set(plot, []);
+    this.stallCrew.get(plot).push(...objects);
+    if (this.arriving.has(plot)) objects.forEach(o => o.setVisible(false));
+  },
+
   callSellers(s) {
     s.stalls.forEach((st, i) => {
       if (!st || st.work || GOODS[st.type].facility || this.arriving.has(i)) return;
@@ -53,8 +60,8 @@ export const sceneMethods = {
       this.time.delayedCall(220 * (this.arriving.size - 1), () => this.actor(`cast_jual${i % 4}_`, path, 1.7, person => {
         this.leave(person);
         this.arriving.delete(i);
-        const view = this.stallViews.find(v => v.i === i);
-        if (view?.seller?.active) this.tweens.add({ targets: view.seller.setVisible(true), alpha: { from: 0, to: 1 }, duration: 220 });
+        // Lapak terisi setelah penjualnya sampai: penjual, pembantu, dan karyawan muncul bersamaan.
+        this.stallCrew.get(i)?.filter(o => o.active).forEach(o => this.tweens.add({ targets: o.setVisible(true), alpha: { from: 0, to: 1 }, duration: 220 }));
       }));
     });
   },
