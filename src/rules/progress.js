@@ -9,7 +9,7 @@ import { isStall, variety } from './stalls.js';
 // ---------- level dan pangkat ----------
 export const RANKS = ['Pedagang Kaki Lima', 'Juragan Lapak', 'Juragan Gang', 'Juragan Pasar', 'Saudagar', 'Saudagar Besar', 'Tuan Lentera', 'Maestro Malam', 'Legenda Pasar', 'Raja Lentera'];
 
-export const RANK_PERKS = ['Ramalan pembeli dan saran', 'Target harian', 'Ulasan pembeli', 'Level karyawan, Bursa Pasar, dan Ikon Dunia', 'Pembeli VIP', 'Dekorasi pasar', 'Pencapaian langka', 'Pengunjung +3%, bahan -3%', 'Pengunjung +6%, bahan -6%', 'Pengunjung +9%, bahan -9%'];
+export const RANK_PERKS = ['Ramalan pembeli dan saran', 'Target harian', 'Ulasan pembeli dan Ikon Dunia', 'Level karyawan dan Bursa Pasar', 'Pembeli VIP', 'Dekorasi pasar', 'Pencapaian langka', 'Pengunjung +3%, bahan -3%', 'Pengunjung +6%, bahan -6%', 'Pengunjung +9%, bahan -9%'];
 
 // EXP kumulatif di level 0, 10, 20, ... 100. Disetel untuk sekitar 6 jam (level 10) sampai 500 jam (level 100).
 const DECADE = [0, 5000, 24000, 90000, 240000, 555000, 1050000, 1800000, 2800000, 4100000, 5700000];

@@ -2,7 +2,7 @@
 import { pay } from './economy.js';
 import { CITIES } from './places.js';
 
-export const LANDMARK_RANK = 4, MINIATURE_COINS = 100, MINIATURE_CROWD = 0.01, FULL_CROWD = 0.03;
+export const LANDMARK_RANK = 3, MINIATURE_COINS = 100, MINIATURE_CROWD = 0.01, FULL_CROWD = 0.03;
 
 export const LANDMARKS = [
   { id: 'borobudur', name: 'Stupa Borobudur' },

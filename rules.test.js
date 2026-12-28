@@ -1309,8 +1309,8 @@ test('petugas di kejadian yang tidak ditangani pos dibuang saat dimuat', () => {
 test('ikon dunia: miniatur pakai koin, bangunan besar pakai uang di kotanya, tersimpan', () => {
   const s = r.newState();
   s.coins = 250; s.money = 200e6;
-  assert(!r.buyMiniature(s, 'borobudur'), 'belum pangkat 4');
-  s.rank = 4;
+  assert(!r.buyMiniature(s, 'borobudur'), 'belum pangkat 3');
+  s.rank = 3;
   assert(!r.buyFull(s, 'borobudur'), 'miniatur dulu');
   assert(!r.buyMiniature(s, 'monas'), 'kota belum dicapai');
   assert(r.buyMiniature(s, 'borobudur'));
