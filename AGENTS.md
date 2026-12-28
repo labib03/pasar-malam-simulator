@@ -62,6 +62,7 @@ Game simulasi mengelola pasar malam di browser, berbahasa Indonesia. JavaScript 
 
 - Sprite dirender dengan three-gpu-pathtracer lewat `python art/clay/render.py <sampel> <kelompok,...>` (butuh GPU, Chrome, playwright, pillow, numpy). Satu kelompok bisa beberapa menit; jalankan di latar.
 - Kelompok di luar lembar peta (`ui`, `balai`, `tier2..4`, `income`) dipindahkan dari `art/clay/out/` ke `src/assets/{ui,tier}/`. Pakaian (`wear_*`) digabung dengan `python art/clay/wear-pack.py`.
+- Sesudah memindahkan hasil render ke `src/assets/`, jalankan `python art/compress.py` (palet 256 warna).
 
 ## Git
 
