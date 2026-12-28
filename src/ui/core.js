@@ -106,6 +106,9 @@ export const ui = {
           this.world.celebrate(e.plot, 'Bersih!');
         }
         if (this.selected?.kind === 'plot') this.sheet();
+      } else if (e.kind === 'repaired') {
+        if (world) this.world.celebrate(e.plot, 'Diservis!');
+        if (this.selected?.kind === 'plot') this.sheet();
       } else if (e.kind === 'guard') {
         this.notify(e.text);
         if (world) this.world.answer(e.type, DISPATCH[e.type].option, true); // petugasnya sudah berdiri di sana

@@ -1,4 +1,5 @@
 // Kondisi pasar: listrik, izin, perawatan, kepadatan, bising, dan pengaruh ke pengunjung.
+import { promoCrowd } from './officers.js';
 import { FACILITY_MIN_STALLS, GOODS, OPEN, PATIENCE, clamp, isRide } from './constants.js';
 import { pay } from './economy.js';
 import { eventCrowd } from './events.js';
@@ -71,6 +72,7 @@ export function factors(s, hour = 2) {
   if (payday(s.day)) add(`Tanggal ${payday(s.day)}`, payday(s.day) === 'muda' ? 1.15 : 0.85);
   add('Jualan beragam', 1 + 0.03 * clamp(variety(s) - 3, 0, 8));
   if (has(s, 'lesehan')) add('Tempat duduk nyaman', 1.05);
+  if (promoCrowd(s)) add('Badut promosi', 1 + promoCrowd(s));
   if (s.bersih < 50) add('Pasar kotor', 0.85);
   if (s.warga < 30) add('Warga protes', 0.8);
   else if (s.warga >= 85) add('Didukung warga', 1.08);

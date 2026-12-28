@@ -42,6 +42,9 @@ export const PERKS = {
   pangkalan: [['Rute Hafal', 'ramai', 0.03]],
   balaiwarga: [['Gotong Royong', 'sampah', 15]],
   taman: [],
+  bengkel: [['Alat Lengkap', 'exp', 0.04], ['Mekanik Andal', 'warga', 3]],
+  promosi: [['Kostum Baru', 'ramai', 0.03], ['Parade Keliling', 'ramai', 0.05]],
+  airminum: [['Teh Hangat', 'warga', 3], ['Warung Ramah', 'sabar', 5]],
 };
 
 export const PERK_TEXT = {

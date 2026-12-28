@@ -5,6 +5,7 @@ import { marketFactor } from './market-events.js';
 import { marketPerk, perk } from './perks.js';
 import { tenantBonus } from './tenants.js';
 import { parkingCrowd } from './parking.js';
+import { promoBoost } from './officers.js';
 import { decorBonus, rankBonus } from './progress.js';
 import { buyChance, clockOf, deliver, wholesale } from './economy.js';
 import { INCIDENTS, INCIDENT_MINUTES, pickIncident, planNight, resolve } from './incidents.js';
@@ -21,7 +22,7 @@ export function stallWeights(s, open) {
   const weather = WEATHER[s.weather];
   return open.map(i => {
     const o = s.stalls[i], queue = Math.min(...(s.lines[i] ?? [0])) - s.time;
-    return (1 + 0.3 * (o.level - 1)) * (1 + perk(o, 'laris')) * (weather.demand[o.type] ?? 1) * (cityOf(s).demand[o.type] ?? 1) * pull(s, i) *
+    return (1 + 0.3 * (o.level - 1)) * (1 + perk(o, 'laris')) * (1 + promoBoost(s, i)) * (weather.demand[o.type] ?? 1) * (cityOf(s).demand[o.type] ?? 1) * pull(s, i) *
       (queue > 0 && queue <= patience(s) ? 1.1 : 1) * // antrean pendek terlihat laris
       (1 + 0.1 * skillAt(s, i, 'ramah')) * (crowded(s, blockOf(i)) ? 0.6 : 1) * // orang menghindari blok sesak
       (GOODS[o.type].food && o.kondisi < 45 ? 0.6 : 1) * (s.night.hot === i ? 1.6 : 1);

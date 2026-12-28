@@ -52,7 +52,7 @@ Game simulasi mengelola pasar malam di browser, berbahasa Indonesia. JavaScript 
 - Semua pembelian lewat konfirmasi (`ui.ask` / `ui.askCoins`).
 - Santai tetapi menantang: level pemain 1–100 tidak boleh cepat tamat.
 - Berjualan adalah inti: pemasukan non-lapak paling banyak 25% laba lapak. Sewa penyewa punya batas sendiri 40% laba lapak; untung dan dividen saham di luar kedua batas, dibatasi lewat modal tertanam.
-- Tanpa hukuman bolos, hadiah acak berbayar, atau hitung mundur yang menekan.
+- Tanpa hukuman bolos, hadiah acak berbayar, atau hitung mundur yang menekan. Pengecualian (28 Desember 2026): skenario kota punya batas malam, dihitung hanya pada malam pasar dibuka; gagal hanya kehilangan hadiah percobaan itu dan bisa diulang.
 - HUD: yang menunggu keputusan ada di tumpukan "Perlu tindakan", informasi ada di lonceng.
 - Koin Lentera hanya dari bermain; tidak bisa membeli EXP, pangkat, atau kelulusan.
 - Pakaian karakter menyatu dengan model (dirender), bukan gambar tempelan.

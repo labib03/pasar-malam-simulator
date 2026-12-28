@@ -86,6 +86,27 @@ export const patrolMethods = {
       }
     }
 
+    // Teknisi mendatangi wahana yang diservis; badut dan pengantar minum berkeliling di kompleknya.
+    for (const { st, plot } of activePosts(s, 'bengkel')) {
+      const officer = this.officer(seen, `bengkel:${plot}`, 'cast_teknisi_'), home = world(blockOf(plot), front(st)), job = st.job;
+      if (!job || !s.stalls[job.plot]) { Object.assign(officer, { path: null, key: null }); this.place(officer, home, time); continue; }
+      const to = s.stalls[job.plot], key = `${job.plot}:${to.c}:${to.r}:${st.c}:${st.r}`;
+      if (officer.key !== key) Object.assign(officer, { key, path: cleanerPath(s, plot, job.plot) });
+      this.place(officer, pointAlong(officer.path, still ? 1 : 1 - (job.walk - carry) / job.trip), time, !job.walk);
+    }
+    for (const [type, frames] of [['promosi', 'cast_badut_'], ['airminum', 'cast_minum_']]) {
+      for (const { st, plot } of activePosts(s, type)) {
+        const officer = this.officer(seen, `${type}:${plot}`, frames), home = world(blockOf(plot), front(st));
+        const stalls = s.stalls.flatMap((o, i) => (isStall(o) && blockOf(i) === blockOf(plot) ? [i] : []));
+        if (!stalls.length || still) { this.place(officer, home, time); continue; }
+        const round = this.courierClock / 24 + (type === 'airminum' ? 0.5 : 0), target = stalls[Math.floor(round) % stalls.length];
+        const key = `${target}:${s.stalls[target].c}:${s.stalls[target].r}:${st.c}:${st.r}`;
+        if (officer.key !== key) Object.assign(officer, { key, path: cleanerPath(s, plot, target) });
+        const k = round % 1;
+        this.place(officer, pointAlong(officer.path, Math.min(1, Math.min(k, 1 - k) * 2.6)), time);
+      }
+    }
+
     for (const { st, plot } of activePosts(s, 'pangkalan')) {
       if (!s.autoStock) continue;
       const officer = this.officer(seen, `pangkalan:${plot}`, 'cast_manajer_');

@@ -1367,3 +1367,25 @@ test('komplek diperbesar: bangunan lama tetap di tempatnya dan pintu tetap bisa 
   assert.deepEqual([lama.stalls[0].c, lama.stalls[0].r], [13, 7]);
   assert(r.build(s, 1, 'gulali', { c: 17, r: 2 }), 'ruang baru bisa dipakai');
 });
+
+test('pos pendukung: teknisi, badut, dan air minum hanya bekerja di kompleknya', () => {
+  const s = r.newState();
+  s.money = 1e9; s.blocks[1] = true;
+  const jauh = r.BLOCK_SIZE;
+  assert(r.build(s, 0, 'komidi', { c: 1, r: 1 }) && r.build(s, jauh, 'komidi', { c: 1, r: 1 }));
+  r.finishWork(s);
+  s.stalls[0].kondisi = s.stalls[jauh].kondisi = 50;
+  assert.equal(r.promoCrowd(s), 0);
+  ['bengkel', 'promosi', 'airminum'].forEach((type, n) => assert(r.build(s, 1 + n, type, { c: 6 + n * 3, r: 1 }), type));
+  r.finishWork(s);
+  const events = [];
+  for (let n = 0; n < 200; n++) r.officersTick(s, events);
+  assert.deepEqual([s.stalls[0].kondisi, s.stalls[jauh].kondisi], [100, 50]);
+  assert.deepEqual(events.map(e => e.kind), ['repaired']);
+  assert.equal(r.promoBoost(s, 0), 0.1);
+  assert.equal(r.promoBoost(s, jauh), 0);
+  assert.equal(r.promoCrowd(s), 0.05, 'separuh lapak ada di komplek berbadut');
+  assert.equal(r.drinkRelief(s, 0), 0.4);
+  assert.equal(r.drinkShare(s), 0.2);
+  assert(r.factors(s).some(f => f.name === 'Badut promosi'));
+});

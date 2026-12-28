@@ -12,7 +12,8 @@ import { TIER_SETS } from './tiers.js';
 import { EXTRA_SETS } from './extras.js';
 import { LANDMARK_SETS } from './landmarks.js';
 import { PARKING_SETS } from './parking.js';
-Object.assign(TIER_SETS, EXTRA_SETS, LANDMARK_SETS, PARKING_SETS);
+import { SUPPORT_SETS } from './support.js';
+Object.assign(TIER_SETS, EXTRA_SETS, LANDMARK_SETS, PARKING_SETS, SUPPORT_SETS);
 
 const query = new URLSearchParams(location.search);
 const SET = query.get('set'), SAMPLES = Number(query.get('samples'));
@@ -218,6 +219,17 @@ if (SET.startsWith('wear_')) {
       prop(c => { box(c, 0.05, 0.66, 0.05, '#c98a54', 0.36, 0.5, 0.34, 0.02); box(c, 0.26, 0.16, 0.1, '#e4a53a', 0.36, 0.14, 0.34, 0.03); })],
     [{ shirt: '#f4f6fb', pants: '#2f2a44', hair: '#4a302b', glasses: true, grip: [0.2, 0.74, 0.4] },
       prop(c => { box(c, 0.3, 0.38, 0.05, '#8a5a44', 0.2, 0.74, 0.44, 0.02); box(c, 0.24, 0.3, 0.03, '#fff1d0', 0.2, 0.72, 0.475, 0.01); })],
+    // badut promosi: rambut ikal warna-warni, hidung merah, membawa balon
+    [{ shirt: '#ffd23f', pants: '#2f8fd8', grip: [0.3, 0.72, 0.36] }, prop(c => {
+      for (const [x, y, z, k] of [[-0.42, 1.5, 0, '#ff6a5a'], [0.42, 1.5, 0, '#ff6a5a'], [-0.28, 1.78, 0.05, '#7fc24a'], [0.28, 1.78, 0.05, '#6fc3ff'], [0, 1.88, 0, '#ff9ac4']]) ball(c, 0.2, k, x, y, z);
+      ball(c, 0.09, '#e4303a', 0, 1.33, 0.52);
+      cyl(c, 0.012, 0.012, 0.9, '#8a86a0', 0.34, 1.2, 0.36); ball(c, 0.24, '#e4483f', 0.34, 1.82, 0.36).scale.y = 1.2;
+    })],
+    // pengantar minum: nampan berisi gelas
+    [{ shirt: '#35b7a4', pants: '#3f4470', hair: '#2f2230', cap: '#fff1d0', grip: [0.3, 0.78, 0.4] }, prop(c => {
+      box(c, 0.72, 0.06, 0.34, '#c98a54', 0, 0.8, 0.46, 0.02);
+      for (const x of [-0.22, 0, 0.22]) cyl(c, 0.075, 0.06, 0.2, '#9fdcf2', x, 0.93, 0.46);
+    })],
   ];
   CAST.forEach(([look, extra], n) => [Math.PI / 2 - 0.12, Math.PI + 0.12].forEach((ry, d) => [0, 1, 2, 3, 4].forEach(step =>
     item(`cast_${String(n * 10 + d * 5 + step).padStart(3, '0')}`, () => person({ ...look, step: step === 4 ? undefined : step, ry }, extra ?? undefined), [12, 5], [64, 100, 32, 94]))));

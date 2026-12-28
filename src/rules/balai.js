@@ -11,6 +11,7 @@ export const UNLOCK = {
   toiletbayar: 1, atm: 2, capit: 2, photobooth: 3, pijat: 4, kiossewa: 3,
   martabak: 3, hantu: 3, posko: 3, banksampah: 3,
   korakora: 4, pendingin: 4, bianglala: 5,
+  airminum: 2, promosi: 2, bengkel: 3,
   taman: 1, poskaryawan: 2, pangkalan: 2, balaiwarga: 2,
 };
 

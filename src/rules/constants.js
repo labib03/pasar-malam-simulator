@@ -74,6 +74,13 @@ Object.assign(GOODS, {
   posko:      { name: 'Posko Medis', size: 2, build: 220000, facility: true, aktif: true, effect: 'Petugasnya menjemput yang pingsan; kerugian keracunan dan kecelakaan wahana jauh berkurang.' },
 });
 
+// Pos pendukung: efeknya hanya di kompleknya sendiri (lihat officers.js).
+Object.assign(GOODS, {
+  bengkel:  { name: 'Bengkel', size: 2, build: 300000, facility: true, aktif: true, plate: true, effect: 'Teknisinya menyervis wahana di kompleknya.' },
+  promosi:  { name: 'Pos Promosi', size: 2, build: 350000, facility: true, aktif: true, plate: true, effect: 'Badutnya mengundang pengunjung ke lapak di kompleknya.' },
+  airminum: { name: 'Pos Air Minum', size: 2, build: 150000, facility: true, aktif: true, plate: true, effect: 'Pengantar minum membuat penjual di kompleknya tidak cepat lelah.' },
+});
+
 // Fasilitas karyawan, kurir, dan warga. max = tingkat tertinggi, balaiPer = Balai yang dibutuhkan per tingkat,
 // unik = cukup satu per kota, plate = gambarnya di src/assets/tier/.
 Object.assign(GOODS, {

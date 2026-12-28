@@ -340,8 +340,8 @@ export const sheetsMethods = {
       const now = facilityBenefit(st.type, st.level), then = st.level < top ? facilityBenefit(st.type, st.level + 1) : '';
       if (g.aktif && st.type !== 'pangkalan') {
         const at = st.job && s.stalls[st.job.plot];
-        const doing = at ? `${st.job.walk ? 'Menuju' : 'Membersihkan'} ${GOODS[at.type].name}`
-          : s.incident?.guard?.plot === i ? (st.type === 'posko' ? 'Menjemput yang pingsan' : 'Mengejar copet') : 'Berjaga di pos';
+        const doing = at ? `${st.job.walk ? 'Menuju' : st.type === 'bengkel' ? 'Menyervis' : 'Membersihkan'} ${GOODS[at.type].name}`
+          : s.incident?.guard?.plot === i ? (st.type === 'posko' ? 'Menjemput yang pingsan' : 'Mengejar copet') : st.type === 'promosi' || st.type === 'airminum' ? 'Berkeliling komplek' : 'Berjaga di pos';
         box.append(el('p', 'wide small', `Petugas: ${doing}.`));
       }
       if (st.type === 'pangkalan') {

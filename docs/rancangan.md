@@ -101,3 +101,17 @@ Rancangan lengkap: `docs/superpowers/specs/2026-12-28-petugas-keliling-design.md
 - Parkiran motor tingkat 1 sama persis dengan yang lama. Uang parkir tambahan (tingkat 2–3 dan mobil) ikut batas 25% pemasukan non-lapak.
 - Pengunjung datang berkendara, parkir, berjalan ke komplek, lalu pulang. Hanya tontonan; dimatikan bila pemain meminta gerak dikurangi.
 - Semua Ikon Dunia berada di komplek tersendiri di barat Balai Pasar (`ICON_PARK`), tidak lagi tersebar di utara peta.
+
+## Kota yang berbeda dan pos pendukung (28 Desember 2026)
+
+Terinspirasi Age of Empires. Dikerjakan bertahap.
+
+- **Tahap 1 (dikerjakan):** Bengkel, Pos Promosi, Pos Air Minum. Efek hanya di kompleknya sendiri; beberapa pos sejenis sekomplek tidak menumpuk.
+- **Tahap 2 (belum):** Teluk Biru sebagai percontohan, dicoba dulu oleh pemilik.
+  - Inti bangunan tetap, ditambah 4 jualan khas menggantikan 4 jualan umum. Sidomulyo tidak berubah.
+  - Semua bangunan digambar dengan set arsitektur kota (bentuk dasar sama; atap, bahan, warna, ornamen khas). Balai, gapura, rumah latar, hiasan ikut.
+  - Pembeli dan penjual memakai pakaian sehari-hari khas kota dengan aksen budaya yang sopan.
+  - Satu keuntungan dan satu tantangan per kota; angkanya diusulkan per kota sebelum dipasang.
+  - Skenario: cerita, 3 tujuan, 2 kejadian khas, hadiah Koin Lentera. Mulai otomatis saat tiba, batas dalam malam pasar dibuka, gagal bisa diulang setelah 3 malam, hangus bila pindah (diperingatkan), bukan syarat pindah.
+  - Bangunan umum yang sudah dibangun pemain tidak hilang.
+- **Tahap 3 (belum):** lima kota sisanya.

@@ -10,6 +10,7 @@ import { grade } from './legacy.js';
 import { claim } from './missions.js';
 import { TIRED, careFactor, skillAt } from './staff.js';
 import { parkingExtra } from './parking.js';
+import { drinkRelief, drinkShare } from './officers.js';
 import { dividends } from './stocks.js';
 import { RENT_SHARE, ageLeases, collectRent } from './tenants.js';
 import { advanceWork, count, fairPrice, has, isStall, stallCount } from './stalls.js';
@@ -64,12 +65,12 @@ export function settle(s, night, random, away = false) {
 
   s.warga = clamp(s.warga + wargaChange(s, open, night.visitors).total);
 
-  s.lelah = clamp(s.libur ? s.lelah - 60 : open ? s.lelah + (s.policy.shift ? 3 : 10) * restEase(s) : s.lelah - 20);
+  s.lelah = clamp(s.libur ? s.lelah - 60 : open ? s.lelah + (s.policy.shift ? 3 : 10) * restEase(s) * (1 - drinkShare(s)) : s.lelah - 20);
   // Yang sudah terlalu lelah beristirahat sendiri (tanpa bonus) sampai pulih; pemain tidak perlu mengurusnya.
   const tired = [];
   s.staff.forEach(p => {
     const before = p.stamina;
-    p.stamina = clamp(before + (s.libur ? 60 : p.plot === null || before < TIRED ? 40 : !open ? 20 : (s.policy.shift ? -5 : -12) * restEase(s)));
+    p.stamina = clamp(before + (s.libur ? 60 : p.plot === null || before < TIRED ? 40 : !open ? 20 : (s.policy.shift ? -5 : -12) * restEase(s) * (1 - (p.plot === null ? 0 : drinkRelief(s, p.plot)))));
     if (before >= TIRED && p.stamina < TIRED) tired.push(p.name);
   });
   if (tired.length) notes.push(`${tired.slice(0, 3).join(', ')}${tired.length > 3 ? ` dan ${tired.length - 3} lainnya` : ''} kelelahan dan akan memulihkan diri dulu.`);
@@ -132,7 +133,7 @@ export function warnings(s) {
   const handled = new Set(s.stalls.map(st => st?.job?.plot));
   s.stalls.forEach((st, plot) => {
     if (!st || st.work) return;
-    if (isRide(st.type) && st.kondisi < 50) out.push(`${GOODS[st.type].name}: kelaikan ${Math.round(st.kondisi)}. Servis dulu.`);
+    if (isRide(st.type) && st.kondisi < 50 && !handled.has(plot)) out.push(`${GOODS[st.type].name}: kelaikan ${Math.round(st.kondisi)}. Servis dulu.`);
     if (GOODS[st.type].food && st.kondisi < 65 && !handled.has(plot)) // jauh di atas batas keracunan (20)
       out.push(`${GOODS[st.type].name}: lapak kotor (${Math.round(st.kondisi)}). Bersihkan.`);
   });
