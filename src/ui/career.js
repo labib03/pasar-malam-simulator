@@ -4,6 +4,7 @@ import { GOODS, ITEMS, MAX_LEVEL } from '../rules/constants.js';
 import { buyMarket, deliveryCost, marketOpen, orderDelivery, wholesale } from '../rules/economy.js';
 import { applyCrowdPrices, applyPrices, browserTips, buildTips, cautions, demand, forecast, priceTips, shoppingList } from '../rules/insights.js';
 import { marketEventOn } from '../rules/market-events.js';
+import { FULL_CROWD, LANDMARKS, LANDMARK_RANK, MINIATURE_COINS, MINIATURE_CROWD, buyFull, buyMiniature, canFull, canMiniature } from '../rules/landmarks.js';
 import { AWARDS, DECORATIONS, EXAMS, EXAM_FEE, RANKS, RANK_PERKS, atCap, buyDecor, dailyTarget, examBlock, levelOf, takeExam, xpFor } from '../rules/progress.js';
 import { spotFor } from '../rules/land.js';
 import { blockOf } from '../rules/places.js';
@@ -100,6 +101,15 @@ export const careerMethods = {
         this.button(box, `${label} ${rp(d.price)}`, () => this.ask(`Beli ${d.name}?`, d.price, () => this.act(buyDecor(s, d.id), `${d.name} terpasang.`)), 'wide');
       });
     } else this.section(box, 'Dekorasi', el('p', 'small', 'Terbuka di pangkat 6.'));
+
+    if (s.rank >= LANDMARK_RANK) {
+      this.section(box, 'Ikon Dunia', el('p', 'small', `Satu ikon tiap kota. Miniatur +${MINIATURE_CROWD * 100}% pengunjung di semua kota; bangunan besar +${FULL_CROWD * 100}% di kotanya.`));
+      LANDMARKS.filter(m => m.city <= s.city).forEach(m => {
+        if (canMiniature(s, m.id)) return this.coinButton(box, `Beli miniatur ${m.name}?`, MINIATURE_COINS, () => this.act(buyMiniature(s, m.id), `Miniatur ${m.name} dipajang.`, 'Koin tidak cukup.'), `Miniatur ${m.name}`);
+        if (canFull(s, m.id)) return this.button(box, `Bangun ${m.name} ${rp(m.price)}`, () => this.ask(`Bangun ${m.name}?`, m.price, () => this.act(buyFull(s, m.id), `${m.name} berdiri!`)), 'wide', `ikon_${m.id}_mini`);
+        box.append(el('p', 'wide small agenda-title', `✔ ${m.name}${s.megah.includes(m.id) ? '' : ' (miniatur)'}`));
+      });
+    } else this.section(box, 'Ikon Dunia', el('p', 'small', `Terbuka di pangkat ${LANDMARK_RANK}.`));
 
     const shown = AWARDS.filter(a => a.rank <= s.rank);
     this.section(box, `Pencapaian ${s.awards.length} dari ${AWARDS.length}`, el('details', '',

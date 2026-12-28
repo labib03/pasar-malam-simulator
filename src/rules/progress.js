@@ -1,4 +1,5 @@
 // Level pemain 1–100, pangkat, EXP, Malam Ujian, target harian, pencapaian, dan dekorasi.
+import { landmarkBonus } from './landmarks.js';
 import { GOODS, OPEN, isRide } from './constants.js';
 import { pay } from './economy.js';
 import { need } from './events.js';
@@ -8,7 +9,7 @@ import { isStall, variety } from './stalls.js';
 // ---------- level dan pangkat ----------
 export const RANKS = ['Pedagang Kaki Lima', 'Juragan Lapak', 'Juragan Gang', 'Juragan Pasar', 'Saudagar', 'Saudagar Besar', 'Tuan Lentera', 'Maestro Malam', 'Legenda Pasar', 'Raja Lentera'];
 
-export const RANK_PERKS = ['Ramalan pembeli dan saran', 'Target harian', 'Ulasan pembeli', 'Level karyawan dan Bursa Pasar', 'Pembeli VIP', 'Dekorasi pasar', 'Pencapaian langka', 'Pengunjung +3%, bahan -3%', 'Pengunjung +6%, bahan -6%', 'Pengunjung +9%, bahan -9%'];
+export const RANK_PERKS = ['Ramalan pembeli dan saran', 'Target harian', 'Ulasan pembeli', 'Level karyawan, Bursa Pasar, dan Ikon Dunia', 'Pembeli VIP', 'Dekorasi pasar', 'Pencapaian langka', 'Pengunjung +3%, bahan -3%', 'Pengunjung +6%, bahan -6%', 'Pengunjung +9%, bahan -9%'];
 
 // EXP kumulatif di level 0, 10, 20, ... 100. Disetel untuk sekitar 6 jam (level 10) sampai 500 jam (level 100).
 const DECADE = [0, 5000, 24000, 90000, 240000, 555000, 1050000, 1800000, 2800000, 4100000, 5700000];
@@ -196,7 +197,7 @@ export const DECORATIONS = [
   { id: 'menara', name: 'Menara lentera', frame: 'menara', coins: 250, crowd: 0.08 },
 ];
 
-export const decorBonus = s => DECORATIONS.reduce((sum, d) => sum + (s.decor.includes(d.id) ? d.crowd : 0), 0);
+export const decorBonus = s => landmarkBonus(s) + DECORATIONS.reduce((sum, d) => sum + (s.decor.includes(d.id) ? d.crowd : 0), 0);
 
 export function buyDecor(s, id) {
   const d = DECORATIONS.find(d => d.id === id);

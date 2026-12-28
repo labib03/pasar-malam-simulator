@@ -1305,3 +1305,29 @@ test('petugas di kejadian yang tidak ditangani pos dibuang saat dimuat', () => {
   s.incident = { type: 'preman', until: s.time + 60, guard: { plot: 0, trip: 5, at: s.time + 5 } };
   assert.equal(r.load(JSON.stringify(s)).incident.guard, undefined);
 });
+
+test('ikon dunia: miniatur pakai koin, bangunan besar pakai uang di kotanya, tersimpan', () => {
+  const s = r.newState();
+  s.coins = 250; s.money = 200e6;
+  assert(!r.buyMiniature(s, 'borobudur'), 'belum pangkat 4');
+  s.rank = 4;
+  assert(!r.buyFull(s, 'borobudur'), 'miniatur dulu');
+  assert(!r.buyMiniature(s, 'monas'), 'kota belum dicapai');
+  assert(r.buyMiniature(s, 'borobudur'));
+  assert(!r.buyMiniature(s, 'borobudur'));
+  assert.equal(s.coins, 150);
+  assert.equal(r.decorBonus(s), 0.01);
+  assert(r.buyFull(s, 'borobudur'));
+  assert.equal(s.money, 50e6);
+  assert.equal(r.decorBonus(s), 0.04);
+  s.city = 1; s.money = 5e9;
+  assert.equal(r.decorBonus(s), 0.01, 'bangunan besar hanya berbonus di kotanya');
+  assert(r.buyMiniature(s, 'mercusuar'));
+  s.city = 2;
+  assert(!r.buyFull(s, 'mercusuar'), 'sudah pindah kota');
+  assert.deepEqual(r.load(JSON.stringify(s)).ikon, ['borobudur', 'mercusuar']);
+  assert.deepEqual(r.load(JSON.stringify(s)).megah, ['borobudur']);
+  const lama = JSON.parse(JSON.stringify(r.newState()));
+  delete lama.ikon; delete lama.megah;
+  assert.deepEqual(r.load(JSON.stringify(lama)).ikon, []);
+});

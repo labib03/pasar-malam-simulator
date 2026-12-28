@@ -17,6 +17,8 @@ import { crowded } from '../rules/conditions.js';
 import { GOODS } from '../rules/constants.js';
 import { LEGACY, inLastCity } from '../rules/legacy.js';
 import { DECORATIONS } from '../rules/progress.js';
+import { LANDMARKS } from '../rules/landmarks.js';
+import { INCOME_FRAME, LANDMARK_FRAME } from './tier-frames.js';
 import { BALAI_FRAME } from './tier-frames.js';
 import { frontCells, placeBlock } from '../rules/land.js';
 import { FRAMES } from '../assets/frames.js';
@@ -48,7 +50,9 @@ export class World extends Base {
     this.look = LOOK[ui.state.city];
     this.edge = BLOCK_AT[this.blocks - 1].c + BW; // kolom paling timur
     PARK.c = this.edge + 2;
-    this.bounds = [-1500, -340, (this.edge + 14 + 8) * TW + 1500, (this.edge + 14 + 36) * TH + 340];
+    // Utara dilebihkan supaya puncak Ikon Dunia bisa digeser keluar dari balik HUD; HUD di HP lebih tinggi.
+    const north = this.scale.width <= 900 ? 940 : 560;
+    this.bounds = [-1500, -north, (this.edge + 14 + 8) * TW + 1500, (this.edge + 14 + 36) * TH + north];
     this.cameras.main.setBounds(...this.bounds);
     this.setupLights();
     this.drawMap();
@@ -74,7 +78,8 @@ export class World extends Base {
     // Acak tetap (bukan Math.random) supaya peta selalu sama.
     const rnd = new Phaser.Math.RandomDataGenerator(['lentera']);
     const busy = (c, r) => (inLastCity(ui.state) && c >= 2 && c <= 34 && r >= -9 && r <= -2) || (c >= -1 && c <= this.edge + 9 && r >= -2 && r <= 29) || (r >= 11 && r <= 17) || r >= RIVER - 1 ||
-      (c >= -8 && c <= -1 && r >= 0 && r <= 9); // halaman Balai Pasar
+      (c >= -8 && c <= -1 && r >= 0 && r <= 9) || // halaman Balai Pasar
+      (c >= -4 && c <= 21 && r >= -9 && r <= -2); // pelataran Ikon Dunia
     for (let r = -7; r < 30; r += 2) {
       for (let c = -8; c < this.edge + 14; c += 2) {
         if (busy(c, r) || rnd.frac() > 0.5) continue;
@@ -173,7 +178,7 @@ export class World extends Base {
     if (open && this.wasOpen === false && !still) this.callSellers(s);
     this.wasOpen = open;
     const packed = s.blocks.map((own, b) => own && crowded(s, b));
-    const signature = JSON.stringify([s.legacy, s.balai, !!s.balaiWork, s.decor, s.festival, s.blocks, ui.placing, s.parking, selected, open, s.day, litter, packed, s.staff.map(p => p.plot),
+    const signature = JSON.stringify([s.legacy, s.balai, !!s.balaiWork, s.decor, s.ikon, s.megah, s.festival, s.blocks, ui.placing, s.parking, selected, open, s.day, litter, packed, s.staff.map(p => p.plot),
       s.stalls.map(st => st && [st.c, st.r, st.dir, st.type, st.level, !!st.work, !!s.stock[GOODS[st.type].item], st.kondisi < 45, st.kondisi <= 0])]);
     if (signature !== this.signature) {
       this.signature = signature;
@@ -246,6 +251,18 @@ export class World extends Base {
       const spot = iso(5 + n * 1.6, -1);
       add(this.art(spot.x, spot.y, d.frame).setDepth(spot.y));
     });
+    // Ikon Dunia: miniatur berderet di utara dekorasi, bangunan besar hanya milik kota ini.
+    LANDMARKS.filter(m => s.ikon.includes(m.id)).forEach((m, n) => {
+      const p = iso(5 + n * 2.2, -7.5);
+      add(this.plate(p.x, p.y, `ikon_${m.id}_mini`, INCOME_FRAME).setDepth(p.y));
+      this.halo(p.x, p.y - 25, 45, 0xffb050, 0.25, add);
+    });
+    const icon = LANDMARKS[s.city];
+    if (s.megah.includes(icon.id)) {
+      const p = iso(0, -5);
+      add(this.plate(p.x, p.y, `ikon_${icon.id}`, LANDMARK_FRAME).setDepth(p.y), this.label(p.x, p.y + 45, icon.name, '#3a2a10', '#ffd35c', 13));
+      this.halo(p.x, p.y - 110, 170, 0xffb050, 0.22, add);
+    }
     LEGACY.slice(0, s.legacy).forEach((stage, n) => {
       const p = iso(8 + n * 9, -4);
       add(this.art(p.x, p.y, stage.id).setDepth(p.y), this.label(p.x, p.y + 26, stage.name, '#3a2a10', '#ffd35c', 13));

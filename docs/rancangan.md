@@ -85,3 +85,11 @@ Rancangan lengkap: `docs/superpowers/specs/2026-12-28-petugas-keliling-design.md
 
 - Karyawan segar selalu memangkas layanan minimal 1 menit; Cekatan 12% per bintang, lainnya 6%.
 - Ramah menambah pengunjung seluruh pasar 3% per bintang (maksimal 20%). Rapi dan Teliti memperlambat kotor atau aus 25% per bintang (maksimal 90%).
+
+## Ikon Dunia (28 Desember 2026)
+
+- Satu ikon per kota: Stupa Borobudur, Mercusuar, Monas, Menara Kembar, Wat Arun, Taipei 101, Menara Jam. Murni koleksi: tidak menghasilkan uang.
+- Terbuka di pangkat 4. Miniatur 100 Koin Lentera (+1% pengunjung di semua kota); kota yang sudah dilewati tetap bisa dibeli.
+- Bangunan besar seharga target kota, butuh miniaturnya, hanya bisa dibangun dan tampil di kotanya (+3% di sana).
+- Gedung komersial modern memakai nama umum; Merlion dan Sydney Opera House sengaja tidak dipakai (dilindungi).
+- Akibat yang diketahui: pemain yang pindah sebelum pangkat 4 tidak bisa membangun bangunan besar kota yang ditinggalkan.

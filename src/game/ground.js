@@ -13,6 +13,7 @@ const mix = (a, b, k) => [16, 8, 0].reduce((out, s) => out | (Math.round(((a >> 
 export const groundMethods = {
   drawMap() {
     const west = -10, east = this.edge + 14, south = 36;
+    this.cameras.main.setBackgroundColor(this.look.grass[0]); // di luar lantai tetap sewarna rumput kota
     this.paintGround('ground', this.bounds, [west, east, -8, south], (c, r) => {
       if (ROAD.includes(r)) return ASPHALT;
       if (r === ROAD[0] - 1 || r === ROAD[1] + 1) return PAVING;

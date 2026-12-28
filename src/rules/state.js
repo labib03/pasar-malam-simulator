@@ -6,6 +6,7 @@ import { MAX_BUILDERS } from './balai.js';
 import { AWARDS, DECORATIONS, xpFor } from './progress.js';
 import { need } from './events.js';
 import { INCIDENTS } from './incidents.js';
+import { LANDMARKS } from './landmarks.js';
 import { DISPATCH } from './officers.js';
 import { GUESTS } from './guests.js';
 import { GRADES } from './legacy.js';
@@ -62,7 +63,7 @@ export const newState = () => ({
   stalls: Array(PLOTS).fill(null), stock: Object.fromEntries(Object.keys(ITEMS).map(k => [k, 0])),
   orders: [], night: emptyNight(), queue: 0, group: 1, lines: {}, traffic: {}, staff: [], help: null, legacy: 0, festival: false, ending: null, autoStock: false,
   bersih: 100, warga: 70, lelah: 0, libur: false, promo: false, buzz: 0, izin: IZIN_DAYS, tarif: 'resmi', policy: Object.fromEntries(Object.keys(POLICIES).map(k => [k, false])),
-  xp: 0, rank: 1, coins: 0, balai: 1, balaiWork: null, builders: 2, exam: false, examAfter: 0, eventsWon: 0, targets: 0, awards: [], decor: [],
+  xp: 0, rank: 1, coins: 0, balai: 1, balaiWork: null, builders: 2, exam: false, examAfter: 0, eventsWon: 0, targets: 0, awards: [], decor: [], ikon: [], megah: [],
   city: 0, branches: [], saham: {}, recipes: {}, profits: [], debt: 0, incident: null, slow: null, history: [], today: emptyDay(250000), last: null,
 });
 
@@ -183,7 +184,7 @@ export function load(json) {
       balaiWork: balai < MAX_LEVEL && num(s.balaiWork?.work) && num(s.balaiWork.total) ? { work: s.balaiWork.work, total: s.balaiWork.total } : null,
       coins: whole(s.coins, 0), builders: Math.min(MAX_BUILDERS, Math.max(2, whole(s.builders, 2))), exam: s.exam === true,
       examAfter: whole(s.examAfter, 0), eventsWon: whole(s.eventsWon, 0), targets: whole(s.targets, 0),
-      awards: ids(s.awards, AWARDS), decor: ids(s.decor, DECORATIONS),
+      awards: ids(s.awards, AWARDS), decor: ids(s.decor, DECORATIONS), ikon: ids(s.ikon, LANDMARKS), megah: ids(s.megah, LANDMARKS),
       ...common, time: Math.floor(s.time), stalls, city, debt: num(s.debt) ? s.debt : 0,
       bersih: meter(s.bersih, 100), warga: meter(s.warga, 70), lelah: meter(s.lelah, 0), libur: s.libur === true,
       promo: s.promo === true, autoStock: s.autoStock === true, buzz: Number.isFinite(s.buzz) ? Math.min(1, Math.max(-1, s.buzz)) : 0,
