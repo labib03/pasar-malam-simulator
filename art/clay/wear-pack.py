@@ -5,7 +5,7 @@ from PIL import Image
 root = pathlib.Path(__file__).resolve().parents[2]
 out = root / 'src' / 'assets' / 'wear'
 out.mkdir(exist_ok=True)
-for mood in (sys.argv[1:] or ['rain', 'hot', 'fest', 'merdeka', 'pesisir']):
+for mood in (sys.argv[1:] or ['rain', 'hot', 'fest', 'merdeka', 'pesisir', 'betawi', 'melayu', 'thai', 'taipei', 'hongkong']):
     files = sorted((root / 'art' / 'clay' / 'out').glob(f'wear_{mood}_*.png'))
     assert len(files) == 80, (mood, len(files))
     w, h = Image.open(files[0]).size

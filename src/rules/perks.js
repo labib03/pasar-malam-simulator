@@ -1,4 +1,5 @@
 // Dua fitur unik tiap bangunan: terbuka di Lv5 dan Lv10.
+import { KHAS } from './khas.js';
 // Kunci per lapak: harga, cepat, laris, hemat, kursi, bersih, awet. Kunci se-pasar: ramai, sabar, warga, sampah, untung, basi, daya, exp.
 export const PERK_LEVELS = [5, 10];
 
@@ -42,14 +43,18 @@ export const PERKS = {
   pangkalan: [['Rute Hafal', 'ramai', 0.03]],
   balaiwarga: [['Gotong Royong', 'sampah', 15]],
   taman: [],
-  eskelapa: [['Kelapa Segar', 'harga', 0.1], ['Gerobak Teduh', 'cepat', 0.15]],
-  otak: [['Bumbu Turun Temurun', 'laris', 0.15], ['Pemanggang Panjang', 'kursi', 1]],
-  kerupuk: [['Renyah Tahan Lama', 'hemat', 0.1], ['Oleh-oleh Pesisir', 'harga', 0.1]],
-  ikanbakar: [['Arang Batok', 'laris', 0.15], ['Meja Keluarga', 'kursi', 1]],
   bengkel: [['Alat Lengkap', 'exp', 0.04], ['Mekanik Andal', 'warga', 3]],
   promosi: [['Kostum Baru', 'ramai', 0.03], ['Parade Keliling', 'ramai', 0.05]],
   airminum: [['Teh Hangat', 'warga', 3], ['Warung Ramah', 'sabar', 5]],
 };
+// Fitur jualan khas sama menurut slotnya (minuman, dua jajanan, makanan berat).
+const SLOT_PERKS = [
+  [['Bahan Segar', 'harga', 0.1], ['Gerobak Teduh', 'cepat', 0.15]],
+  [['Bumbu Turun Temurun', 'laris', 0.15], ['Meja Panjang', 'kursi', 1]],
+  [['Tahan Lama', 'hemat', 0.1], ['Oleh-oleh Khas', 'harga', 0.1]],
+  [['Resep Andalan', 'laris', 0.15], ['Meja Keluarga', 'kursi', 1]],
+];
+for (const { stalls } of Object.values(KHAS)) stalls.forEach(([id], n) => { PERKS[id] = SLOT_PERKS[n]; });
 
 export const PERK_TEXT = {
   harga: v => `harga wajar +${Math.round(v * 100)}%`,

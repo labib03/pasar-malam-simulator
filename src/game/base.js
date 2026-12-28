@@ -1,4 +1,5 @@
 // Bagian yang dipakai kedua peta.
+import { KHAS, TWIN } from '../rules/khas.js';
 import * as Phaser from 'phaser';
 import { PASS_MS, PATIENCE_MS, blocked, ground, keepRight, nudge } from './crowd.js';
 import { eventOn } from '../rules/events.js';
@@ -17,7 +18,6 @@ import { VEHICLE_FRAME } from './tier-frames.js';
 const sheetKey = name => (name.startsWith('cast_') ? 'cast' : name.startsWith('penjual') ? 'penjual' : `sheet${FRAMES[name][6]}`);
 const dims = name => (name.startsWith('cast_') ? CAST_FRAME : name.startsWith('penjual') ? SELLER_FRAME : frameOf(name));
 // Jualan khas dan ikon bahannya seukuran frame yang sudah ada di lembar.
-const TWIN = { eskelapa: 'esteh', otak: 'cilok', kerupuk: 'jagung', ikanbakar: 'nasgor' };
 export const frameOf = name => (FRAMES[name] ?? FRAMES[name.startsWith('icon_') ? 'icon_teh' : TWIN[name.split('_')[0]] ?? name])?.slice(2, 6);
 // Ganti pose: frame bisa berada di lembar lain, jadi teksturnya ikut ditentukan.
 export const pose = (sprite, name) => sprite.setTexture(sheetKey(name), name);
@@ -37,7 +37,7 @@ function mood(s) {
   if (eventOn(s.day)?.id === 'agustus') return { key: 'merdeka', share: 0.85 };
   if (s.weather === 'gerah') return { key: 'hot', share: 0.9 };
   if (s.weather === 'minggu') return { key: 'fest', share: 0.75 };
-  return s.city === 1 ? { key: 'pesisir', share: 0.9 } : null;
+  return KHAS[s.city] ? { key: KHAS[s.city].theme, share: 0.9 } : null;
 }
 
 export class Base extends Phaser.Scene {

@@ -1,4 +1,5 @@
 // Jalannya waktu dan kunjungan pembeli. Waktu dihitung dalam menit sejak 00.00.
+import { TWIN } from './khas.js';
 import { CROWD_WINDOW, PROMO, RAZIA_AT, crowded, factors, patience, permitDays, pull } from './conditions.js';
 import { CLOSE, DELUXE_LEVEL, GOODS, OPEN, clamp } from './constants.js';
 import { marketFactor } from './market-events.js';
@@ -22,7 +23,7 @@ export function stallWeights(s, open) {
   const weather = WEATHER[s.weather];
   return open.map(i => {
     const o = s.stalls[i], queue = Math.min(...(s.lines[i] ?? [0])) - s.time;
-    return (1 + 0.3 * (o.level - 1)) * (1 + perk(o, 'laris')) * (1 + promoBoost(s, i)) * (weather.demand[o.type] ?? 1) * (cityOf(s).demand[o.type] ?? 1) * pull(s, i) *
+    return (1 + 0.3 * (o.level - 1)) * (1 + perk(o, 'laris')) * (1 + promoBoost(s, i)) * (weather.demand[TWIN[o.type] ?? o.type] ?? 1) * (cityOf(s).demand[TWIN[o.type] ?? o.type] ?? 1) * pull(s, i) *
       (queue > 0 && queue <= patience(s) ? 1.1 : 1) * // antrean pendek terlihat laris
       (1 + 0.1 * skillAt(s, i, 'ramah')) * (crowded(s, blockOf(i)) ? 0.6 : 1) * // orang menghindari blok sesak
       (GOODS[o.type].food && o.kondisi < 45 ? 0.6 : 1) * (s.night.hot === i ? 1.6 : 1);
@@ -67,7 +68,7 @@ export function visit(s, random) {
     event.serve = serveMinutes(s, plot);
     line[next] = Math.max(s.time, line[next]) + event.serve;
     count('waited', wait);
-    s.bersih = clamp(s.bersih - (GOODS[st.type].food ? 0.4 : 0.15) * (1 - perk(st, 'bersih')));
+    s.bersih = clamp(s.bersih - (GOODS[st.type].food ? 0.4 : 0.15) * (1 - perk(st, 'bersih')) * (cityOf(s).kotor ?? 1));
     if (GOODS[st.type].food) st.kondisi = clamp(st.kondisi - 0.25 * (has(s, 'wastafel') ? 0.5 : 1) * (s.policy.latih ? 0.6 : 1) * (s.lelah > 60 ? 1.5 : 1) * careFactor(skillAt(s, plot, 'rapi')) * (1 - perk(st, 'bersih')));
     // Pembeli VIP (pangkat 5) memborong 3 porsi dan memberi tip 20%.
     const vip = s.rank >= 5 && random() < 0.04;

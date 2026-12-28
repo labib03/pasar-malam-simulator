@@ -79,6 +79,34 @@ const frontSign = (text, color, width = 1.7) => {
   return front;
 };
 
+// Jualan khas kota lain: susunannya menurut slot (minuman, jajanan panggang, jajanan etalase, makanan berat).
+export function khasStall(slot, { body, roof, top, sign: text, board, food, alt, width }) {
+  const roofs = { flat: flatRoof, gable, dome };
+  const big = slot === 3;
+  const base = cart({ body, trim: '#fff1d6', roof: roofs[top](roof[0], roof[1]), w: big ? 3.1 : 2.3, roofY: big ? 3.3 : 3.2 });
+  const front = frontSign(text, board, width);
+  if (slot === 0) {
+    cyl(base, 0.34, 0.34, 0.1, '#8a5a3c', -0.6, 1.38, -0.1);
+    cyl(base, 0.3, 0.3, 0.55, food, -0.6, 1.72, -0.1);
+    cyl(base, 0.36, 0.36, 0.12, alt, -0.6, 2.08, -0.1);
+    for (const x of [0.35, 0.72, 1.05]) { cyl(front, 0.14, 0.11, 0.34, food, x, 1.52, 0.45); cyl(front, 0.15, 0.15, 0.05, '#fff6e6', x, 1.72, 0.45); cyl(front, 0.02, 0.02, 0.34, alt, x + 0.05, 1.9, 0.45).rotation.z = -0.3; }
+  } else if (slot === 1) {
+    box(base, 1.15, 0.22, 0.75, '#5a5470', -0.45, 1.44, 0.02, 0.08);
+    for (let n = 0; n < 4; n++) { ball(base, 0.08, glow('#ff8a3a'), -0.85 + n * 0.27, 1.56, 0.25); ball(base, 0.2, food, -0.82 + n * 0.26, 1.64, -0.08).scale.y = 0.45; }
+    for (const [x, z] of [[0.35, 0.52], [0.68, 0.36], [0.98, 0.55]]) { ball(front, 0.22, food, x, 1.45, z).scale.y = 0.45; ball(front, 0.08, alt, x, 1.55, z); }
+  } else if (slot === 2) {
+    box(base, 1.0, 0.75, 0.62, '#cfe8f2', -0.5, 1.72, -0.15, 0.1);
+    for (let n = 0; n < 9; n++) ball(base, 0.15, n % 2 ? food : alt, -0.8 + (n % 3) * 0.29, 1.52 + Math.floor(n / 3) * 0.23, 0.18).scale.set(1, 0.75, 0.5);
+    for (const [x, y] of [[0.4, 1.47], [0.8, 1.47], [0.6, 1.7]]) { ball(front, 0.22, food, x, y, 0.48).scale.y = 0.75; ball(front, 0.06, alt, x, y + 0.18, 0.48); }
+  } else {
+    cyl(base, 0.55, 0.42, 0.45, '#5a5470', -0.7, 1.55, -0.05);
+    cyl(base, 0.5, 0.5, 0.06, food, -0.7, 1.8, -0.05);
+    for (let n = 0; n < 3; n++) ball(base, 0.12 + n * 0.05, '#ffffff', -0.7 + n * 0.12, 2.15 + n * 0.3, -0.05);
+    for (const x of [0.45, 1.1]) { cyl(front, 0.3, 0.2, 0.17, '#fdf8f0', x, 1.41, 0.5); for (const [dx, dz, c] of [[-0.1, 0, food], [0.1, 0.05, alt], [0, -0.1, food]]) ball(front, 0.11, c, x + dx, 1.53, 0.5 + dz); }
+  }
+  return { base, front };
+}
+
 export const STALLS = {
   // ---------- khas Teluk Biru ----------
   eskelapa() {

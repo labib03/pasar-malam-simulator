@@ -29,7 +29,7 @@ export function policyCost(s, revenue = 0) {
 }
 
 export function bills(s) {
-  const rent = s.stalls.reduce((sum, st) => sum + (st ? 1000 * GOODS[st.type].size : 0), 0);
+  const rent = s.stalls.reduce((sum, st) => sum + (st ? 1000 * GOODS[st.type].size * (cityOf(s).sewa ?? 1) : 0), 0);
   const wages = s.stalls.reduce((sum, st) => sum + (!st ? 0 : GOODS[st.type].facility ? FACILITY_WAGE : st.level >= DELUXE_LEVEL ? 10000 : 0), 0);
   return rent + wages + policyCost(s) + wagesOf(s);
 }

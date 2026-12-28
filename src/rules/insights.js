@@ -1,4 +1,5 @@
 // Ramalan pembeli dan saran: belanja, harga, dan bangunan berikutnya.
+import { KHAS, TWIN } from './khas.js';
 import { UNLOCK, buildBlock, upgradeBlock } from './balai.js';
 import { FAIR_BY_LEVEL, FACILITY_MIN_STALLS, GOODS, ITEMS, OPEN, PATIENCE } from './constants.js';
 import { buyChance, wholesale } from './economy.js';
@@ -41,7 +42,8 @@ export function today(s) {
   const lines = [{ name: weather.name, value: weather.crowd }, { name: bazaar?.name, value: marketFactor(s.day, 'crowd') }, ...all].filter(f => f.value !== 1);
   // Dampak yang berasal dari harinya sendiri, bukan dari keadaan pasar pemain.
   const pay = all.find(f => f.name.startsWith('Tanggal'))?.value ?? 1;
-  const wanted = Object.entries({ ...cityOf(s).demand, ...weather.demand }).sort((a, b) => b[1] - a[1]).map(([type, value]) => ({ type, value }));
+  const wanted = Object.entries({ ...cityOf(s).demand, ...weather.demand }).sort((a, b) => b[1] - a[1])
+    .map(([type, value]) => ({ type: KHAS[s.city]?.stalls.find(([id]) => TWIN[id] === type)?.[0] ?? type, value })); // sebut jualan yang ada di kota ini
   return { weather, bazaar, tomorrow: marketEventOn(s.day + 1), lines, wanted,
     crowd: weather.crowd * marketFactor(s.day, 'crowd') * pay * eventCrowd(s),
     peak: 17 + HOUR_WEIGHT.indexOf(Math.max(...HOUR_WEIGHT)) };

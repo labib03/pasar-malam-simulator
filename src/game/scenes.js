@@ -1,5 +1,6 @@
 // Adegan dengan pelaku: penjual datang saat pasar dibuka, kejadian malam, dan petugas yang menanggapinya.
 // Hanya tampilan; hasil dan uangnya tetap dihitung di src/rules/.
+import { KHAS } from '../rules/khas.js';
 import { iso, still } from './iso.js';
 import { BH, ROAD } from './layout.js';
 import { routesFor } from './routes.js';
@@ -24,11 +25,17 @@ const RESPONDER = {
 
 const LABELS = {
   rombongan: '★  Rombongan wisata', kreator: '★  Pembuat video', pengamen: '♪  Pengamen', borongan: '★  Pesanan borongan',
-  anak: '?  Anak terpisah', nelayan: '★  Perahu nelayan', pasang: '!  Air laut pasang', copet: '!  Copet', preman: '!  Preman', razia: '!  Razia izin', warga: '!  Warga protes',
+  anak: '?  Anak terpisah', copet: '!  Copet', preman: '!  Preman', razia: '!  Razia izin', warga: '!  Warga protes',
   pingsan: '!  Ada yang pingsan', air: '!  Air mati', macet: '!  Wahana macet', palsu: '!  Uang palsu',
   kebakaran: '!  Kebakaran', korsleting: '⚡ Kabel panas', antrean: '!  Antrean mengular',
 };
-const GOOD = ['rombongan', 'kreator', 'pengamen', 'borongan', 'nelayan'];
+const GOOD = ['rombongan', 'kreator', 'pengamen', 'borongan'];
+const CHANCES = Object.values(KHAS).map(city => city.chance[0]);
+for (const { chance, trouble } of Object.values(KHAS)) {
+  LABELS[chance[0]] = `★  ${chance[1]}`;
+  LABELS[trouble[0]] = `!  ${trouble[1]}`;
+  GOOD.push(chance[0]);
+}
 // Wajah di atas label, supaya pelakunya tetap dikenali walau tertutup wahana.
 const FACES = {
   rombongan: 'cast_turis_4', kreator: 'cast_kreator_4', pengamen: 'cast_pengamen_4', borongan: 'cast_hajatan_4', copet: 'cast_maling_4',
@@ -120,7 +127,7 @@ export const sceneMethods = {
         };
         this.idle(p.sprite, 1100, flash);
       });
-    } else if (type === 'borongan' || type === 'nelayan') add('cast_hajatan_', 0, 0, 1.3, p => this.face(p, 1, -1));
+    } else if (type === 'borongan' || CHANCES.includes(type)) add('cast_hajatan_', 0, 0, 1.3, p => this.face(p, 1, -1));
     else if (type === 'pingsan') {
       add('walker4_', 0, 0, 3, p => p.sprite.setAngle(90).setPosition(p.sprite.x, p.sprite.y - 12));
       add('walker1_', -40, 8, 1.4, look(700), 400);

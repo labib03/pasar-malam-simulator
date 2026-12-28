@@ -114,4 +114,7 @@ Terinspirasi Age of Empires. Dikerjakan bertahap.
   - Satu keuntungan dan satu tantangan per kota; angkanya diusulkan per kota sebelum dipasang.
   - Skenario: cerita, 3 tujuan, 2 kejadian khas, hadiah Koin Lentera. Mulai otomatis saat tiba, batas dalam malam pasar dibuka, gagal bisa diulang setelah 3 malam, hangus bila pindah (diperingatkan), bukan syarat pindah.
   - Bangunan umum yang sudah dibangun pemain tidak hilang.
-- **Tahap 3 (belum):** lima kota sisanya.
+- **Tahap 3 (dikerjakan):** Kota Raya, Kuala Lumpur, Bangkok, Taipei, Hong Kong. Semua data kota ada di `src/rules/khas.js`; angkanya ditetapkan pelaksana dan boleh disetel.
+  - Jualan khas memakai harga yang sama per slot di semua kota.
+  - Hiasan hadiah hanya ada di Teluk Biru; kota lain hadiahnya Koin Lentera (80 naik 20 per kota).
+  - Lapak khas lima kota baru memakai satu pembangun model generik (`khasStall` di `art/clay/pack2.js`).

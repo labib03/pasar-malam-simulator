@@ -1,4 +1,5 @@
 // Gambar lapak, wahana, fasilitas, dan proyek.
+import { TWIN } from '../rules/khas.js';
 import { frameOf, pose } from './base.js';
 import * as Phaser from 'phaser';
 import { center, iso, still } from './iso.js';
@@ -77,7 +78,7 @@ export const stallViewsMethods = {
       }
       const flip = st.dir % 2 ? -1 : 1;
       if (type === 'mainan') this.sway(add(this.art(p.x + 54 * flip, p.y - 16, 'balloons').setDepth(p.y + 3)), 5, 1500);
-      if (view.open && !still && ['cilok', 'nasgor', 'otak', 'ikanbakar'].includes(type)) {
+      if (view.open && !still && ['cilok', 'nasgor'].includes(TWIN[type] ?? type)) {
         [0, 1, 2].forEach(n => {
           // Uap mengikuti pancinya di tiap arah muka.
           const puff = add(this.add.circle(p.x + [-20, 20, 16, -16][st.dir ?? 0] - n * 4, p.y - 48, 5, 0xffffff, 0.7).setDepth(p.y + 3));

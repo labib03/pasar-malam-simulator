@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 
 root = pathlib.Path(__file__).resolve().parents[2]
 theme = sys.argv[3] if len(sys.argv) > 3 else ''
-THEMES = {'pesisir': 'kota1'}  # tema -> subfolder hasil
+THEMES = {'pesisir': 'kota1', 'betawi': 'kota2', 'melayu': 'kota3', 'thai': 'kota4', 'taipei': 'kota5', 'hongkong': 'kota6'}  # tema -> subfolder hasil
 out = root / 'art' / 'clay' / 'out' / THEMES.get(theme, '')
 out.mkdir(parents=True, exist_ok=True)
 samples = int(sys.argv[1]) if len(sys.argv) > 1 else 64

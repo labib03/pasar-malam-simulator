@@ -67,12 +67,12 @@ export function settle(s, night, random, away = false) {
 
   s.warga = clamp(s.warga + wargaChange(s, open, night.visitors).total);
 
-  s.lelah = clamp(s.libur ? s.lelah - 60 : open ? s.lelah + (s.policy.shift ? 3 : 10) * restEase(s) * (1 - drinkShare(s)) : s.lelah - 20);
+  s.lelah = clamp(s.libur ? s.lelah - 60 : open ? s.lelah + (s.policy.shift ? 3 : 10) * restEase(s) * (1 - drinkShare(s)) * (cityOf(s).lelah ?? 1) : s.lelah - 20);
   // Yang sudah terlalu lelah beristirahat sendiri (tanpa bonus) sampai pulih; pemain tidak perlu mengurusnya.
   const tired = [];
   s.staff.forEach(p => {
     const before = p.stamina;
-    p.stamina = clamp(before + (s.libur ? 60 : p.plot === null || before < TIRED ? 40 : !open ? 20 : (s.policy.shift ? -5 : -12) * restEase(s) * (1 - (p.plot === null ? 0 : drinkRelief(s, p.plot)))));
+    p.stamina = clamp(before + (s.libur ? 60 : p.plot === null || before < TIRED ? 40 : !open ? 20 : (s.policy.shift ? -5 : -12) * restEase(s) * (cityOf(s).lelah ?? 1) * (1 - (p.plot === null ? 0 : drinkRelief(s, p.plot)))));
     if (before >= TIRED && p.stamina < TIRED) tired.push(p.name);
   });
   if (tired.length) notes.push(`${tired.slice(0, 3).join(', ')}${tired.length > 3 ? ` dan ${tired.length - 3} lainnya` : ''} kelelahan dan akan memulihkan diri dulu.`);

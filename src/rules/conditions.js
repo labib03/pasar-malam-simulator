@@ -14,7 +14,7 @@ export const PARKIR = { resmi: 2000, mahal: 5000 };
 
 export const powerUse = s => s.stalls.reduce((sum, st) => sum + (st && !st.work ? GOODS[st.type].daya ?? 1 : 0), 0);
 
-export const powerCap = s => 18 + 10 * (s.blocks.filter(Boolean).length - 1) + 24 * count(s, 'genset') + marketPerk(s, 'daya');
+export const powerCap = s => Math.round((18 + 10 * (s.blocks.filter(Boolean).length - 1) + 24 * count(s, 'genset') + marketPerk(s, 'daya')) * (cityOf(s).listrik ?? 1));
 
 export const overload = s => powerUse(s) > powerCap(s);
 
@@ -72,6 +72,7 @@ export function factors(s, hour = 2) {
   if (payday(s.day)) add(`Tanggal ${payday(s.day)}`, payday(s.day) === 'muda' ? 1.15 : 0.85);
   add('Jualan beragam', 1 + 0.03 * clamp(variety(s) - 3, 0, 8));
   if (has(s, 'lesehan')) add('Tempat duduk nyaman', 1.05);
+  if (cityOf(s).ramai) add('Keramaian kota', cityOf(s).ramai);
   if (promoCrowd(s)) add('Badut promosi', 1 + promoCrowd(s));
   if (s.bersih < 50) add('Pasar kotor', 0.85);
   if (s.warga < 30) add('Warga protes', 0.8);
@@ -110,7 +111,7 @@ export function moveEffects(s, i, b) {
 
 // Bantuan sementara dari kejadian antrean: nomor antrean (sabar) atau tenaga dadakan (cepat).
 const help = s => (s.help && s.time < s.help.until ? s.help : {});
-export const patience = s => PATIENCE + (has(s, 'lesehan') ? 15 : 0) + marketPerk(s, 'sabar') + (help(s).patience ?? 0);
+export const patience = s => PATIENCE + (has(s, 'lesehan') ? 15 : 0) + marketPerk(s, 'sabar') + (help(s).patience ?? 0) + (cityOf(s).sabar ?? 0);
 
 export const slowness = s => (s.lelah > 60 ? 1.25 : 1) * (s.policy.qris ? 0.85 : 1) * (help(s).speed ?? 1) * (1 - staffBoost(s));
 
@@ -138,7 +139,7 @@ export const noiseOf = s => {
   return Math.round(s.stalls.reduce((sum, st, i) => {
     if (!st || st.work || (st.type === 'genset' && st.level >= 2)) return sum; // genset Lv2+ senyap
     return sum + loudness(st.type) * NOISE_BY_BLOCK[blockOf(i)] * (quiet.has(blockOf(i)) ? 0.5 : 1);
-  }, 0));
+  }, 0) * (cityOf(s).bising ?? 1));
 };
 
 // ---------- hubungan warga ----------

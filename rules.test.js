@@ -451,7 +451,9 @@ test('modal bawaan ke kota baru dibatasi', () => {
 });
 
 test('akhir permainan: tiga warisan, Festival Akbar, lalu tamat yang tersimpan', () => {
-  const s = dayOfStalls(Object.keys(r.GOODS).filter(t => !r.GOODS[t].facility && r.sold({ city: r.CITIES.length - 1 }, t)).concat('sampah'), { city: r.CITIES.length - 1, rep: 5, warga: 60, money: 1e11 });
+  const s = dayOfStalls(Object.keys(r.GOODS).filter(t => !r.GOODS[t].facility && r.GOODS[t].city === undefined && r.sold({ city: r.CITIES.length - 1 }, t)).concat('sampah'), { city: r.CITIES.length - 1, rep: 5, warga: 60, money: 1e11 });
+  // Jualan khas kota terakhir ditaruh langsung: pembantu di atas membangun sebelum kotanya diganti.
+  Object.keys(r.GOODS).filter(t => r.GOODS[t].city === r.CITIES.length - 1).forEach((type, n) => { s.stalls[r.BLOCK_SIZE * 3 + n] = { type, level: 1, price: r.GOODS[type].fair, kondisi: 100, c: 1 + n * 4, r: 1 }; s.stock[r.GOODS[type].item] = 999; });
   assert(!r.fundLegacy(s), 'warga belum 70');
   s.warga = 90;
   for (let d = 1; d <= 4; d++) {
@@ -1427,4 +1429,26 @@ test('skenario kota: maju hanya saat pasar buka, hadiah sekali, gagal bisa diula
   assert.equal(s.skenario.left, 20);
   const lama = { ...r.newState(), city: 1 };
   assert.equal(r.load(JSON.stringify(lama)).skenario.left, 20, 'simpanan lama di Teluk Biru mendapat skenario');
+});
+
+test('tiap kota setelah Sidomulyo punya 4 jualan khas, skenario, dan kejadian yang bisa dijalankan', () => {
+  for (let city = 1; city < r.CITIES.length; city++) {
+    const s = { ...r.newState(), city, money: 1e12 };
+    const khas = Object.keys(r.GOODS).filter(t => r.GOODS[t].city === city);
+    assert.equal(khas.length, 4, r.CITIES[city].name);
+    khas.forEach((t, n) => assert(r.build(s, n, t), t));
+    assert(!r.build(s, 4, 'esteh'), 'yang digantikan tidak dijual');
+    r.finishWork(s);
+    assert(r.PERKS[khas[0]] && r.ITEMS[r.GOODS[khas[0]].item]);
+    assert.equal(r.SCENARIOS[city].goals.length, 3);
+    s.skenario = r.newScenario(city);
+    const dish = r.SCENARIOS[city].dish;
+    r.tickScenario(s, { visitors: 1, sold: 1, stalls: { 0: { type: dish, sold: 7 } } });
+    assert.equal(s.skenario.fish, 7);
+    const mine = Object.entries(r.INCIDENTS).filter(([, x]) => x.when?.(s) && !x.when({ ...s, city: 0 }) && x.options);
+    for (const id of mine.map(([k]) => k).filter(k => !['air', 'palsu', 'preman', 'warga', 'antrean'].includes(k))) {
+      s.incident = { type: id, until: s.time + 60 };
+      assert(r.resolve(s, r.INCIDENTS[id].options(s)[0].id), id);
+    }
+  }
 });

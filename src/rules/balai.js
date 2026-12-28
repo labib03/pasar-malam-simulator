@@ -1,4 +1,5 @@
 // Balai Pasar (seperti Town Hall), tukang, dan Koin Lentera untuk mempercepat.
+import { KHAS, SLOTS } from './khas.js';
 import { GOODS, MAX_LEVEL, maxLevel } from './constants.js';
 import { pay } from './economy.js';
 import { complete, working } from './stalls.js';
@@ -12,9 +13,10 @@ export const UNLOCK = {
   martabak: 3, hantu: 3, posko: 3, banksampah: 3,
   korakora: 4, pendingin: 4, bianglala: 5,
   airminum: 2, promosi: 2, bengkel: 3,
-  eskelapa: 1, otak: 1, kerupuk: 1, ikanbakar: 1,
   taman: 1, poskaryawan: 2, pangkalan: 2, balaiwarga: 2,
 };
+
+for (const { stalls } of Object.values(KHAS)) for (const [id] of stalls) UNLOCK[id] = 1;
 
 // Indeks = level Balai sekarang (1..9).
 export const BALAI_COST = [0, 300000, 900000, 2500000, 6000000, 15000000, 35000000, 80000000, 180000000, 400000000];
@@ -33,7 +35,7 @@ export const freeBuilders = s => s.builders - busyBuilders(s);
 
 // Alasan tidak bisa membangun jenis ini ('' = boleh, di luar soal uang dan petak).
 // Jualan khas hanya ada di kotanya, dan menggantikan jualan umum tertentu di sana.
-export const sold = (s, type) => (GOODS[type].city === undefined || GOODS[type].city === s.city) && GOODS[type].away !== s.city;
+export const sold = (s, type) => (GOODS[type].city === undefined ? !(KHAS[s.city] && SLOTS.some(slot => slot.replaces === type)) : GOODS[type].city === s.city);
 
 export function buildBlock(s, type) {
   if (!sold(s, type)) return 'Tidak dijual di kota ini';

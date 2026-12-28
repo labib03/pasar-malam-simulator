@@ -288,6 +288,14 @@ export const BAHAN = {
   icon_ikan: icon(g => { ball(g, 0.5, '#6fb3d9', -0.15, 0.65, 0).scale.set(1.3, 0.7, 0.6); const tail = cyl(g, 0.02, 0.42, 0.5, '#4f93b9', 0.68, 0.65, 0, 4); tail.rotation.z = Math.PI / 2; tail.scale.z = 0.35; ball(g, 0.08, '#2b1b2e', -0.55, 0.75, 0.26); }),
 };
 
+// Ikon bahan jualan khas lain, bentuknya mengikuti slot.
+export const bahanIcons = items => Object.fromEntries(Object.entries(items).map(([item, [slot, food, alt]]) => [`icon_${item}`, icon(g => {
+  if (slot === 0) cup(g, 0, 0, food);
+  else if (slot === 1) for (const x of [-0.28, 0.28]) stick(g, x, food);
+  else if (slot === 2) for (const [x, y] of [[-0.3, 0.4], [0.3, 0.4], [0, 0.85]]) ball(g, 0.34, food, x, y, 0).scale.y = 0.8;
+  else { cyl(g, 0.55, 0.32, 0.45, '#fdf8f0', 0, 0.4, 0); for (const [x, c] of [[-0.22, food], [0.2, alt], [0, food]]) ball(g, 0.22, c, x, 0.7, 0); }
+})]));
+
 export const DECOR = {
   house0: [() => house('#fff0d4', '#e8694a'), [36, 13], 0.82],
   house1: [() => house('#eef4ff', '#4f8fd8'), [36, 13], 0.82],

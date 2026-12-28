@@ -1,17 +1,21 @@
 // Skenario kota: tiga tujuan dengan batas malam. Mulai otomatis saat tiba; malam tutup tidak dihitung.
+import { KHAS } from './khas.js';
 export const SCENARIO_REST = 3;
 
-export const SCENARIOS = {
-  1: {
-    name: 'Pesta Laut', nights: 20, coins: 80, decor: 'perahu',
-    story: 'Nelayan Teluk Biru menggelar pesta laut. Buktikan pasarmu pantas jadi tuan rumah.',
+// Target porsi dan pengunjung mengikuti keramaian kota (dasar: Teluk Biru, pengali 1,5).
+const CROWD = [1, 1.5, 2, 2.4, 2.8, 3.3, 3.8];
+export const SCENARIOS = Object.fromEntries(Object.entries(KHAS).map(([city, { stalls, scenario }]) => {
+  const [dish, dishName] = stalls[3], scale = CROWD[city] / 1.5;
+  const portions = Math.round((300 * scale) / 50) * 50, visitors = Math.round((150 * scale) / 10) * 10;
+  return [city, {
+    ...scenario, dish, nights: 20, coins: 60 + 20 * city, decor: city === '1' ? 'perahu' : null,
     goals: [
-      { text: 'Jual 300 porsi ikan bakar', now: p => p.fish, need: 300 },
+      { text: `Jual ${portions} porsi ${dishName}`, now: p => p.fish, need: portions },
       { text: 'Capai reputasi 4,5 bintang', now: p => p.rep, need: 4.5 },
-      { text: 'Layani 150 pembeli dalam satu malam', now: p => p.best, need: 150 },
+      { text: `Layani ${visitors} pembeli dalam satu malam`, now: p => p.best, need: visitors },
     ],
-  },
-};
+  }];
+}));
 
 export const newScenario = city => (SCENARIOS[city] ? { city, left: SCENARIOS[city].nights, fish: 0, rep: 0, best: 0, done: false, rest: 0 } : null);
 
@@ -29,7 +33,7 @@ export function tickScenario(s, night) {
     return `${plan.name} bisa dicoba lagi mulai malam berikutnya.`;
   }
   if (!night.visitors) return null;
-  p.fish += Object.values(night.stalls).reduce((sum, row) => sum + (row.type === 'ikanbakar' ? row.sold : 0), 0);
+  p.fish += Object.values(night.stalls).reduce((sum, row) => sum + (row.type === plan.dish ? row.sold : 0), 0);
   p.best = Math.max(p.best, night.sold);
   p.rep = Math.max(p.rep, s.rep);
   p.left--;
@@ -37,7 +41,7 @@ export function tickScenario(s, night) {
     p.done = true;
     s.coins += plan.coins;
     if (plan.decor && !s.decor.includes(plan.decor)) s.decor.push(plan.decor);
-    return `${plan.name} berhasil! Hadiah ${plan.coins} Koin Lentera dan perahu lampion.`;
+    return `${plan.name} berhasil! Hadiah ${plan.coins} Koin Lentera${plan.decor ? ' dan perahu lampion' : ''}.`;
   }
   if (p.left > 0) return null;
   p.rest = SCENARIO_REST;

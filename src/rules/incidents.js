@@ -1,4 +1,5 @@
 // Kejadian mendadak.
+import { KHAS } from './khas.js';
 import { IZIN_DAYS, overload, permitCost, permitDays } from './conditions.js';
 import { CLOSE, GOODS, clamp, isRide } from './constants.js';
 import { pay, wholesale } from './economy.js';
@@ -57,15 +58,6 @@ export const INCIDENTS = {
       { id: 'tolak', label: 'Tolak, stok untuk pengunjung', cost: 0, rep: 0, text: 'Stok aman untuk pengunjung.', last: true },
     ];
   } },
-  // ---------- khas Teluk Biru ----------
-  nelayan: { chance: true, title: 'Perahu nelayan merapat membawa ikan', when: s => s.city === 1 && s.stalls.some(st => isStall(st) && st.type === 'ikanbakar'), options: s => [
-    { id: 'borong', label: 'Borong 20 ikan setengah harga', cost: 10 * wholesale(s, 'ikan'), rep: 0, stock: { item: 'ikan', qty: 20 }, text: '20 ikan segar masuk gudang.' },
-    { id: 'lewat', label: 'Lewatkan', cost: 0, rep: 0, text: 'Nelayan menjualnya ke pasar lain.', last: true },
-  ] },
-  pasang: { title: 'Air laut pasang menggenangi pasar', when: s => s.city === 1, options: s => [
-    { id: 'karung', label: 'Pasang karung pasir', cost: 50000 * (s.city + 1), rep: 0.5, text: 'Air tertahan dan pasar tetap kering.' },
-    { id: 'tunggu', label: 'Tunggu surut', cost: 0, rep: 0, slow: 0.6, text: 'Pengunjung menunggu air surut; pasar sepi sejam.', last: true },
-  ] },
   // ---------- masalah ----------
   pingsan: { title: 'Seorang pengunjung pingsan', options: s => [
     ...(facilityLevel(s, 'posko') ? [{ id: 'posko', label: 'Bawa ke Posko Medis', cost: 0, rep: 0.5, text: 'Ditangani cepat dan pulang dengan selamat.' }] : []),
@@ -166,4 +158,18 @@ export function resolve(s, id, random = Math.random) {
   s.night.log = [...s.night.log, choice.text].slice(-6);
   s.incident = null;
   return choice;
+}
+
+// Dua kejadian khas tiap kota (khas.js): peluang memborong bahan makanan berat, dan gangguan cuaca atau keramaian.
+for (const [city, { stalls, chance, trouble }] of Object.entries(KHAS)) {
+  const [dish, , , item] = stalls[3], at = Number(city);
+  const [chanceId, chanceTitle, buy] = chance, [troubleId, troubleTitle, pay_, wait] = trouble;
+  INCIDENTS[chanceId] = { chance: true, title: chanceTitle, when: s => s.city === at && s.stalls.some(st => isStall(st) && st.type === dish), options: s => [
+    { id: 'borong', label: buy, cost: 10 * wholesale(s, item), rep: 0, stock: { item, qty: 20 }, text: '20 bahan segar masuk gudang.' },
+    { id: 'lewat', label: 'Lewatkan', cost: 0, rep: 0, text: 'Penjualnya pergi ke pasar lain.', last: true },
+  ] };
+  INCIDENTS[troubleId] = { title: troubleTitle, when: s => s.city === at, options: s => [
+    { id: 'atasi', label: pay_, cost: 50000 * (s.city + 1), rep: 0.5, text: 'Teratasi, pengunjung tetap betah.' },
+    { id: 'tunggu', label: wait, cost: 0, rep: 0, slow: 0.6, text: 'Pasar sepi sejam.', last: true },
+  ] };
 }
