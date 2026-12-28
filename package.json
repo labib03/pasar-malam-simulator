@@ -2,7 +2,8 @@
   "name": "lentera-malam",
   "private": true,
   "scripts": {
-    "dev": "vite",
+    "dev": "node scripts/dev.mjs",
+    "dev:web": "vite",
     "build": "vite build",
     "prestart": "vite build",
     "start": "node server.js",
