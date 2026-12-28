@@ -80,6 +80,43 @@ const frontSign = (text, color, width = 1.7) => {
 };
 
 export const STALLS = {
+  // ---------- khas Teluk Biru ----------
+  eskelapa() {
+    const base = cart({ body: '#2f9fd0', trim: '#f4f1e6', roof: flatRoof('#c9a35a', '#e0c07a'), w: 2.3 });
+    for (const [x, y] of [[-0.75, 1.62], [-0.35, 1.62], [-0.55, 1.98]]) ball(base, 0.25, '#7fb24a', x, y, -0.1);
+    const front = frontSign('ES KELAPA', '#1f7a9c', 1.9);
+    for (const x of [0.35, 0.85]) { ball(front, 0.24, '#8fbf52', x, 1.56, 0.45); cyl(front, 0.11, 0.12, 0.06, '#fff6e6', x, 1.79, 0.45); cyl(front, 0.02, 0.02, 0.38, '#ff5c66', x + 0.07, 1.98, 0.45).rotation.z = -0.3; }
+    return { base, front };
+  },
+  otak() {
+    const base = cart({ body: '#3f8fae', trim: '#f4f1e6', roof: gable('#c9a35a', '#e0c07a'), w: 2.3, roofY: 3.2 });
+    box(base, 1.15, 0.24, 0.7, '#5a5470', -0.45, 1.45, 0.05, 0.08);
+    for (let k = 0; k < 4; k++) { ball(base, 0.08, glow('#ff8a3a'), -0.85 + k * 0.27, 1.57, 0.2); box(base, 0.16, 0.09, 0.62, '#7fc24a', -0.85 + k * 0.27, 1.66, 0.02, 0.04); }
+    const front = frontSign('OTAK-OTAK', '#1f7a9c', 1.9);
+    for (let k = 0; k < 4; k++) box(front, 0.17, 0.12, 0.62, k % 2 ? '#5fa83d' : '#7fc24a', 0.35 + k * 0.22, 1.44, 0.45, 0.05);
+    return { base, front };
+  },
+  kerupuk() {
+    const base = cart({ body: '#e9b44c', trim: '#f4f1e6', roof: flatRoof('#2b7fb8', '#f4f1e6'), w: 2.3 });
+    box(base, 0.9, 0.8, 0.6, '#cfe8f2', -0.55, 1.75, -0.15, 0.1);
+    for (let k = 0; k < 9; k++) ball(base, 0.16, '#ffdca8', -0.82 + (k % 3) * 0.26, 1.55 + Math.floor(k / 3) * 0.24, 0.16).scale.set(1, 0.7, 0.4);
+    const front = frontSign('KERUPUK IKAN', '#c4662f', 2.0);
+    for (const [x, y] of [[0.35, 1.45], [0.75, 1.45], [0.55, 1.62], [0.95, 1.6]]) ball(front, 0.2, '#ffe2b4', x, y, 0.48).scale.set(1, 0.45, 0.85);
+    return { base, front };
+  },
+  ikanbakar() {
+    const base = cart({ body: '#2b6f9c', trim: '#f4f1e6', roof: gable('#c9a35a', '#e0c07a'), w: 3.1, roofY: 3.3 });
+    box(base, 1.6, 0.26, 0.8, '#5a5470', -0.6, 1.46, 0, 0.08);
+    const fish = (g, x, y, z, color) => {
+      const body = ball(g, 0.2, color, x, y, z); body.scale.set(1.5, 0.5, 0.8);
+      const tail = cyl(g, 0.02, 0.17, 0.24, color, x + 0.38, y, z, 4); tail.rotation.z = Math.PI / 2; tail.scale.z = 0.4;
+      ball(g, 0.035, '#2b1b2e', x - 0.19, y + 0.07, z + 0.07);
+    };
+    for (let k = 0; k < 3; k++) { ball(base, 0.09, glow('#ff8a2a'), -1.1 + k * 0.5, 1.6, 0.3); fish(base, -0.65, 1.68, -0.25 + k * 0.25, '#c9713d'); }
+    const front = frontSign('IKAN BAKAR', '#1f7a9c', 2.3);
+    for (const x of [0.45, 1.05]) { cyl(front, 0.33, 0.28, 0.07, '#fff4da', x, 1.38, 0.5); fish(front, x - 0.05, 1.5, 0.5, '#d9893a'); }
+    return { base, front };
+  },
   cilok() {
     const base = cart({ body: '#e8604a', trim: '#ffd9a0', roof: flatRoof('#c4462f'), w: 2.3 });
     cyl(base, 0.5, 0.44, 0.62, '#c9c3d6', -0.55, 1.64, -0.15);

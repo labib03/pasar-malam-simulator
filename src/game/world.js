@@ -1,6 +1,6 @@
 // Peta pasar malam.
 import * as Phaser from 'phaser';
-import { Base } from './base.js';
+import { Base, frameOf } from './base.js';
 import { effectsMethods } from './effects.js';
 import { groundMethods } from './ground.js';
 import { TH, TW, center, corners, inRect, iso, still, tileAt } from './iso.js';
@@ -22,7 +22,6 @@ import { DECORATIONS } from '../rules/progress.js';
 import { LANDMARK_RANK } from '../rules/landmarks.js';
 import { BALAI_FRAME } from './tier-frames.js';
 import { frontCells, placeBlock } from '../rules/land.js';
-import { FRAMES } from '../assets/frames.js';
 import { BLOCKS, blockOf, cityOf } from '../rules/places.js';
 import { ui } from '../ui/core.js';
 import { rp } from '../ui/dom.js';
@@ -85,8 +84,9 @@ export class World extends Base {
         if (busy(c, r) || rnd.frac() > 0.5) continue;
         const p = iso(c + rnd.frac(), r + rnd.frac());
         const house = rnd.frac() < 0.22;
-        const image = this.art(p.x, p.y, house ? 'house' + rnd.between(0, 2) : rnd.pick([...this.look.deco, ...this.look.deco, 'beringin', 'bambu'])).setDepth(p.y);
-        if (!house && image.frame.name.startsWith('tree')) this.sway(image, 1.6, 1800 + rnd.between(0, 900));
+        const name = house ? 'house' + rnd.between(0, 2) : rnd.pick([...this.look.deco, ...this.look.deco, 'beringin', 'bambu']);
+        const image = this.art(p.x, p.y, name).setDepth(p.y);
+        if (!house && name.startsWith('tree')) this.sway(image, 1.6, 1800 + rnd.between(0, 900));
         if (house) { // jendela menyala
           this.pool(this.fixedLights, p.x, p.y - 12, 62, 40, 0xffc872, 0.5);
           this.halo(p.x, p.y - 20, 40, 0xffc25a, 0.5);
@@ -316,7 +316,7 @@ export class World extends Base {
     frontCells({ c: area.c, r: area.r, n, dir }).forEach(([x, y]) => this.marker.fillPoints(corners({ c: x, r: y, w: 1, h: 1 }), true));
     add(this.building(p.x, p.y, type, dir).setDepth(9460).setAlpha(0.7));
     if (!dir && !GOODS[type].facility && GOODS[type].size < 4) add(this.art(p.x, p.y, `${type}_front`).setDepth(9461).setAlpha(0.7));
-    if (dir === 1 && !GOODS[type].facility) add(this.plate(p.x, p.y, `${type}_d1_front`, FRAMES[type].slice(2, 6)).setDepth(9461).setAlpha(0.7));
+    if (dir === 1 && !GOODS[type].facility) add(this.plate(p.x, p.y, `${type}_d1_front`, frameOf(type)).setDepth(9461).setAlpha(0.7));
   }
 
   update(time, delta) {

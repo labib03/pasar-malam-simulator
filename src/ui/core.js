@@ -1,4 +1,5 @@
 // Objek ui: jam berjalan dan aksi pemain. Metode lain ditempel dari file di folder ini.
+import { scenarioOf } from '../rules/scenario.js';
 import { DISPATCH } from '../rules/officers.js';
 import { MS_PER_MINUTE } from '../rules/offline.js';
 import { isMuted, isMusicOff, setNight, sfx } from '../audio.js';
@@ -39,6 +40,9 @@ export const ui = {
     opened.then(() => {
       this.say(s.stalls.some(Boolean) ? 'Selamat datang kembali, juragan!' : 'Ketuk lahan kosong untuk membangun, lalu beli bahan di pasar.');
       if (this.away) this.welcomeBack(this.away);
+      const plan = scenarioOf(this.state), p = this.state.skenario;
+      // Selama belum ada satu malam pun berjalan, pemain diberi tahu skenarionya sudah mulai.
+      if (plan && !p.done && !p.rest && p.left === plan.nights) this.popup(`Skenario: ${plan.name}`, [plan.story, ...plan.goals.map(g => `• ${g.text}`), `Batas ${plan.nights} malam pasar buka. Lihat kemajuannya di menu Juragan.`]);
       setInterval(() => this.beat(100), 100);
     });
   },

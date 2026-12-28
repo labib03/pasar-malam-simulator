@@ -15,7 +15,10 @@ import { VEHICLE_FRAME } from './tier-frames.js';
 // Frame bernama cast_* ada di lembar pelaku adegan, sisanya di lembar peta.
 // cast_* = pelaku adegan, penjual* = pose penjual; keduanya di lembar sendiri.
 const sheetKey = name => (name.startsWith('cast_') ? 'cast' : name.startsWith('penjual') ? 'penjual' : `sheet${FRAMES[name][6]}`);
-const dims = name => (name.startsWith('cast_') ? CAST_FRAME : name.startsWith('penjual') ? SELLER_FRAME : FRAMES[name].slice(2, 6));
+const dims = name => (name.startsWith('cast_') ? CAST_FRAME : name.startsWith('penjual') ? SELLER_FRAME : frameOf(name));
+// Jualan khas dan ikon bahannya seukuran frame yang sudah ada di lembar.
+const TWIN = { eskelapa: 'esteh', otak: 'cilok', kerupuk: 'jagung', ikanbakar: 'nasgor' };
+export const frameOf = name => (FRAMES[name] ?? FRAMES[name.startsWith('icon_') ? 'icon_teh' : TWIN[name.split('_')[0]] ?? name])?.slice(2, 6);
 // Ganti pose: frame bisa berada di lembar lain, jadi teksturnya ikut ditentukan.
 export const pose = (sprite, name) => sprite.setTexture(sheetKey(name), name);
 
@@ -25,12 +28,16 @@ const TIERS = import.meta.glob('../assets/tier/*.png', { eager: true, import: 'd
 // Pakaian mengikuti suasana: satu lembar 10 x 8 frame per suasana (lihat art/clay/scene.js).
 const WEAR = import.meta.glob('../assets/wear/*.png', { eager: true, import: 'default' });
 
+// Set bangunan dan penjual khas kota (lihat art/clay/theme.js); dipakai menggantikan gambar bawaan bernama sama.
+const CITY_ART = import.meta.glob('../assets/kota*/*.png', { eager: true, import: 'default' });
+
 // share = bagian pengunjung yang berpakaian sesuai suasana.
 function mood(s) {
   if (s.weather === 'gerimis' || s.incident?.type === 'hujan') return { key: 'rain', share: 1 };
   if (eventOn(s.day)?.id === 'agustus') return { key: 'merdeka', share: 0.85 };
   if (s.weather === 'gerah') return { key: 'hot', share: 0.9 };
-  return s.weather === 'minggu' ? { key: 'fest', share: 0.75 } : null;
+  if (s.weather === 'minggu') return { key: 'fest', share: 0.75 };
+  return s.city === 1 ? { key: 'pesisir', share: 0.9 } : null;
 }
 
 export class Base extends Phaser.Scene {
@@ -39,7 +46,10 @@ export class Base extends Phaser.Scene {
     Object.entries(TIERS).forEach(([path, url]) => this.load.image(path.slice(path.lastIndexOf('/') + 1, -4), url));
     SHEETS.forEach((url, n) => this.load.image(`sheet${n}`, url));
     this.load.image('cast', CAST_SHEET);
-    this.load.image('penjual', SELLER_SHEET);
+    const own = Object.entries(CITY_ART).filter(([path]) => path.includes(`/kota${ui.state.city}/`))
+      .map(([path, url]) => [path.slice(path.lastIndexOf('/') + 1, -4), url]);
+    own.filter(([name]) => name !== 'penjual').forEach(([name, url]) => this.load.image(`k:${name}`, url));
+    this.load.image('penjual', own.find(([name]) => name === 'penjual')?.[1] ?? SELLER_SHEET);
     Object.entries(WEAR).forEach(([path, url]) => this.load.spritesheet(`wear_${path.slice(path.lastIndexOf('/') + 1, -4)}`, url, { frameWidth: 128, frameHeight: 200 }));
   }
 
@@ -66,13 +76,15 @@ export class Base extends Phaser.Scene {
   // PNG diekspor 2x, jadi skala 0.5 = ukuran dunia.
   art(x, y, name, scale = 1) {
     // Kendaraan kurir tingkat lanjut ada di berkas sendiri, bukan di lembar.
-    if (!FRAMES[name] && !/^(cast_|penjual)/.test(name)) return this.plate(x, y, name, VEHICLE_FRAME).setScale(scale / 2);
-    const [w, h, ax, ay] = dims(name);
-    return this.add.image(x, y, sheetKey(name), name).setOrigin(ax / w, ay / h).setScale(scale / 2);
+    // Gambar satu berkas (set kota, jualan khas, ikon bahan baru) didahulukan daripada lembar.
+    const file = this.textures.exists(`k:${name}`) ? `k:${name}` : !FRAMES[name] && !/^(cast_|penjual)/.test(name) ? name : null;
+    const [w, h, ax, ay] = dims(name) ?? VEHICLE_FRAME;
+    const image = file ? this.add.image(x, y, file) : this.add.image(x, y, sheetKey(name), name);
+    return image.setOrigin(ax / w, ay / h).setScale(scale / 2);
   }
 
   plate(x, y, name, [w, h, ax, ay]) {
-    return this.add.image(x, y, name).setOrigin(ax / w, ay / h).setScale(0.5);
+    return this.add.image(x, y, this.textures.exists(`k:${name}`) ? `k:${name}` : name).setOrigin(ax / w, ay / h).setScale(0.5);
   }
 
   label(x, y, value, color = '#fff4da', background = '#2b2456', size = 13) {

@@ -195,13 +195,14 @@ export const DECORATIONS = [
   { id: 'bunga', name: 'Taman bunga', frame: 'flower', price: 1500000, crowd: 0.03 },
   { id: 'lampion', name: 'Lampion emas', frame: 'lantern1', coins: 80, crowd: 0.04 },
   { id: 'menara', name: 'Menara lentera', frame: 'menara', coins: 250, crowd: 0.08 },
+  { id: 'perahu', name: 'Perahu lampion', frame: 'boat', gift: true, crowd: 0 }, // hadiah Pesta Laut
 ];
 
 export const decorBonus = s => landmarkBonus(s) + DECORATIONS.reduce((sum, d) => sum + (s.decor.includes(d.id) ? d.crowd : 0), 0);
 
 export function buyDecor(s, id) {
   const d = DECORATIONS.find(d => d.id === id);
-  if (!d || s.rank < 6 || s.decor.includes(id)) return false;
+  if (!d || d.gift || s.rank < 6 || s.decor.includes(id)) return false;
   if (d.coins) {
     if (s.coins < d.coins) return false;
     s.coins -= d.coins;

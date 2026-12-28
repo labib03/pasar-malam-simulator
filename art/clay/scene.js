@@ -6,16 +6,18 @@ import { DenoiseMaterial, WebGLPathTracer, GradientEquirectTexture } from 'three
 import { scene, mat, gold, glass, glow, add, box, ball, cyl, pill, torus, puck, tube, sign, canopy, limb, character } from './kit.js';
 import { PPU, STALLS, RIDES } from './pack2.js';
 import { FACILITIES, KIOSKS, VEHICLES, windowPane } from './pack3.js';
-import { DECOR } from './pack4.js';
+import { BAHAN, DECOR } from './pack4.js';
 import { UI_ICONS } from './ui.js';
 import { TIER_SETS } from './tiers.js';
 import { EXTRA_SETS } from './extras.js';
 import { LANDMARK_SETS } from './landmarks.js';
 import { PARKING_SETS } from './parking.js';
 import { SUPPORT_SETS } from './support.js';
+import { applyTheme } from './theme.js';
 Object.assign(TIER_SETS, EXTRA_SETS, LANDMARK_SETS, PARKING_SETS, SUPPORT_SETS);
 
 const query = new URLSearchParams(location.search);
+const THEME = query.get('theme');
 const SET = query.get('set'), SAMPLES = Number(query.get('samples'));
 const S = 3; // piksel render per piksel game (hasil diperkecil ke 2x)
 const FRAMES = await (await fetch('/art/frames.json')).json();
@@ -178,6 +180,12 @@ const item = (name, build, shadow, frame) => items.push({ name, build, shadow, f
 // Satu lembar per suasana: 8 orang x (serong bawah, serong atas) x 5 pose, urutannya dipakai base.js.
 const TINTS = ['#e4483f', '#2f8fd8', '#ffb02e', '#2f9b6a'];
 const OUTFITS = {
+  // Pakaian sehari-hari pesisir: kaus garis, caping, celana gulung atau sarung.
+  pesisir: (look, n) => {
+    const shirt = ['#f4f1e6', '#2b7fb8', '#e8f1f2', '#1f6f9c'][n % 4], covered = look.hijab || look.peci;
+    return { ...look, shirt, collar: n % 2 ? '#2b7fb8' : '#e4483f', pants: ['#35557a', '#8a5a44', '#2f7a8a', '#6a5a7a'][n % 4],
+      hijab: look.hijab && ['#9fd6ef', '#f4f1e6'][n % 2], straw: !covered && n % 3 !== 1, cap: null, long: look.long && n % 2 === 0 };
+  },
   rain: (look, n) => (n % 2
     ? { ...look, cap: null, peci: null, hair: null, hijab: TINTS[(n >> 1) % 4], shirt: TINTS[(n >> 1) % 4], shoes: '#ffd23f', dress: true, long: true, bag: null, hold: false }
     : { ...look, long: true, hold: true, carry: 'umbrella', tint: TINTS[(n >> 1) % 4] }),
@@ -238,7 +246,7 @@ if (SET.startsWith('wear_')) {
   const spatula = (x, y, tilt) => c => { box(c, 0.05, 0.34, 0.05, '#c98a54', x, y, 0.46, 0.02).rotation.z = tilt; box(c, 0.15, 0.1, 0.03, '#b9b2c6', x - Math.sin(tilt) * 0.2, y + 0.19, 0.46, 0.02); };
   const plate = c => { cyl(c, 0.27, 0.22, 0.06, '#fff4da', 0, 0.93, 0.56); [-0.1, 0.02, 0.12].forEach((x, k) => ball(c, 0.09, ['#e8943a', '#ffd83b', '#e4483f'][k], x, 1.02, 0.56)); };
   const POSES = [[{}], [{ wave: true }], [{ grip: [0.22, 0.9, 0.42] }, spatula(0.22, 1.02, -0.4)], [{ grip: [0.12, 0.78, 0.48] }, spatula(0.12, 0.9, 0.35)], [{ grip: [0.2, 0.9, 0.52] }, plate]];
-  SELLERS.forEach((look, n) => POSES.forEach(([pose, extra], p) =>
+  SELLERS.map((look, n) => (THEME ? OUTFITS[THEME](look, n) : look)).forEach((look, n) => POSES.forEach(([pose, extra], p) =>
     item(`penjual_${String(n * 5 + p).padStart(2, '0')}`, () => person({ ...look, ...pose, noLegs: true }, extra), null, [64, 66, 32, 62])));
 } else if (SET === 'people') {
   // Dua arah jalan: serong bawah (+x) dan serong atas (-z). Kiri dicerminkan oleh game. Langkah 4 = diam.
@@ -300,7 +308,7 @@ if (SET.startsWith('wear_')) {
   const part = Number(SET.slice(5)) - 1;
   [...sheet, ...plates].slice(part * 6, part * 6 + 6).forEach(([type, make, frame, shadow]) => [1, 2, 3].forEach(d =>
     item(`${type}_d${d}`, () => { const g = make(d); scene.add(g); return g; }, shadow, frame)));
-} else if (SET.startsWith('putar')) {
+} else if (SET.startsWith('putar') || SET === 'khas') {
   // Arah muka selain bawaan: 1 kanan-bawah, 2 kanan-atas, 3 kiri-atas. Pindahkan hasilnya ke src/assets/tier/.
   // Dibagi tiga kelompok (putar1..3) supaya tiap render tidak melewati batas waktu.
   // [model, tulisan papan, warna papan, lebar papan belakang]
@@ -310,10 +318,16 @@ if (SET.startsWith('wear_')) {
     nasgor: [STALLS.nasgor, 'NASI GORENG', '#c4462f', 1.7], sate: [STALLS.sate, 'SATE AYAM', '#c4462f', 1.7], martabak: [STALLS.martabak, 'MARTABAK', '#c4462f', 1.7],
     mainan: [STALLS.mainan, 'MAINAN', '#c4569a', 1.6], pancing: [STALLS.pancing, 'PANCING IKAN', '#2f7fbe', 2.0],
   };
+  // Jualan khas memakai ukuran frame jualan yang digantikannya, dan butuh juga arah bawaannya.
+  const TWIN = { eskelapa: 'esteh', otak: 'cilok', kerupuk: 'jagung', ikanbakar: 'nasgor' };
+  if (SET === 'khas') Object.assign(TURNS, {
+    eskelapa: [STALLS.eskelapa, 'ES KELAPA', '#1f7a9c', 1.5], otak: [STALLS.otak, 'OTAK-OTAK', '#1f7a9c', 1.5],
+    kerupuk: [STALLS.kerupuk, 'KERUPUK IKAN', '#c4662f', 1.6], ikanbakar: [STALLS.ikanbakar, 'IKAN BAKAR', '#1f7a9c', 1.7],
+  });
   const part = Number(SET.slice(5)) - 1;
   // Cermin terhadap bidang x, sampai ke anak-anaknya (tulisan tidak ikut terbalik).
   const mirror = o => { o.position.x *= -1; o.rotation.y *= -1; o.rotation.z *= -1; o.children.forEach(mirror); };
-  Object.entries(TURNS).slice(part * 4, part * 4 + 4).forEach(([type, [make, text, color, width]]) => [1, 2, 3].forEach(d => {
+  (SET === 'khas' ? Object.entries(TURNS).slice(-4) : Object.entries(TURNS).slice(part * 4, part * 4 + 4)).forEach(([type, [make, text, color, width]]) => (SET === 'khas' ? [0, 1, 2, 3] : [1, 2, 3]).forEach(d => {
     let made;
     const parts = () => {
       if (made) return made;
@@ -330,9 +344,9 @@ if (SET.startsWith('wear_')) {
       return made;
     };
     const turned = key => () => { const g = new THREE.Group(); g.add(parts()[key]); g.rotation.y = d * Math.PI / 2; scene.add(g); return g; };
-    const [, , w, h, ax, ay] = FRAMES[type], n = w > 150 ? 3 : 2;
-    item(`${type}_d${d}`, turned('base'), [n * 19, n * 8], [w, h, ax, ay]);
-    if (d === 1) item(`${type}_d${d}_front`, turned('front'), null, [w, h, ax, ay]);
+    const [, , w, h, ax, ay] = FRAMES[TWIN[type] ?? type], n = w > 150 ? 3 : 2, name = d ? `${type}_d${d}` : type;
+    item(name, turned('base'), [n * 19, n * 8], [w, h, ax, ay]);
+    if (d < 2) item(`${name}_front`, turned('front'), null, [w, h, ax, ay]);
   }));
 } else if (SET === 'builds') {
   const stall = (type, make, size) => {
@@ -362,6 +376,8 @@ if (SET.startsWith('wear_')) {
   TIER_SETS[SET].forEach(t => item(t.name, () => { const g = t.make(); scene.add(g); return g; }, t.shadow ?? null, t.frame));
 } else if (SET === 'ui') {
   Object.entries(UI_ICONS).forEach(([name, make]) => item(name, () => { const g = make(); scene.add(g); return g; }, null));
+} else if (SET === 'bahan') {
+  Object.entries(BAHAN).forEach(([name, make]) => item(name, () => { const g = make(); g.scale.setScalar(0.8); scene.add(g); return g; }, null, [44, 44, 22, 22]));
 } else if (SET === 'decor') {
   Object.entries(DECOR).forEach(([name, [make, shadow, scale]]) => item(name, () => { const g = make(); g.scale.setScalar(scale); scene.add(g); return g; }, shadow));
 } else {
@@ -406,6 +422,8 @@ const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0), up
 // Tiap benda digeser sepanjang bidang layar sampai jangkarnya tepat di selnya.
 for (const cell of layout) {
   const g = cell.build();
+  // Ornamen hanya untuk bangunan beralas (punya bayangan) yang cukup lebar.
+  if (THEME && !/^(penjual|wear_|walker|cast_)/.test(cell.name)) applyTheme(g, THEME, !!cell.shadow && cell.w >= 100);
   g.position.addScaledVector(right, (cell.x + cell.ax - SHEET_W / 2) * unit).addScaledVector(up, ((cy + row) / 2 - cell.y - cell.ay) * unit);
 }
 

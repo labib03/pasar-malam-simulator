@@ -57,6 +57,15 @@ export const INCIDENTS = {
       { id: 'tolak', label: 'Tolak, stok untuk pengunjung', cost: 0, rep: 0, text: 'Stok aman untuk pengunjung.', last: true },
     ];
   } },
+  // ---------- khas Teluk Biru ----------
+  nelayan: { chance: true, title: 'Perahu nelayan merapat membawa ikan', when: s => s.city === 1 && s.stalls.some(st => isStall(st) && st.type === 'ikanbakar'), options: s => [
+    { id: 'borong', label: 'Borong 20 ikan setengah harga', cost: 10 * wholesale(s, 'ikan'), rep: 0, stock: { item: 'ikan', qty: 20 }, text: '20 ikan segar masuk gudang.' },
+    { id: 'lewat', label: 'Lewatkan', cost: 0, rep: 0, text: 'Nelayan menjualnya ke pasar lain.', last: true },
+  ] },
+  pasang: { title: 'Air laut pasang menggenangi pasar', when: s => s.city === 1, options: s => [
+    { id: 'karung', label: 'Pasang karung pasir', cost: 50000 * (s.city + 1), rep: 0.5, text: 'Air tertahan dan pasar tetap kering.' },
+    { id: 'tunggu', label: 'Tunggu surut', cost: 0, rep: 0, slow: 0.6, text: 'Pengunjung menunggu air surut; pasar sepi sejam.', last: true },
+  ] },
   // ---------- masalah ----------
   pingsan: { title: 'Seorang pengunjung pingsan', options: s => [
     ...(facilityLevel(s, 'posko') ? [{ id: 'posko', label: 'Bawa ke Posko Medis', cost: 0, rep: 0.5, text: 'Ditangani cepat dan pulang dengan selamat.' }] : []),
@@ -147,6 +156,7 @@ export function resolve(s, id, random = Math.random) {
   if (choice.odds && random() >= choice.odds) choice = { ...choice, rep: 0, hot: undefined, text: choice.failText };
   if (choice.hot !== undefined) s.night.hot = choice.hot;
   if (choice.fix !== undefined) s.stalls[choice.fix].kondisi = 80;
+  if (choice.stock) s.stock[choice.stock.item] += choice.stock.qty;
   if (choice.lose) pay(s, Math.min(s.money, choice.lose), 'bills');
   s.rep = Math.min(5, Math.max(1, s.rep + choice.rep));
   if (choice.slow !== undefined) s.slow = { until: choice.until ?? s.time + 60, factor: choice.slow };

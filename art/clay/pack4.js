@@ -280,6 +280,14 @@ function menara() {
 }
 
 // nama -> [pembuat, bayangan, skala]
+// Ikon bahan hasil laut (berkas sendiri di src/assets/tier/; lihat set 'bahan').
+export const BAHAN = {
+  icon_kelapa: icon(g => { ball(g, 0.55, '#7fb24a', 0, 0.55, 0); cyl(g, 0.22, 0.25, 0.1, '#fff6e6', 0, 1.08, 0); cyl(g, 0.045, 0.045, 0.6, '#ff5c66', 0.18, 1.35, 0).rotation.z = -0.3; }),
+  icon_otak: icon(g => { for (const [x, c] of [[-0.3, '#7fc24a'], [0.05, '#5fa83d'], [0.4, '#7fc24a']]) box(g, 0.28, 1.2, 0.2, c, x, 0.65, 0, 0.1); }),
+  icon_kerupuk: icon(g => { for (const [x, y] of [[-0.25, 0.4], [0.3, 0.5], [0, 0.95]]) ball(g, 0.42, '#ffe2b4', x, y, 0).scale.set(1, 0.85, 0.35); }),
+  icon_ikan: icon(g => { ball(g, 0.5, '#6fb3d9', -0.15, 0.65, 0).scale.set(1.3, 0.7, 0.6); const tail = cyl(g, 0.02, 0.42, 0.5, '#4f93b9', 0.68, 0.65, 0, 4); tail.rotation.z = Math.PI / 2; tail.scale.z = 0.35; ball(g, 0.08, '#2b1b2e', -0.55, 0.75, 0.26); }),
+};
+
 export const DECOR = {
   house0: [() => house('#fff0d4', '#e8694a'), [36, 13], 0.82],
   house1: [() => house('#eef4ff', '#4f8fd8'), [36, 13], 0.82],

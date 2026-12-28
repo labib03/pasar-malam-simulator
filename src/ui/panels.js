@@ -1,4 +1,5 @@
 // Lembar Kelola, Karyawan, dan Kota.
+import { scenarioOf, scenarioRunning } from '../rules/scenario.js';
 import { setVolume, sfx, volumeOf } from '../audio.js';
 import { newState } from '../rules/state.js';
 import { PROMO, WARGA_PERKS, wargaChange, factors, permitCost, powerCap, powerUse, promo, renewPermit, rest } from '../rules/conditions.js';
@@ -17,7 +18,8 @@ import { endingView, guideView } from './views/screens.js';
 export const panelsMethods = {
   move() {
     const s = this.state, next = CITIES[s.city + 1];
-    if (!window.confirm(`Pindah ke ${next.name}? Lahan dan lapak mulai baru, modal yang dibawa ${rp(carryOver(s))}, resep terbawa, dan ${cityOf(s).name} dikelola manajer yang menyetor ${rp(branchIncome(s))} per hari.`)) return;
+    const lost = scenarioRunning(s) ? ` Skenario ${scenarioOf(s).name} akan hangus dan tidak bisa diulang.` : '';
+    if (!window.confirm(`Pindah ke ${next.name}?${lost} Lahan dan lapak mulai baru, modal yang dibawa ${rp(carryOver(s))}, resep terbawa, dan ${cityOf(s).name} dikelola manajer yang menyetor ${rp(branchIncome(s))} per hari.`)) return;
     if (!moveCity(s)) return;
     this.save();
     location.reload(); // peta dibangun ulang dengan ukuran kota baru
@@ -130,6 +132,7 @@ export const panelsMethods = {
   citySheet(box, note) {
     const s = this.state, city = cityOf(s), next = CITIES[s.city + 1];
     $('title').textContent = `${city.name}, ${city.kind}`;
+    if (city.perk) box.append(Object.assign(document.createElement('p'), { className: 'wide small', textContent: city.perk }));
     note(next ? `Syarat pindah ke ${next.name} (${next.kind}):` : 'Kota terakhir. Bangun tiga warisan, lalu gelar Festival Akbar.');
     if (!next) this.legacyPanel(box);
     if (next) {

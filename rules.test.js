@@ -194,12 +194,12 @@ test('pindah kota: cabang tetap menyetor, resep terbawa, save lama diperluas', (
   assert(!r.moveCity(s), 'semua komplek harus dibuka dulu');
   s.blocks.fill(true, 0, 4);
   s.profits = [100000, 200000];
-  s.recipes = { esteh: 2 };
+  s.recipes = { gulali: 2 };
   assert(r.moveCity(s));
   assert.equal(s.city, 1);
   assert.equal(s.money, 20000000);
   assert.equal(s.branches[0].income, 60000);
-  r.build(s, 0, 'esteh');
+  r.build(s, 0, 'gulali');
   r.finishWork(s);
   assert.equal(s.stalls[0].level, 2);
   assert(r.upgradeBranch(s, 0));
@@ -451,7 +451,7 @@ test('modal bawaan ke kota baru dibatasi', () => {
 });
 
 test('akhir permainan: tiga warisan, Festival Akbar, lalu tamat yang tersimpan', () => {
-  const s = dayOfStalls(Object.keys(r.GOODS).filter(t => !r.GOODS[t].facility).concat('sampah'), { city: r.CITIES.length - 1, rep: 5, warga: 60, money: 1e11 });
+  const s = dayOfStalls(Object.keys(r.GOODS).filter(t => !r.GOODS[t].facility && r.sold({ city: r.CITIES.length - 1 }, t)).concat('sampah'), { city: r.CITIES.length - 1, rep: 5, warga: 60, money: 1e11 });
   assert(!r.fundLegacy(s), 'warga belum 70');
   s.warga = 90;
   for (let d = 1; d <= 4; d++) {
@@ -1388,4 +1388,43 @@ test('pos pendukung: teknisi, badut, dan air minum hanya bekerja di kompleknya',
   assert.equal(r.drinkRelief(s, 0), 0.4);
   assert.equal(r.drinkShare(s), 0.2);
   assert(r.factors(s).some(f => f.name === 'Badut promosi'));
+});
+
+test('Teluk Biru: jualan khas menggantikan yang umum, hasil laut lebih murah, cepat basi', () => {
+  const s = r.newState();
+  assert(!r.build(s, 0, 'ikanbakar'), 'belum di Teluk Biru');
+  s.money = 1e7; s.city = 1;
+  assert(r.build(s, 0, 'ikanbakar'));
+  assert(!r.build(s, 1, 'nasgor') && !r.build(s, 1, 'esteh'), 'diganti di sini');
+  assert(r.build(s, 1, 'sate'), 'yang lain tetap ada');
+  const lama = { ...s, stalls: s.stalls.map((st, i) => (i === 2 ? { type: 'esteh', level: 1, price: 4000, kondisi: 100, c: 1, r: 8 } : st)) };
+  assert.equal(r.load(JSON.stringify(lama)).stalls[2].type, 'esteh', 'yang sudah dibangun tidak hilang');
+  assert.equal(r.wholesale(s, 'ikan'), Math.round(r.marketPrice('ikan', s.day) * 0.8));
+  assert.equal(r.wholesale(s, 'ayam'), r.marketPrice('ayam', s.day));
+  s.stock.ikan = 20;
+  const close = night(s);
+  assert(s.stock.ikan <= 20 - Math.floor(20 * 0.35 * 1.5) && close);
+});
+
+test('skenario kota: maju hanya saat pasar buka, hadiah sekali, gagal bisa diulang', () => {
+  const s = { ...r.newState(), city: 1, rep: 4.5 };
+  s.skenario = r.newScenario(1);
+  const malam = (sold, fish) => ({ visitors: sold, sold, stalls: { 0: { type: 'ikanbakar', sold: fish } } });
+  r.tickScenario(s, malam(0, 0));
+  assert.equal(s.skenario.left, 20, 'malam tutup tidak dihitung');
+  r.tickScenario(s, malam(150, 100));
+  assert.equal(s.skenario.left, 19);
+  assert(r.load(JSON.stringify(s)).skenario.fish === 100);
+  const coins = s.coins;
+  assert.match(r.tickScenario(s, malam(10, 200)), /berhasil/);
+  assert.equal(s.coins, coins + 80);
+  assert(s.decor.includes('perahu'));
+  assert.equal(r.tickScenario(s, malam(10, 200)), null);
+  s.skenario = { ...r.newScenario(1), left: 1 };
+  assert.match(r.tickScenario(s, malam(10, 1)), /belum berhasil/);
+  r.tickScenario(s, malam(0, 0)); r.tickScenario(s, malam(0, 0));
+  assert.match(r.tickScenario(s, malam(0, 0)), /dicoba lagi/);
+  assert.equal(s.skenario.left, 20);
+  const lama = { ...r.newState(), city: 1 };
+  assert.equal(r.load(JSON.stringify(lama)).skenario.left, 20, 'simpanan lama di Teluk Biru mendapat skenario');
 });

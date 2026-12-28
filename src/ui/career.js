@@ -1,4 +1,5 @@
 // Lembar Juragan (level, ujian, Balai, tukang, target, pencapaian, dekorasi) dan lembar Saran.
+import { scenarioOf } from '../rules/scenario.js';
 import { BALAI_COST, BUILDER_COINS, MAX_BUILDERS, UNLOCK, WORK_MINUTES, balaiBlock, busyBuilders, hireBuilder, rush, rushCost, upgradeBalai } from '../rules/balai.js';
 import { GOODS, ITEMS, MAX_LEVEL } from '../rules/constants.js';
 import { buyMarket, deliveryCost, marketOpen, orderDelivery, wholesale } from '../rules/economy.js';
@@ -67,6 +68,15 @@ export const careerMethods = {
       if (reason && !s.exam) b.append(el('small', '', reason));
     }
 
+    const plan = scenarioOf(s);
+    if (plan) {
+      const p = s.skenario;
+      this.section(box, `Skenario: ${plan.name}`, el('p', 'small', plan.story),
+        checklist(plan.goals.map(g => ({ text: `${g.text} (${Math.min(g.now(p), g.need)} dari ${g.need})`, ok: g.now(p) >= g.need }))),
+        el('p', 'small', p.done ? 'Berhasil. Perahu lampionmu terpajang.' : p.rest ? `Belum berhasil. Bisa dicoba lagi ${p.rest} malam lagi.`
+          : `Sisa ${p.left} malam pasar buka. Hadiah ${plan.coins} Koin Lentera dan perahu lampion.`));
+    }
+
     // Balai Pasar membatasi level bangunan lain.
     const open = Object.entries(UNLOCK).filter(([, l]) => l === s.balai + 1).map(([type]) => GOODS[type].name);
     this.section(box, `Balai Pasar Lv${s.balai} dari ${MAX_LEVEL}`,
@@ -94,8 +104,9 @@ export const careerMethods = {
 
     if (s.rank >= 6) {
       this.section(box, 'Dekorasi', el('p', 'small', 'Menambah pengunjung dan tampil di dekat gapura.'));
-      DECORATIONS.forEach(d => {
+      DECORATIONS.filter(d => !d.gift || s.decor.includes(d.id)).forEach(d => {
         const owned = s.decor.includes(d.id), label = `${d.name}, pengunjung +${d.crowd * 100}%`;
+
         if (owned) return box.append(el('p', 'wide small agenda-title', `✔ ${d.name}`));
         if (d.coins) return this.coinButton(box, `Beli ${d.name}?`, d.coins, () => this.act(buyDecor(s, d.id), `${d.name} terpasang.`, 'Koin tidak cukup.'), label);
         this.button(box, `${label} ${rp(d.price)}`, () => this.ask(`Beli ${d.name}?`, d.price, () => this.act(buyDecor(s, d.id), `${d.name} terpasang.`)), 'wide');

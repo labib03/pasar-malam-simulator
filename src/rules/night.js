@@ -1,4 +1,5 @@
 // Penutupan malam, laporan, dan saran.
+import { cityOf } from './places.js';
 import { PARKIR, WARGA, overload, permitDays, powerCap, powerUse, restEase, wargaChange } from './conditions.js';
 import { CLOSE, FACILITY_MIN_STALLS, GOODS, HISTORY_DAYS, ITEMS, MORNING, clamp, isRide } from './constants.js';
 import { marketPerk, perk } from './perks.js';
@@ -11,6 +12,7 @@ import { claim } from './missions.js';
 import { TIRED, careFactor, skillAt } from './staff.js';
 import { parkingExtra } from './parking.js';
 import { drinkRelief, drinkShare } from './officers.js';
+import { tickScenario } from './scenario.js';
 import { dividends } from './stocks.js';
 import { RENT_SHARE, ageLeases, collectRent } from './tenants.js';
 import { advanceWork, count, fairPrice, has, isStall, stallCount } from './stalls.js';
@@ -152,10 +154,12 @@ export function closeNight(s, random, events, away = false) {
   }
   const spoiled = [];
   Object.entries(ITEMS).forEach(([k, item]) => {
-    const lost = Math.floor(s.stock[k] * (item.spoil ?? 0) * (has(s, 'pendingin') ? 0.5 : 1) * Math.max(0, 1 - marketPerk(s, 'basi')));
+    const lost = Math.floor(s.stock[k] * Math.min(1, (item.spoil ?? 0) * (cityOf(s).spoil ?? 1)) * (has(s, 'pendingin') ? 0.5 : 1) * Math.max(0, 1 - marketPerk(s, 'basi')));
     s.stock[k] -= lost;
     if (lost) spoiled.push({ item: k, qty: lost, value: lost * marketPrice(k, s.day) });
   });
+  const story = tickScenario(s, night);
+  if (story) notes.push(story);
   if (s.incident) resolve(s, INCIDENTS[s.incident.type].options(s).find(o => o.last).id);
   s.buzz = nextBuzz(s.buzz, night);
   const noCleaner = night.visitors > 20 && stallCount(s) >= FACILITY_MIN_STALLS && !has(s, 'sampah');

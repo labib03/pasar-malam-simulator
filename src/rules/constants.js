@@ -23,25 +23,29 @@ export const TARGET = 8000000, MAX_LEVEL = 10, DELUXE_LEVEL = 3, BRANCH_MAX = 3,
 export const ITEMS = {
   teh:    { name: 'Teh & es batu', icon: '🫖', cost: 800, vendor: 0 },
   gula:   { name: 'Gula gulali', icon: '🍬', cost: 1100, vendor: 0 },
-  cilok:  { name: 'Adonan cilok', icon: '🥟', cost: 1700, vendor: 1, spoil: 0.3 },
+  cilok:  { away: 1, name: 'Adonan cilok', icon: '🥟', cost: 1700, vendor: 1, spoil: 0.3 },
   beras:  { name: 'Beras & telur', icon: '🍚', cost: 6000, vendor: 1, spoil: 0.2 },
   boneka: { name: 'Mainan', icon: '🧸', cost: 8000, vendor: 2 },
   hadiah: { name: 'Hadiah pancingan', icon: '🎁', cost: 2000, vendor: 2 },
   solar:  { name: 'Solar genset', icon: '⛽', cost: 2000, vendor: 3 },
-  jagung: { name: 'Jagung muda', icon: '🌽', cost: 1300, vendor: 1, spoil: 0.25 },
+  jagung: { away: 1, name: 'Jagung muda', icon: '🌽', cost: 1300, vendor: 1, spoil: 0.25 },
   terigu: { name: 'Adonan martabak', icon: '🥞', cost: 9000, vendor: 1, spoil: 0.15 },
   daging: { name: 'Bakso & daging', icon: '🥩', cost: 5000, vendor: 4, spoil: 0.35 },
   ayam:   { name: 'Daging sate', icon: '🍗', cost: 8000, vendor: 4, spoil: 0.35 },
+  kelapa: { name: 'Kelapa muda', icon: '🥥', cost: 1500, vendor: 0 },
+  otak:   { name: 'Adonan otak-otak', icon: '🍢', cost: 1800, vendor: 1, spoil: 0.3 },
+  kerupuk:{ name: 'Kerupuk ikan mentah', icon: '🍘', cost: 1200, vendor: 1, spoil: 0.1 },
+  ikan:   { name: 'Ikan segar', icon: '🐟', cost: 7000, vendor: 4, spoil: 0.35 },
 };
 
 export const VENDORS = ['Toko Sembako', 'Lapak Bahan Masak', 'Grosir Mainan', 'Kios Solar', 'Lapak Daging'];
 
 // size = panjang sisi petak minimal (dalam ubin). daya = beban listrik. food = dijaga kebersihannya, fire = pakai api.
 export const GOODS = {
-  esteh:     { name: 'Es Teh', icon: '🧋', size: 2, build: 50000, item: 'teh', fair: 4000, serve: 8, deluxe: 'Es Teh Lemon', daya: 2, food: true },
+  esteh:     { away: 1, name: 'Es Teh', icon: '🧋', size: 2, build: 50000, item: 'teh', fair: 4000, serve: 8, deluxe: 'Es Teh Lemon', daya: 2, food: true },
   gulali:    { name: 'Gulali', icon: '🍭', size: 2, build: 60000, item: 'gula', fair: 5000, serve: 10, deluxe: 'Gulali Pelangi', daya: 2, food: true },
   cilok:     { name: 'Cilok', icon: '🍢', size: 2, build: 80000, item: 'cilok', fair: 8000, serve: 10, deluxe: 'Cilok Keju', daya: 2, food: true, fire: true },
-  nasgor:    { name: 'Nasi Goreng', icon: '🍳', size: 3, build: 200000, item: 'beras', fair: 18000, serve: 22, deluxe: 'Nasgor Spesial', daya: 3, food: true, fire: true },
+  nasgor:    { away: 1, name: 'Nasi Goreng', icon: '🍳', size: 3, build: 200000, item: 'beras', fair: 18000, serve: 22, deluxe: 'Nasgor Spesial', daya: 3, food: true, fire: true },
   mainan:    { name: 'Mainan', icon: '🪁', size: 3, build: 150000, item: 'boneka', fair: 20000, serve: 10, deluxe: 'Mainan Edukasi', daya: 1 },
   pancing:   { name: 'Pancing Ikan', icon: '🎣', size: 3, build: 180000, item: 'hadiah', fair: 10000, serve: 24, deluxe: 'Pancing Emas', daya: 2 },
   komidi:    { name: 'Komidi Putar', icon: '🎠', size: 4, build: 600000, item: 'solar', fair: 12000, serve: 20, seats: 4, deluxe: 'Komidi Berlampu', daya: 6 },
@@ -54,6 +58,14 @@ export const GOODS = {
   korakora:  { name: 'Kora-Kora', icon: '⛵', size: 4, build: 900000, item: 'solar', fair: 15000, serve: 22, seats: 5, deluxe: 'Kora-Kora Naga', daya: 7 },
   hantu:     { name: 'Rumah Hantu', icon: '👻', size: 4, build: 800000, item: 'solar', fair: 15000, serve: 18, seats: 3, deluxe: 'Rumah Hantu 3D', daya: 5 },
 };
+
+// Jualan khas Teluk Biru, pengganti empat jualan yang bertanda away di sana.
+Object.assign(GOODS, {
+  eskelapa:  { city: 1, name: 'Es Kelapa', icon: '🥥', size: 2, build: 60000, item: 'kelapa', fair: 6000, serve: 8, deluxe: 'Es Kelapa Jeruk', daya: 1, food: true },
+  otak:      { city: 1, name: 'Otak-otak', icon: '🍢', size: 2, build: 90000, item: 'otak', fair: 8500, serve: 10, deluxe: 'Otak-otak Tenggiri', daya: 2, food: true, fire: true },
+  kerupuk:   { city: 1, name: 'Kerupuk Ikan', icon: '🍘', size: 2, build: 65000, item: 'kerupuk', fair: 6500, serve: 10, deluxe: 'Kerupuk Ikan Jumbo', daya: 1, food: true, fire: true },
+  ikanbakar: { city: 1, name: 'Ikan Bakar', icon: '🐟', size: 3, build: 220000, item: 'ikan', fair: 22000, serve: 22, deluxe: 'Ikan Bakar Rica', daya: 2, food: true, fire: true },
+});
 
 // Fasilitas tidak berjualan. Akibat tidak punya baru terasa setelah pasar punya 4 lapak.
 export const FACILITY_MIN_STALLS = 4, FACILITY_WAGE = 8000, LOAN = 200000;

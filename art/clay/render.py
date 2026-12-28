@@ -5,8 +5,10 @@ from PIL import Image, ImageDraw, ImageFilter
 from playwright.sync_api import sync_playwright
 
 root = pathlib.Path(__file__).resolve().parents[2]
-out = root / 'art' / 'clay' / 'out'
-out.mkdir(exist_ok=True)
+theme = sys.argv[3] if len(sys.argv) > 3 else ''
+THEMES = {'pesisir': 'kota1'}  # tema -> subfolder hasil
+out = root / 'art' / 'clay' / 'out' / THEMES.get(theme, '')
+out.mkdir(parents=True, exist_ok=True)
 samples = int(sys.argv[1]) if len(sys.argv) > 1 else 64
 groups = sys.argv[2].split(',') if len(sys.argv) > 2 else ['people', 'builds', 'stalls2', 'stalls3', 'rides', 'facilities', 'kiosks', 'vehicles', 'decor']
 TYPES = {'.js': 'text/javascript', '.json': 'application/json', '.html': 'text/html'}
@@ -49,7 +51,7 @@ with sync_playwright() as p:
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.route('**/*', serve)
         t = time.time()
-        page.goto(f'http://clay.local/art/clay/index.html?set={group}&samples={samples}')
+        page.goto(f'http://clay.local/art/clay/index.html?set={group}&samples={samples}&theme={theme}')
         page.wait_for_function('window.result || window.failed', timeout=2400000, polling=2000)
         if page.evaluate('window.failed'):
             raise SystemExit(f"gagal: {page.evaluate('window.failed')} {errors[:3]}")

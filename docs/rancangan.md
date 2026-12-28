@@ -107,7 +107,7 @@ Rancangan lengkap: `docs/superpowers/specs/2026-12-28-petugas-keliling-design.md
 Terinspirasi Age of Empires. Dikerjakan bertahap.
 
 - **Tahap 1 (dikerjakan):** Bengkel, Pos Promosi, Pos Air Minum. Efek hanya di kompleknya sendiri; beberapa pos sejenis sekomplek tidak menumpuk.
-- **Tahap 2 (belum):** Teluk Biru sebagai percontohan, dicoba dulu oleh pemilik.
+- **Tahap 2 (dikerjakan, menunggu dicoba pemilik):** Teluk Biru sebagai percontohan. Set gambar dibuat perender dengan tema (`art/clay/theme.js`: bahan dan warna diganti, ditambah ornamen; bentuk tetap) ke `src/assets/kota1/`, dipakai menggantikan gambar bawaan bernama sama. Simulasi: 10 lapak dengan 2 ikan bakar menjual ±600 porsi dalam 20 malam.
   - Inti bangunan tetap, ditambah 4 jualan khas menggantikan 4 jualan umum. Sidomulyo tidak berubah.
   - Semua bangunan digambar dengan set arsitektur kota (bentuk dasar sama; atap, bahan, warna, ornamen khas). Balai, gapura, rumah latar, hiasan ikut.
   - Pembeli dan penjual memakai pakaian sehari-hari khas kota dengan aksen budaya yang sopan.

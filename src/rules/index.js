@@ -27,3 +27,4 @@ export * from './news.js';
 export * from './officers.js';
 export * from './landmarks.js';
 export * from './parking.js';
+export * from './scenario.js';

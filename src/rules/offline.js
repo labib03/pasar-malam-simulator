@@ -1,6 +1,6 @@
 // Langganan jasa antar dan progres saat game tidak dibuka.
 import { CLOSE, GOODS } from './constants.js';
-import { clockOf, marketPrice, pay, deliveryMinutes } from './economy.js';
+import { clockOf, marketPrice, pay, deliveryMinutes, cityCost } from './economy.js';
 import { tick } from './simulation.js';
 import { isOpen } from './stalls.js';
 
@@ -44,7 +44,7 @@ export function restock(s) {
   Object.entries(stockTargets(s)).forEach(([item, target]) => {
     const have = s.stock[item] + s.orders.reduce((n, o) => n + (o.item === item ? o.qty : 0), 0);
     if (have >= target / 4) return;
-    const price = Math.round(marketPrice(item, s.day) * 1.05);
+    const price = Math.round(marketPrice(item, s.day) * cityCost(s, item) * 1.05);
     const qty = Math.min(999, target - have, Math.floor(s.money / price));
     if (qty <= 0 || !pay(s, price * qty, 'supplies')) return;
     const dur = deliveryMinutes(s);

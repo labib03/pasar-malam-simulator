@@ -88,12 +88,15 @@ export const deliveryFee = (s, express = false) =>
 const RIDE_MINUTES = [DELIVERY_MINUTES, 50, 42, 35, 28, 20], RUSH_MINUTES = [EXPRESS_MINUTES, 13, 12, 10, 9, 7];
 export const deliveryMinutes = (s, express = false) => (express ? RUSH_MINUTES : RIDE_MINUTES)[facilityLevel(s, 'pangkalan')];
 
+export const CHEAP = 0.2;
+export const cityCost = (s, item) => (cityOf(s).cheap?.includes(item) ? 1 - CHEAP : 1);
+
 // Harga antar yang benar-benar dibayar pemain ini.
 export const deliveryCost = (s, item, qty, express = false) =>
-  deliveryPrice(item, s.day, qty, express, rankBonus(s)) - (express ? EXPRESS_FEE : DELIVERY_FEE) + deliveryFee(s, express);
+  deliveryPrice(item, s.day, qty, express, 1 - (1 - rankBonus(s)) * cityCost(s, item)) - (express ? EXPRESS_FEE : DELIVERY_FEE) + deliveryFee(s, express);
 
 // Harga kios hari ini untuk pemain ini.
-export const wholesale = (s, item) => Math.round(marketPrice(item, s.day) * (1 - rankBonus(s)));
+export const wholesale = (s, item) => Math.round(marketPrice(item, s.day) * (1 - rankBonus(s)) * cityCost(s, item));
 
 export const validQty = qty => Number.isInteger(qty) && qty > 0 && qty <= 999;
 

@@ -1,5 +1,5 @@
 // Gambar lapak, wahana, fasilitas, dan proyek.
-import { pose } from './base.js';
+import { frameOf, pose } from './base.js';
 import * as Phaser from 'phaser';
 import { center, iso, still } from './iso.js';
 import { plotRect } from './layout.js';
@@ -7,7 +7,6 @@ import { DELUXE_LEVEL, GOODS } from '../rules/constants.js';
 import { INCOME_FRAME, tierFrame, tierOf } from './tier-frames.js';
 import { ui } from '../ui/core.js';
 import { stallName } from '../rules/stalls.js';
-import { FRAMES } from '../assets/frames.js';
 
 // Tempat penjual tampak punggung (arah 2; arah 3 cerminnya). Kolam pancing lebar, jadi lebih jauh.
 const BACK_SELLER = { pancing: [56, 11] };
@@ -25,7 +24,7 @@ export const stallViewsMethods = {
 
   // Bangunan pemasukan punya gambar sendiri di luar lembar aset.
   building(x, y, type, dir) {
-    if (dir) return this.plate(x, y, `${type}_d${dir}`, FRAMES[type]?.slice(2, 6) ?? INCOME_FRAME);
+    if (dir) return this.plate(x, y, `${type}_d${dir}`, frameOf(type) ?? INCOME_FRAME);
     return GOODS[type].income || GOODS[type].plate ? this.plate(x, y, type, INCOME_FRAME) : this.art(x, y, type);
   },
 
@@ -73,12 +72,12 @@ export const stallViewsMethods = {
         seller(p.x, p.y - 31, p.y + 1);
         if (st.dir) {
           view.seller?.setFlipX(true);
-          add(this.plate(p.x, p.y, `${type}_d1_front`, FRAMES[type].slice(2, 6)).setDepth(p.y + 2));
+          add(this.plate(p.x, p.y, `${type}_d1_front`, frameOf(type)).setDepth(p.y + 2));
         } else add(this.art(p.x, p.y, `${type}_front`).setDepth(p.y + 2));
       }
       const flip = st.dir % 2 ? -1 : 1;
       if (type === 'mainan') this.sway(add(this.art(p.x + 54 * flip, p.y - 16, 'balloons').setDepth(p.y + 3)), 5, 1500);
-      if (view.open && !still && ['cilok', 'nasgor'].includes(type)) {
+      if (view.open && !still && ['cilok', 'nasgor', 'otak', 'ikanbakar'].includes(type)) {
         [0, 1, 2].forEach(n => {
           // Uap mengikuti pancinya di tiap arah muka.
           const puff = add(this.add.circle(p.x + [-20, 20, 16, -16][st.dir ?? 0] - n * 4, p.y - 48, 5, 0xffffff, 0.7).setDepth(p.y + 3));

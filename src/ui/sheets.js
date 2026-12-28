@@ -14,7 +14,7 @@ import { TRAITS, assign } from '../rules/staff.js';
 import { build, buildCost, buildTime, demolish, fairPrice, moveBlock, moveCost, moveStall, rotateStall, MOVE_MINUTES, setPrice, stallName, upgrade, upgradeCost, upgradeTime } from '../rules/stalls.js';
 import { $, CATEGORIES, categoryOf, goodFrame, icon, neededItems, rp } from './dom.js';
 import { INBOX_TABS } from './inbox.js';
-import { UNLOCK, buildBlock, rushCost, upgradeBlock } from '../rules/balai.js';
+import { UNLOCK, buildBlock, rushCost, sold, upgradeBlock } from '../rules/balai.js';
 import { shoppingList } from '../rules/insights.js';
 import { PERKS, PERK_LEVELS, PERK_TEXT } from '../rules/perks.js';
 import { span } from './career.js';
@@ -81,7 +81,7 @@ export const sheetsMethods = {
     const typing = document.activeElement?.classList.contains('build-search');
     box.append(search, bar);
     // Yang bisa dibangun sekarang di atas, termurah dulu; yang terkunci dilipat di bawah.
-    const list = Object.keys(GOODS).filter(type => current === 'all' || categoryOf(type) === current)
+    const list = Object.keys(GOODS).filter(type => sold(s, type) && (current === 'all' || categoryOf(type) === current))
       .sort((x, y) => buildCost(s, x) - buildCost(s, y));
     const locked = list.filter(type => UNLOCK[type] > s.balai).sort((x, y) => UNLOCK[x] - UNLOCK[y]);
     const open = list.filter(type => !locked.includes(type));

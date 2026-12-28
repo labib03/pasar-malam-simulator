@@ -12,6 +12,7 @@ export const UNLOCK = {
   martabak: 3, hantu: 3, posko: 3, banksampah: 3,
   korakora: 4, pendingin: 4, bianglala: 5,
   airminum: 2, promosi: 2, bengkel: 3,
+  eskelapa: 1, otak: 1, kerupuk: 1, ikanbakar: 1,
   taman: 1, poskaryawan: 2, pangkalan: 2, balaiwarga: 2,
 };
 
@@ -31,7 +32,11 @@ export const busyBuilders = s => s.stalls.filter(working).length + [s.balaiWork,
 export const freeBuilders = s => s.builders - busyBuilders(s);
 
 // Alasan tidak bisa membangun jenis ini ('' = boleh, di luar soal uang dan petak).
+// Jualan khas hanya ada di kotanya, dan menggantikan jualan umum tertentu di sana.
+export const sold = (s, type) => (GOODS[type].city === undefined || GOODS[type].city === s.city) && GOODS[type].away !== s.city;
+
 export function buildBlock(s, type) {
+  if (!sold(s, type)) return 'Tidak dijual di kota ini';
   if (UNLOCK[type] > s.balai) return `Perlu Balai Pasar Lv${UNLOCK[type]}`;
   if (GOODS[type].unik && s.stalls.some(st => st?.type === type)) return 'Cukup satu di kota ini';
   if (s.stalls.filter(st => st?.type === type).length >= buildLimit(s)) return `Sudah ${buildLimit(s)} buah; naikkan Balai Pasar`;
