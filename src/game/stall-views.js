@@ -36,6 +36,7 @@ export const stallViewsMethods = {
       if (!open) return;
       view.seller = add(this.art(x, y, `seller${i % 4}_0`).setDepth(depth));
       view.sellerName = `seller${i % 4}`;
+      if (this.arriving.has(i)) view.seller.setVisible(false);
       if (!still) this.tweens.add({ targets: view.seller, y: y - 2, duration: 500 + (i % 4) * 90, yoyo: true, repeat: -1 });
     };
 

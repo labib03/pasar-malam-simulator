@@ -5,8 +5,11 @@ import { eventOn } from '../rules/events.js';
 import { ui } from '../ui/core.js';
 import { FRAMES, SHEETS } from '../assets/frames.js';
 import { FONT, corners, still } from './iso.js';
+import { CAST, CAST_FRAME } from './scenes.js';
+import CAST_SHEET from '../assets/cast.png';
 
-const sheetKey = name => `sheet${FRAMES[name][6]}`;
+// Frame bernama cast_* ada di lembar pelaku adegan, sisanya di lembar peta.
+const sheetKey = name => (name.startsWith('cast_') ? 'cast' : `sheet${FRAMES[name][6]}`);
 // Ganti pose: frame bisa berada di lembar lain, jadi teksturnya ikut ditentukan.
 export const pose = (sprite, name) => sprite.setTexture(sheetKey(name), name);
 
@@ -28,6 +31,7 @@ export class Base extends Phaser.Scene {
   preload() {
     Object.entries(TIERS).forEach(([path, url]) => this.load.image(path.slice(path.lastIndexOf('/') + 1, -4), url));
     SHEETS.forEach((url, n) => this.load.image(`sheet${n}`, url));
+    this.load.image('cast', CAST_SHEET);
     Object.entries(WEAR).forEach(([path, url]) => this.load.spritesheet(`wear_${path.slice(path.lastIndexOf('/') + 1, -4)}`, url, { frameWidth: 128, frameHeight: 200 }));
   }
 
@@ -36,6 +40,11 @@ export class Base extends Phaser.Scene {
       const sheet = this.textures.get(sheetKey(name));
       if (!sheet.has(name)) sheet.add(name, 0, x * 2, y * 2, w * 2, h * 2);
     });
+    const cast = this.textures.get('cast'), [w, h] = CAST_FRAME.map(v => v * 2);
+    CAST.forEach((id, n) => ['', 'up_'].forEach((dir, d) => [0, 1, 2, 3, 4].forEach(step => {
+      const name = `cast_${id}_${dir}${step}`;
+      if (!cast.has(name)) cast.add(name, 0, (d * 5 + step) * w, n * h, w, h);
+    })));
     this.people = [];
     this.cameras.main.setBackgroundColor('#b0db6a');
     this.overlay = this.add.rectangle(0, 400, 8000, 5000, 0, 0).setDepth(9000);
@@ -44,7 +53,7 @@ export class Base extends Phaser.Scene {
 
   // PNG diekspor 2x, jadi skala 0.5 = ukuran dunia.
   art(x, y, name, scale = 1) {
-    const [, , w, h, ax, ay] = FRAMES[name];
+    const [w, h, ax, ay] = name.startsWith('cast_') ? CAST_FRAME : FRAMES[name].slice(2, 6);
     return this.add.image(x, y, sheetKey(name), name).setOrigin(ax / w, ay / h).setScale(scale / 2);
   }
 

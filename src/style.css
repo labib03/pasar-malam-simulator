@@ -2,7 +2,7 @@
 :root {
   --wood: #8a5233; --wood-hi: #a8693f; --wood-lo: #5b3424; --paper: #fff6e2; --card: #fffdf6; --line: #e3c493;
   --ink: #3b2320; --muted: #7a5a4c; --cream: #fff1d0; --red: #c93a31; --red-lo: #96261f; --gold: #ffbd3e; --gold-lo: #c98511; --mint: #16745f;
-  --top: 92px; --ease-out: cubic-bezier(.23, 1, .32, 1);
+  --top: 108px; --ease-out: cubic-bezier(.23, 1, .32, 1);
   --plank: linear-gradient(180deg, var(--wood-hi), var(--wood) 55%, #7c472c);
   --awning: repeating-linear-gradient(90deg, #d8453b 0 18px, var(--cream) 18px 36px);
 }
@@ -41,11 +41,11 @@ button:has(> small) { flex-direction: column; gap: 1px; }
 #topbar > * { pointer-events: auto; }
 #topbar p { line-height: 1.2; }
 #topbar .sub { font-size: .76rem; color: #ffe3b8; }
-.tb-time { width: 236px; box-sizing: border-box; padding: 5px 12px 7px; }
-.tb-when { display: flex; align-items: baseline; gap: 8px; }
+.tb-time { width: 236px; box-sizing: border-box; padding: 6px 10px 8px; }
+.tb-when { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 #clock { font-size: 1.6rem; line-height: 1.1; }
 #day { font-size: .84rem; font-weight: 700; }
-#timeline { position: relative; height: 7px; margin: 3px 0; border-radius: 4px; background: var(--wood-lo); }
+#timeline { position: relative; height: 7px; margin: 5px 0 6px; border-radius: 4px; background: var(--wood-lo); }
 #timeline .market { position: absolute; inset: 0 0 0 64.7%; border-radius: 0 4px 4px 0; background: #e4483f; }
 #now { position: absolute; top: -3px; width: 13px; height: 13px; margin-left: -7px; border-radius: 50%; background: var(--gold); border: 1px solid var(--wood-lo); box-sizing: border-box; }
 #weather { display: block; width: 100%; min-height: 24px; padding: 1px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; background: rgb(255 244 218 / .12); border: 0; border-radius: 7px; box-shadow: none; }
@@ -302,10 +302,15 @@ td.bad { color: #a52a22; font-weight: 800; }
   #notices { bottom: 108px; }
 }
 @media (max-width: 900px) {
-  :root { --top: 168px; }
+  :root { --top: 196px; }
   #topbar { flex-wrap: wrap; gap: 8px; }
   .tb-money { order: -1; flex: 1 1 100%; }
-  .tb-time { flex: 1; width: auto; }
+  /* basis 0: isi papan jam tidak boleh mendorong tombol kecepatan ke baris baru */
+  .tb-time { flex: 1 1 0; min-width: 0; width: auto; padding: 5px 8px 7px; }
+  #clock { font-size: 1.35rem; }
+  .tb-when { gap: 4px; }
+  #day { padding: 0; font-size: .76rem; }
+  #weather { padding: 1px 4px; }
   .tb-state { order: 3; width: 100%; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; }
   #stars .art { width: 13px; height: 13px; }
   #stars { padding: 2px 4px; }
@@ -347,9 +352,10 @@ td.bad { color: #a52a22; font-weight: 800; }
 }
 
 /* ---------- kalender ---------- */
-#day { display: grid; flex: 1; min-width: 0; min-height: 24px; padding: 0 2px; line-height: 1.1; color: inherit; background: none; border: 0; box-shadow: none; text-align: left; }
-#day b { white-space: nowrap; text-decoration: underline dotted; text-underline-offset: 3px; }
-#day span { font-size: .7rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#day { display: grid; justify-items: end; min-width: 0; min-height: 30px; padding: 0 4px; line-height: 1.15; color: inherit; background: none; border: 0; border-radius: 7px; box-shadow: none; }
+@media (hover: hover) and (pointer: fine) { #day:hover { background: rgb(255 244 218 / .14); } }
+#day b { white-space: nowrap; }
+#day span { max-width: 100%; font-size: .7rem; font-weight: 500; color: #ffe3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .calendar { display: grid; gap: 9px; }
 .cal-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .cal-step { min-width: 38px; min-height: 34px; padding: 0; }
@@ -386,4 +392,10 @@ td.bad { color: #a52a22; font-weight: 800; }
 @media (max-width: 900px) {
   #banner { top: var(--top); }
   body:has(#sheet:not([hidden])) #banner { display: none; }
+}
+
+/* layar sangat sempit: tanggal tetap bisa dibuka dari lonceng, dan baris status jadi dua */
+@media (max-width: 370px) {
+  :root { --top: 236px; }
+  #day { display: none; }
 }

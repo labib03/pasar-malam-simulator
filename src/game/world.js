@@ -8,6 +8,7 @@ import { BH, GATE, BLOCK_AT, BW, LOOK, PARK, RIVER, ROAD, blockRect, plotRect } 
 import { GATE_HALF, gatesOf } from './routes.js';
 import { lightMethods } from './lights.js';
 import { movementMethods } from './movement.js';
+import { sceneMethods } from './scenes.js';
 import { queueMethods } from './queue.js';
 import { stallViewsMethods } from './stall-views.js';
 import { crowded } from '../rules/conditions.js';
@@ -29,6 +30,10 @@ export class World extends Base {
     this.items = [];
     this.stallViews = [];
     this.signature = '';
+    this.arriving = new Set(); // lapak yang penjualnya masih di jalan
+    this.cast = null;
+    this.incidentType = null;
+    this.wasOpen = undefined;
     this.stallLights = [];
     this.couriers = new Map();
     this.queues = new Map();
@@ -152,6 +157,9 @@ export class World extends Base {
     this.trackCouriers(s);
     const open = s.time >= 960 && !s.libur;
     const litter = Math.round((100 - s.bersih) / 4);
+    // Pasar baru saja dibuka: penjual berjalan ke lapaknya, tidak muncul tiba-tiba.
+    if (open && this.wasOpen === false && !still) this.callSellers(s);
+    this.wasOpen = open;
     const packed = s.blocks.map((own, b) => own && crowded(s, b));
     const signature = JSON.stringify([s.legacy, s.balai, !!s.balaiWork, s.decor, s.festival, s.blocks, ui.placing, s.parking, selected, open, s.day, litter, packed, s.staff.map(p => p.plot),
       s.stalls.map(st => st && [st.c, st.r, st.type, st.level, !!st.work, !!s.stock[GOODS[st.type].item], st.kondisi < 45, st.kondisi <= 0])]);
@@ -219,8 +227,8 @@ export class World extends Base {
     const balai = add(this.plate(hall.x, hall.y, `balai${stage}`, BALAI_FRAME).setDepth(hall.y).setInteractive({ useHandCursor: true }));
     this.pool(this.stallLights, hall.x, hall.y - 30, 170, 115, 0xffc872, 0.85);
     this.halo(hall.x, hall.y - 50, 150, 0xffb050, 0.2, add);
-    balai.on('pointerup', pointer => { if (pointer.getDistance() < 10) ui.select({ kind: 'player' }); });
-    add(this.label(hall.x, hall.y + 30, `Balai Pasar Lv${s.balai}${s.balaiWork ? ' · dikerjakan' : ''}`, '#3a2a10', '#ffd35c', 13));
+    // Ketukannya ditangani di tap(): pendengar sendiri akan langsung ditimpa oleh ketukan peta.
+    this.hall = [balai, add(this.label(hall.x, hall.y + 30, `Balai Pasar Lv${s.balai}${s.balaiWork ? ' · dikerjakan' : ''}`, '#3a2a10', '#ffd35c', 13))];
     DECORATIONS.filter(d => s.decor.includes(d.id)).forEach((d, n) => {
       const spot = iso(5 + n * 1.6, -1);
       add(this.art(spot.x, spot.y, d.frame).setDepth(spot.y));
@@ -354,6 +362,7 @@ export class World extends Base {
       const n = GOODS[ui.placing.type].size, at = BLOCK_AT[block];
       return ui.movePlacing(block, Math.round(t.c - at.c - n / 2), Math.round(t.r - at.r - n / 2));
     }
+    if (this.hall?.some(o => o.getBounds().contains(x, y))) return ui.select({ kind: 'player' });
     // Atap menjorok ke belakang, jadi gambar lapak diperiksa dulu (yang terdepan menang).
     const hit = [...this.stallViews].sort((a, b) => b.p.y - a.p.y)
       .find(v => Math.abs(x - v.p.x) < 36 + GOODS[v.type].size * 6 && y > v.p.y - 100 && y < v.p.y + 20);
@@ -366,4 +375,4 @@ export class World extends Base {
   }
 }
 
-Object.assign(World.prototype, groundMethods, lightMethods, movementMethods, effectsMethods, stallViewsMethods, queueMethods);
+Object.assign(World.prototype, sceneMethods, groundMethods, lightMethods, movementMethods, effectsMethods, stallViewsMethods, queueMethods);

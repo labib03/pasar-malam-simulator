@@ -5,7 +5,7 @@ import { GOODS } from '../rules/constants.js';
 import { eventOn, upcoming } from '../rules/events.js';
 import { forecast, today } from '../rules/insights.js';
 import { payday } from '../rules/conditions.js';
-import { $, clock, rp } from './dom.js';
+import { $, clock, redraw, rp } from './dom.js';
 import { checklist } from './views/agenda.js';
 import { calendarView } from './views/calendar.js';
 import { eventNotice } from '../rules/calendar.js';
@@ -121,8 +121,9 @@ export const inboxMethods = {
     buyers.onclick = () => this.select({ kind: 'advice' });
     let shown;
     const fill = () => {
-      player.replaceChildren(el('strong', '', $('rank-text').textContent), el('small', '', $('rank-note').textContent));
-      buyers.replaceChildren(el('strong', '', 'Pembeli'), el('small', '', $('buyers-text').textContent));
+      const rank = $('rank-text').textContent, note = $('rank-note').textContent, crowd = $('buyers-text').textContent;
+      redraw(player, `${rank}|${note}`, () => [el('strong', '', rank), el('small', '', note)]);
+      redraw(buyers, crowd, () => [el('strong', '', 'Pembeli'), el('small', '', crowd)]);
       const m = MISSIONS[s.mission];
       mission.replaceChildren(el('strong', '', 'Misi: '), m ? `${m.text}. Hadiah ${rp(m.reward)}` : 'Semua misi selesai.');
       // Alasan pembeli pergi malam ini, supaya bisa langsung ditindak.

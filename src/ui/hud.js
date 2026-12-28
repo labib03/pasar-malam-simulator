@@ -10,7 +10,7 @@ import { LEGACY, inLastCity } from '../rules/legacy.js';
 import { applicants, tenantInfo } from '../rules/tenants.js';
 import { CITIES, WEATHER, blockOf, cityOf } from '../rules/places.js';
 import { span } from './career.js';
-import { $, clock, icon, neededItems, rp } from './dom.js';
+import { $, clock, icon, neededItems, redraw, rp } from './dom.js';
 import { art } from './icons.js';
 
 export const hudMethods = {
@@ -19,17 +19,15 @@ export const hudMethods = {
     const s = this.state, w = WEATHER[s.weather];
     $('clock').textContent = clock(s.time);
     const date = dateOf(s.day);
-    $('day').replaceChildren(Object.assign(document.createElement('b'), { textContent: `${WEEKDAYS[date.weekday].slice(0, 3)}, ${date.date} ${MONTHS[date.month].slice(0, 3)}` }),
-      Object.assign(document.createElement('span'), { textContent: cityOf(s).name }));
+    const when = `${WEEKDAYS[date.weekday].slice(0, 3)}, ${date.date} ${MONTHS[date.month].slice(0, 3)}`;
+    redraw($('day'), `${when}|${cityOf(s).name}`, () => [Object.assign(document.createElement('b'), { textContent: when }),
+      Object.assign(document.createElement('span'), { textContent: cityOf(s).name })]);
     $('day').title = `Hari ke-${s.day}. Buka kalender`;
-    $('day').onclick = () => this.select({ kind: 'agenda' });
     this.banner();
     $('now').style.left = `${((s.time - MORNING) / (CLOSE - MORNING)) * 100}%`;
     const { crowd } = today(s), pct = Math.round((crowd - 1) * 100);
-    const word = Object.assign(document.createElement('span'), { className: 'word', textContent: 'pembeli ' });
-    $('weather').replaceChildren(`${w.icon} ${w.name}`, ...(pct ? [' · ', word, `${pct > 0 ? '+' : '−'}${Math.abs(pct)}%`] : []), ' ›');
-    $('weather').title = 'Lihat rincian hari ini';
-    $('weather').onclick = () => this.select({ kind: 'hari' });
+    redraw($('weather'), `${w.name}|${pct}`, () => [`${w.icon} ${w.name}`,
+      ...(pct ? [' · ', Object.assign(document.createElement('span'), { className: 'word', textContent: 'pembeli ' }), `${pct > 0 ? '+' : '−'}${Math.abs(pct)}%`] : []), ' ›']);
     this.career();
     $('money').textContent = rp(s.money);
     if (this.shownRep !== s.rep) {
@@ -107,15 +105,21 @@ export const hudMethods = {
     const shown = rows.map(([k]) => `${k}:${s.stock[k]}:${used.has(k)}`).join();
     if (shown === this.shownStock) return;
     this.shownStock = shown;
-    $('stock').replaceChildren(...rows.map(([k, item]) => {
+    // Tombol dibuat ulang hanya kalau daftar bahannya berubah; saat cuma jumlahnya, angkanya saja yang diganti,
+    // supaya ketukan yang bertepatan dengan penjualan tidak hilang.
+    redraw($('stock'), rows.map(([k]) => k).join() || '-', () => rows.map(([k]) => {
       const row = document.createElement('button');
-      row.className = used.has(k) && s.stock[k] < 10 ? 'low' : '';
-      row.title = item.name;
-      row.setAttribute('aria-label', `${item.name}: ${s.stock[k]}. Pesan lewat jasa antar`);
-      row.append(icon(`icon_${k}`, 24), String(s.stock[k]));
+      row.append(icon(`icon_${k}`, 24), '');
       row.onclick = () => this.select({ kind: 'delivery' });
       return row;
     }));
+    rows.forEach(([k, item], n) => {
+      const row = $('stock').children[n];
+      row.className = used.has(k) && s.stock[k] < 10 ? 'low' : '';
+      row.title = item.name;
+      row.setAttribute('aria-label', `${item.name}: ${s.stock[k]}. Pesan lewat jasa antar`);
+      row.lastChild.textContent = s.stock[k];
+    });
     if (!rows.length) $('stock').textContent = 'Kosong';
   },
 
@@ -138,7 +142,8 @@ export const hudMethods = {
       head.textContent = `${info.chance ? 'Peluang: ' : ''}${info.title}`;
       card.append(head);
       info.options(s).forEach(o => this.button(card, `${o.label}${o.cost ? ` (${rp(o.cost)})` : ''}`, () => {
-        const done = resolve(s, o.id);
+        const type = s.incident.type, done = resolve(s, o.id);
+        if (done) this.world.answer?.(type, o.id);
         this.act(!!done, done?.text);
       }));
       $('alerts').append(card);

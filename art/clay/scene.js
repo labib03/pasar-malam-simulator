@@ -186,6 +186,35 @@ if (SET.startsWith('wear_')) {
   const outfit = OUTFITS[SET.slice(5)];
   LOOKS.forEach((look, n) => [Math.PI / 2 - 0.12, Math.PI + 0.12].forEach((ry, d) => [0, 1, 2, 3, 4].forEach(step =>
     item(`${SET}_${String(n * 10 + d * 5 + step).padStart(2, '0')}`, () => person({ ...outfit(look, n), step: step === 4 ? undefined : step, ry }), [12, 5], [64, 100, 32, 94]))));
+} else if (SET === 'cast') {
+  // Pelaku adegan dan penjual yang berjalan. Urutan CAST dipakai src/game/scenes.js.
+  const prop = (build) => c => build(c);
+  const bag = (color, cross) => prop(c => {
+    box(c, 0.34, 0.26, 0.18, color, -0.45, 0.42, 0.14, 0.05);
+    if (cross) { box(c, 0.16, 0.05, 0.02, '#e4303a', -0.45, 0.42, 0.24, 0.01); box(c, 0.05, 0.16, 0.02, '#e4303a', -0.45, 0.42, 0.24, 0.01); }
+  });
+  const guitar = prop(c => {
+    const body = cyl(c, 0.27, 0.27, 0.14, '#d9893a', 0.08, 0.68, 0.36); body.rotation.x = Math.PI / 2;
+    const hole = cyl(c, 0.08, 0.08, 0.02, '#4a2f20', 0.08, 0.68, 0.44); hole.rotation.x = Math.PI / 2;
+    box(c, 0.6, 0.09, 0.07, '#7a4a28', -0.3, 0.86, 0.38, 0.02).rotation.z = -0.42;
+  });
+  const phone = prop(c => { box(c, 0.2, 0.34, 0.05, '#2f2a44', 0, 1.02, 0.5, 0.03); box(c, 0.15, 0.27, 0.01, glow('#bfe6f5'), 0, 1.02, 0.53, 0.01); });
+  const camera = prop(c => { box(c, 0.32, 0.2, 0.14, '#3a3450', 0, 0.74, 0.36, 0.04); cyl(c, 0.07, 0.07, 0.08, '#8fd0ee', 0, 0.74, 0.46).rotation.x = Math.PI / 2; });
+  const gift = prop(c => { box(c, 0.46, 0.32, 0.3, '#e4483f', 0, 0.72, 0.42, 0.05); box(c, 0.48, 0.07, 0.32, '#ffd23f', 0, 0.72, 0.42, 0.01); box(c, 0.08, 0.34, 0.32, '#ffd23f', 0, 0.72, 0.42, 0.01); });
+  const CAST = [
+    ...SELLERS.map((look, n) => [{ ...look }, bag(['#d9a566', '#6fc3ff', '#ffd23f', '#d9a566'][n])]),
+    [{ shirt: '#e8605a', pants: '#3f4470', hair: '#2f2230', style: 'fringe', grip: [0.3, 0.72, 0.42] }, guitar],
+    [{ shirt: '#3fc4b0', hair: '#4a302b', cap: '#7a56c9', glasses: true, grip: [0.12, 0.94, 0.46] }, phone],
+    [{ shirt: '#ffb02e', pants: '#8a5a44', hair: '#7a4630', straw: true, grip: [0.18, 0.74, 0.34] }, camera],
+    [{ shirt: '#8a3f7a', hijab: '#e8b04a', dress: true, long: true, grip: [0.26, 0.68, 0.4] }, gift],
+    [{ shirt: '#f4f6fb', pants: '#f4f6fb', hijab: '#f4f6fb', long: true }, bag('#ffffff', true)],
+    [{ shirt: '#2f6fd8', pants: '#2f4a8a', hair: '#2f2230', cap: '#ff8a2a', long: true }, bag('#e4483f')],
+    [{ shirt: '#d8382f', pants: '#3a3450', hair: '#2f2230', cap: '#ffd23f', long: true, wide: 1.1 }, bag('#c4302b')],
+    [{ shirt: '#2f2a44', pants: '#2f2a44', hair: '#2f2230', cap: '#1a1626', shades: true, long: true }, bag('#8a5a44')],
+    [{ shirt: '#2a3f7a', pants: '#232f5a', hair: '#2f2230', cap: '#232f5a', long: true, wide: 1.08 }, null],
+  ];
+  CAST.forEach(([look, extra], n) => [Math.PI / 2 - 0.12, Math.PI + 0.12].forEach((ry, d) => [0, 1, 2, 3, 4].forEach(step =>
+    item(`cast_${String(n * 10 + d * 5 + step).padStart(3, '0')}`, () => person({ ...look, step: step === 4 ? undefined : step, ry }, extra ?? undefined), [12, 5], [64, 100, 32, 94]))));
 } else if (SET === 'people') {
   // Dua arah jalan: serong bawah (+x) dan serong atas (-z). Kiri dicerminkan oleh game. Langkah 4 = diam.
   const poses = [['', Math.PI / 2 - 0.12], ['up_', Math.PI + 0.12]], STEPS = [0, 1, 2, 3, 4];

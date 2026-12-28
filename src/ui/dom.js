@@ -9,6 +9,13 @@ export const rp = n => 'Rp' + n.toLocaleString('id-ID');
 
 export const clock = t => `${String(Math.floor(t / 60)).padStart(2, '0')}.${String(t % 60).padStart(2, '0')}`;
 
+// Isi tombol hanya dibangun ulang kalau berubah: elemen yang diganti saat sedang ditekan membuat klik hilang.
+export function redraw(node, key, make) {
+  if (node.dataset.shown === key) return;
+  node.dataset.shown = key;
+  node.replaceChildren(...make());
+}
+
 export const $ = id => document.getElementById(id);
 
 // Bangunan pemasukan tidak ada di lembar aset.

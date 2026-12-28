@@ -11,6 +11,8 @@ $('manage-btn').onclick = () => ui.select({ kind: 'manage' });
 $('player-btn').onclick = () => ui.select({ kind: 'player' });
 $('bursa-btn').onclick = () => ui.select({ kind: 'bursa' });
 $('bell').onclick = () => ui.bell();
+$('day').onclick = () => ui.select({ kind: 'agenda' });
+$('weather').onclick = () => ui.select({ kind: 'hari' });
 const current = () => (ui.place === 'world' ? ui.world : ui.market);
 document.querySelectorAll('[data-speed]').forEach(b => { b.onclick = () => { ui.speed = Number(b.dataset.speed); ui.render(); }; });
 $('skip').onclick = () => {
