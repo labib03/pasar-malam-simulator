@@ -1,6 +1,6 @@
 // Suara disintesis (tanpa file aset): efek lewat ZzFX, musik latar lewat osilator.
 import { ZZFX, zzfx } from 'zzfx';
-import { noteAt, tempo } from './score.js';
+import { MOODS, noteAt } from './score.js';
 
 const MUTE = 'lentera-malam-mute';
 const MUSIC = 'lentera-malam-music';
@@ -8,7 +8,6 @@ const audio = ZZFX.audioContext;
 let muted = localStorage.getItem(MUTE) === '1';
 // Pilihan lama "bisu" mematikan keduanya sampai pemain memilih musik sendiri.
 let musicOff = (localStorage.getItem(MUSIC) ?? localStorage.getItem(MUTE)) === '1';
-let night = false;
 
 // Parameter ZzFX: volume, acak, frekuensi, attack, sustain, release, bentuk, lengkung, slide, deltaSlide,
 // pitchJump, pitchJumpTime, ulang, noise, modulasi, bitCrush, delay, sustainVolume, decay, tremolo.
@@ -50,30 +49,55 @@ export function toggleMusic() {
   musicOff = !musicOff;
   localStorage.setItem(MUSIC, musicOff ? '1' : '0');
 }
-export const setNight = value => { night = value; };
+// Satu saluran per suasana, supaya pergantian lagu memudar halus dan tidak bertumpuk.
+let mood = 'day', step = 0, timer, bus;
+function fresh() {
+  bus = audio.createGain();
+  bus.connect(audio.destination);
+}
 
-// Sinus dengan bunyi yang naik dan memudar pelan: tanpa ketukan tajam.
-function note(freq, attack, length, level) {
+export function setMood(next) {
+  if (next === mood) return;
+  mood = next;
+  step = 0;
+  if (!bus) return; // musik belum mulai
+  bus.gain.setValueAtTime(1, audio.currentTime);
+  bus.gain.linearRampToValueAtTime(0, audio.currentTime + 1.2);
+  fresh();
+  clearTimeout(timer);
+  play();
+}
+
+// Nada yang naik dan memudar pelan, tanpa ketukan tajam. triangle + lowpass memberi bunyi yang lebih hangat.
+function note(freq, attack, length, level, type = 'sine') {
   const osc = audio.createOscillator(), gain = audio.createGain(), t = audio.currentTime;
+  osc.type = type;
   osc.frequency.value = freq;
   gain.gain.setValueAtTime(0, t);
   gain.gain.linearRampToValueAtTime(level * volume.music / 50, t + attack);
   gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
-  osc.connect(gain).connect(audio.destination);
+  let out = osc;
+  if (type !== 'sine') {
+    const filter = audio.createBiquadFilter();
+    filter.frequency.value = 1200;
+    out = osc.connect(filter);
+  }
+  out.connect(gain).connect(bus);
   osc.start(t);
   osc.stop(t + length);
 }
 
-let step = 0;
 function play() {
+  const tempo = MOODS[mood].step;
   if (!musicOff && volume.music && !document.hidden) {
-    const { melody, pad, bass } = noteAt(step++, night), phrase = tempo(night) * 16 / 1000;
+    const { melody, pad, bass, pluck } = noteAt(step++, mood), phrase = tempo * 16 / 1000;
     // Akor melewati awal frasa berikutnya sedikit supaya menyambung.
-    pad.forEach(freq => note(freq, 2.5, phrase + 2, 0.006));
-    if (melody) note(melody, 0.08, 3.5, 0.012);
-    if (bass) note(bass, 1.5, phrase, 0.012);
+    pad.forEach(freq => note(freq, 1.5, phrase + 2, 0.006));
+    if (melody) note(melody, 0.06, 2.8, 0.012);
+    if (pluck) note(pluck * 2, 0.02, 0.9, 0.006, 'triangle');
+    if (bass) note(bass, 0.1, Math.min(phrase, 2.5), 0.014, 'triangle');
   }
-  setTimeout(play, tempo(night));
+  timer = setTimeout(play, tempo);
 }
 
 // Browser baru mengizinkan suara setelah ada sentuhan pertama.
@@ -82,5 +106,6 @@ window.addEventListener('pointerdown', () => {
   audio.resume();
   if (playing) return;
   playing = true;
+  fresh();
   play();
 });

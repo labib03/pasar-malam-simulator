@@ -1,15 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert';
-import { STEPS, noteAt } from './src/score.js';
+import { MOODS, moodOf, noteAt, stepsOf } from './src/score.js';
+import { INCIDENTS } from './src/rules/index.js';
 
-test('lagu latar: setiap langkah terisi, berulang, dan bas hanya saat pasar buka', () => {
-  for (const night of [false, true]) {
-    for (let step = 0; step < STEPS; step++) {
-      const { melody, bass } = noteAt(step, night);
-      assert.ok(Number.isFinite(melody) && Number.isFinite(bass), `langkah ${step}`);
-      if (!night) assert.equal(bass, 0);
+test('lagu latar: tiap suasana terisi penuh, berulang, dan siang tanpa bas', () => {
+  for (const mood of Object.keys(MOODS)) {
+    for (let step = 0; step < stepsOf(mood); step++) {
+      const { melody, bass, pluck } = noteAt(step, mood);
+      assert.ok([melody, bass, pluck].every(Number.isFinite), `${mood} ${step}`);
+      if (mood === 'day') assert.equal(bass, 0);
     }
-    assert.deepEqual(noteAt(STEPS, night), noteAt(0, night));
+    assert.deepEqual(noteAt(stepsOf(mood), mood), noteAt(0, mood));
   }
-  assert.ok(noteAt(0, true).bass > 0);
+  assert.ok(noteAt(0, 'night').bass > 0);
+});
+
+test('setiap kejadian punya suasana musik, dan jenisnya berbeda-beda', () => {
+  const moods = Object.entries(INCIDENTS).map(([type, x]) => moodOf(type, x.chance));
+  assert.ok(moods.every(mood => MOODS[mood]));
+  assert.deepEqual([...new Set(moods)].sort(), ['bahaya', 'cemas', 'cuaca', 'ramai']);
+  assert.equal(moodOf('copet'), 'bahaya');
 });

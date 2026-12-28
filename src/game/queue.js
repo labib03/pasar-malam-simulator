@@ -123,7 +123,7 @@ export const queueMethods = {
     const { person, event } = entry;
     this.pop(person.sprite.x, person.sprite.y - 52, `+${event.price / 1000}rb`, '#ffe9a8');
     if (view?.seller?.active) this.handOver(view.seller);
-    this.goHome(entry, entry.place);
+    if (!this.board(entry, view)) this.goHome(entry, entry.place);
   },
 
   // Angka antrean di atas lapak; merah kalau sudah panjang.
@@ -141,6 +141,7 @@ export const queueMethods = {
   clearPeople() {
     this.queues.clear();
     this.clearCommuters();
+    this.clearRiders();
     this.badges.forEach(badge => badge.destroy());
     this.badges.clear();
     this.people.filter(p => !p.courier).forEach(p => this.leave(p));

@@ -13,6 +13,7 @@ import { patrolMethods } from './patrol.js';
 import { sceneMethods } from './scenes.js';
 import { queueMethods } from './queue.js';
 import { lotMethods } from './lot.js';
+import { rideMethods } from './riders.js';
 import { landmarkMethods } from './landmark-park.js';
 import { stallViewsMethods } from './stall-views.js';
 import { crowded } from '../rules/conditions.js';
@@ -322,6 +323,7 @@ export class World extends Base {
   update(time, delta) {
     this.moveCouriers(delta);
     this.stallViews.forEach(v => { if (v.open && v.parts.length) this.spin(v, time); });
+    this.rideAlong(delta);
     this.serveQueues(delta);
     this.animatePeople(time);
     this.patrol(ui.state, time, delta);
@@ -400,4 +402,4 @@ export class World extends Base {
   }
 }
 
-Object.assign(World.prototype, crewMethods, patrolMethods, sceneMethods, groundMethods, lightMethods, movementMethods, effectsMethods, stallViewsMethods, queueMethods, lotMethods, landmarkMethods);
+Object.assign(World.prototype, crewMethods, patrolMethods, sceneMethods, groundMethods, lightMethods, movementMethods, effectsMethods, stallViewsMethods, queueMethods, lotMethods, landmarkMethods, rideMethods);

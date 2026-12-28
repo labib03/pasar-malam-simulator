@@ -2,7 +2,8 @@
 import { scenarioOf } from '../rules/scenario.js';
 import { DISPATCH } from '../rules/officers.js';
 import { MS_PER_MINUTE } from '../rules/offline.js';
-import { isMuted, isMusicOff, setNight, sfx } from '../audio.js';
+import { isMuted, isMusicOff, setMood, sfx } from '../audio.js';
+import { moodOf } from '../score.js';
 import { GOODS, ITEMS, OPEN } from '../rules/constants.js';
 import { INCIDENTS } from '../rules/incidents.js';
 import { opened } from './loader.js';
@@ -158,7 +159,8 @@ export const ui = {
   },
 
   sync() {
-    setNight(this.state.time >= OPEN);
+    const { incident, time } = this.state;
+    setMood(incident ? moodOf(incident.type, INCIDENTS[incident.type].chance) : time >= OPEN ? 'night' : 'day');
     this.hud();
     if (this.place === 'world') this.world.sync(this.state, this.selected);
     else this.market?.sync(this.state);
