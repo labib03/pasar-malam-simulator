@@ -1,6 +1,10 @@
 // Lonceng: semua yang sifatnya informasi (kabar, Koran Pagi, agenda, riwayat).
 import { MISSIONS } from '../rules/missions.js';
 import { morningNews } from '../rules/news.js';
+import { GOODS } from '../rules/constants.js';
+import { eventOn, upcoming } from '../rules/events.js';
+import { forecast, today } from '../rules/insights.js';
+import { payday } from '../rules/conditions.js';
 import { $, clock, rp } from './dom.js';
 import { agendaView } from './views/agenda.js';
 
@@ -11,8 +15,29 @@ const el = (tag, className, ...children) => {
   return node;
 };
 
-export const INBOX_TABS = [['inbox', 'Kabar'], ['koran', 'Koran Pagi'], ['agenda', 'Agenda']];
-const LOG_MAX = 30;
+export const INBOX_TABS = [['inbox', 'Kabar'], ['hari', 'Hari ini'], ['koran', 'Koran Pagi'], ['agenda', 'Agenda']];
+
+const percent = value => `${value > 1 ? '+' : '−'}${Math.round(Math.abs(value - 1) * 100)}%`;
+
+// Rincian dari baris cuaca di papan jam.
+function todayView(s) {
+  const t = today(s), pay = payday(s.day), buyers = forecast(s), now = eventOn(s.day), next = upcoming(s.day);
+  const panel = (title, ...children) => el('article', 'panel', el('h3', '', title), ...children);
+  const line = text => el('p', 'small', text);
+  const row = (name, value) => el('p', 'between small', el('span', '', name), el('strong', '', value));
+  return [
+    panel('Cuaca', line(`${t.weather.icon} ${t.weather.name}. ${t.weather.tip}`),
+      ...(t.wanted.length ? [line(`Paling dicari: ${t.wanted.map(w => `${GOODS[w.type].name} (${w.value}×)`).join(', ')}.`)] : [])),
+    panel('Kalender', line(pay === 'muda' ? 'Tanggal muda: dompet pembeli masih tebal.' : pay === 'tua' ? 'Tanggal tua: pembeli berhemat.' : 'Tanggal pertengahan: biasa saja.'),
+      ...(t.bazaar ? [line(`${t.bazaar.name}: ${t.bazaar.tip}`)] : []),
+      ...(t.tomorrow && t.tomorrow !== t.bazaar ? [line(`Besok: ${t.tomorrow.name}. ${t.tomorrow.tip}`)] : []),
+      line(now ? `Acara hari ini: ${now.name}. Cek persiapannya di tab Agenda.` : next ? `${next.event.name} ${next.ahead} hari lagi.` : 'Belum ada acara dekat.')),
+    panel('Pengaruh ke pembeli', ...(t.lines.length ? t.lines.map(f => row(f.name, percent(f.value))) : [line('Tidak ada pengaruh khusus.')])),
+    panel('Malam ini', row('Perkiraan pembeli', buyers.expected ? `${buyers.low}–${buyers.high}` : 'belum ada lapak buka'),
+      row('Jam buka', '17.00–23.00'), row('Paling ramai', `sekitar ${t.peak}.00`)),
+  ];
+}
+const LOG_MAX = 30, TOAST_MAX = 2, TOAST_MS = 5000;
 
 export const inboxMethods = {
   // shortcut: riwayat pesan hanya untuk sesi ini; simpan di state kalau pemain memintanya.
@@ -20,9 +45,26 @@ export const inboxMethods = {
 
   unread: true,
 
-  // Kejadian yang layak diingat: lewat sekilas, lalu tersimpan di lonceng.
+  // Satu tempat untuk semua pesan. Kabar diketuk untuk membuka lonceng, petunjuk cukup ditutup.
+  // Selama laporan atau konfirmasi terbuka ia menunggu.
+  toast(text, kind = 'news') {
+    const box = $('notices'), node = el('button', `toast ${kind}`, text);
+    node.onclick = () => { node.remove(); if (kind === 'news') this.select({ kind: 'inbox' }); };
+    // Petunjuk lama dan pesan yang sama diganti, supaya tidak menumpuk.
+    [...box.children].filter(o => o.textContent === text || (kind === 'hint' && o.classList.contains('hint'))).forEach(o => o.remove());
+    box.append(node);
+    while (box.children.length > TOAST_MAX) box.firstChild.remove();
+    const leave = () => {
+      if ($('popup').open || $('confirm').open) return setTimeout(leave, 1000);
+      node.classList.add('out');
+      setTimeout(() => node.remove(), 200);
+    };
+    setTimeout(leave, TOAST_MS);
+  },
+
+  // Kejadian yang layak diingat: muncul sebagai toast, lalu tersimpan di lonceng.
   notify(text) {
-    this.say(text);
+    this.toast(text);
     this.log = [{ text, at: `Hari ${this.state.day}, ${clock(this.state.time)}` }, ...this.log].slice(0, LOG_MAX);
     this.unread = !INBOX_TABS.some(([kind]) => kind === this.selected?.kind);
   },
@@ -34,7 +76,7 @@ export const inboxMethods = {
 
   inboxSheet(box, title, note, kind) {
     const s = this.state;
-    this.unread = false;
+    if (kind !== 'hari') this.unread = false;
     title('Kabar pasar');
     note('');
     this.tabs(box, INBOX_TABS);
@@ -43,6 +85,7 @@ export const inboxMethods = {
     box.append(wrap);
 
     if (kind === 'agenda') return wrap.append(...agendaView(s));
+    if (kind === 'hari') return wrap.append(...todayView(s));
     if (kind === 'koran') {
       const news = morningNews(s);
       return wrap.append(...(news.length ? news.map(n => el('article', 'panel', el('h3', '', n.title), el('p', 'small', n.text))) : [el('p', 'small', 'Hari ini tidak ada berita.')]));

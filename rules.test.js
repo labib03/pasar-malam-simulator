@@ -860,3 +860,79 @@ test('koran pagi: memuat cerita penyewa', () => {
   r.acceptTenant(s, 0, a.id, 'tetap');
   assert(r.morningNews(s).some(n => n.title.startsWith(a.name) && n.text === a.story[0]));
 });
+
+test('jadwal kejadian: 1-3 per malam, dua atau lebih selalu memuat peluang, tidak saling menimpa', () => {
+  let seed = 0.11;
+  const random = () => (seed = (seed * 9301 + 0.49297) % 1);
+  const sizes = new Set();
+  for (let n = 0; n < 300; n++) {
+    const plan = r.planNight(random);
+    sizes.add(plan.length);
+    if (plan.length > 1) assert(plan.some(p => p.chance));
+    plan.slice(1).forEach((p, i) => assert(p.at >= plan[i].at + r.INCIDENT_MINUTES));
+  }
+  assert.deepEqual([...sizes].sort(), [1, 2, 3]);
+});
+
+test('tiap kejadian punya pilihan bawaan gratis', () => {
+  const s = dayOfStalls(['nasgor', 'komidi', 'toilet']);
+  s.stock.nasi = 50;
+  Object.values(r.INCIDENTS).forEach(x => assert.equal(x.options(s).find(o => o.last)?.cost, 0, x.title));
+});
+
+test('borongan menjual stok, liputan video bisa gagal, dan hasilnya tersimpan', () => {
+  const s = dayOfStalls(['nasgor']);
+  const i = s.stalls.findIndex(Boolean), item = r.GOODS.nasgor.item;
+  s.stock[item] = 20;
+  const money = s.money;
+  s.incident = { type: 'borongan', until: s.time + 60 };
+  assert(r.resolve(s, 'porsi15'));
+  assert.equal(s.stock[item], 5);
+  assert(s.money > money && s.night.sold === 15 && s.night.revenue === s.money - money);
+  s.incident = { type: 'kreator', until: s.time + 60 };
+  assert(r.resolve(s, 'traktir', () => 0.99));
+  assert.equal(s.night.hot, -1);
+  s.incident = { type: 'kreator', until: s.time + 60 };
+  assert(r.resolve(s, 'traktir', () => 0));
+  assert.equal(s.night.hot, i);
+  s.night.plan = [{ at: 1100, chance: true }];
+  assert.deepEqual(r.load(JSON.stringify(s)).night, s.night);
+});
+
+test('promo memotong harga dan menambah ramai; kabar mulut ke mulut mengikuti kepuasan', () => {
+  const s = dayOfStalls(['esteh']);
+  const before = r.crowdPerHour(s, 2);
+  assert(r.promo(s));
+  assert(r.crowdPerHour(s, 2) > before);
+  s.stock.teh = 10;
+  s.time = r.OPEN + 1;
+  const sold = r.visit(s, () => 0.5);
+  assert.equal(sold.price, Math.round(s.stalls.find(Boolean).price * (1 - r.PROMO.off)));
+  assert.equal(r.load(JSON.stringify(s)).promo, true);
+  s.time = r.OPEN;
+  assert.equal(r.nextBuzz(0, { visitors: 10, soldOut: 0, pricey: 0, queued: 0 }), 0.5);
+  assert.equal(r.nextBuzz(0, { visitors: 10, soldOut: 5, pricey: 0, queued: 0 }), -0.5);
+  s.time = r.OPEN + 1;
+  assert(!r.promo(s), 'tidak bisa diubah setelah buka');
+});
+
+test('tamu istimewa hanya datang ke pasar yang dirawat, sekali semalam', () => {
+  const s = dayOfStalls(['nasgor'], { rep: 5, bersih: 100, warga: 100 });
+  const st = s.stalls.find(Boolean);
+  s.stock[r.GOODS.nasgor.item] = 50;
+  s.time = r.OPEN + 1;
+  const first = r.visit(s, () => 0);
+  assert(first.guest);
+  const next = r.visit(s, () => 0);
+  assert(next.guest && next.guest !== first.guest);
+  assert.equal(r.arrivingGuest({ ...s, rep: 3, warga: 50 }, st, () => 0), null);
+  assert.deepEqual(r.load(JSON.stringify(s)).night.guests, s.night.guests);
+});
+
+test('ringkasan hari ini: cuaca, tanggal, dan jualan yang dicari', () => {
+  const s = dayOfStalls(['esteh'], { weather: 'gerimis', day: 25 });
+  const t = r.today(s);
+  assert(t.crowd < 1);
+  assert(t.lines.some(f => f.name === 'Gerimis') && t.lines.some(f => f.name === 'Tanggal tua'));
+  assert.equal(t.wanted[0].type, 'cilok');
+});

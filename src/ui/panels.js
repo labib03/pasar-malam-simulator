@@ -1,6 +1,7 @@
 // Lembar Kelola, Karyawan, dan Kota.
 import { newState } from '../rules/state.js';
-import { factors, permitCost, powerCap, powerUse, renewPermit, rest } from '../rules/conditions.js';
+import { PROMO, factors, permitCost, powerCap, powerUse, promo, renewPermit, rest } from '../rules/conditions.js';
+import { GUESTS } from '../rules/guests.js';
 import { CLOSE, GOODS, MAX_LEVEL, OPEN } from '../rules/constants.js';
 import { POLICIES, bills, borrow, repay, togglePolicy } from '../rules/economy.js';
 import { LEGACY, canFestival, fundLegacy, startFestival } from '../rules/legacy.js';
@@ -36,6 +37,12 @@ export const panelsMethods = {
       meter('Sisa daya listrik', Math.max(0, 100 - (powerUse(s) / powerCap(s)) * 100), `${powerUse(s)}/${powerCap(s)} dipakai`));
     const list = factors(s, 2).map(f => `${f.name} ${f.value > 1 ? '+' : '−'}${Math.round(Math.abs(f.value - 1) * 100)}%`);
     wide('p', `Pengaruh ke pengunjung: ${list.join(', ') || 'tidak ada'}.`).classList.add('small');
+    wide('p', 'Tamu istimewa datang sesekali kalau pasarmu memenuhi syaratnya:').classList.add('small');
+    wide('ul', ...Object.values(GUESTS).map(g => Object.assign(document.createElement('li'), { textContent: `${g.name} (${g.efek}). Syarat: ${g.syarat}.` }))).classList.add('tips');
+    const sale = this.button(box, `${s.promo ? '✔ ' : ''}Promo malam ini`, () => this.act(promo(s), s.promo ? 'Promo dipasang untuk malam ini.' : 'Promo dibatalkan.'), 'wide policy');
+    sale.setAttribute('aria-pressed', s.promo);
+    sale.disabled = s.time >= OPEN || this.place !== 'world';
+    sale.append(Object.assign(document.createElement('small'), { textContent: `Semua harga dipotong ${Math.round(PROMO.off * 100)}%, pengunjung bertambah ${Math.round((PROMO.crowd - 1) * 100)}%. Siapkan stok lebih.` }));
     const todo = warnings(s);
     if (todo.length) wide('ul', ...todo.map(t => Object.assign(document.createElement('li'), { textContent: t }))).classList.add('tips');
     Object.entries(POLICIES).forEach(([key, p]) => {

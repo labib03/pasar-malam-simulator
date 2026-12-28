@@ -9,6 +9,7 @@ export * from './staff.js';
 export * from './legacy.js';
 export * from './night.js';
 export * from './incidents.js';
+export * from './guests.js';
 export * from './state.js';
 export * from './missions.js';
 export * from './simulation.js';

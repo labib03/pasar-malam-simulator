@@ -1,9 +1,8 @@
 // Panel atas: angka, peringatan, dan pelacak kiriman.
-import { payday, permitCost, permitDays, powerCap, powerUse, renewPermit } from '../rules/conditions.js';
+import { permitCost, permitDays, powerCap, powerUse, renewPermit } from '../rules/conditions.js';
 import { CLOSE, GOODS, ITEMS, MORNING, OPEN } from '../rules/constants.js';
 import { deliveryCost, saleValue } from '../rules/economy.js';
-import { forecast } from '../rules/insights.js';
-import { marketEventOn } from '../rules/market-events.js';
+import { forecast, today } from '../rules/insights.js';
 import { RANKS, atCap, levelOf } from '../rules/progress.js';
 import { INCIDENTS, resolve } from '../rules/incidents.js';
 import { LEGACY, inLastCity } from '../rules/legacy.js';
@@ -20,10 +19,11 @@ export const hudMethods = {
     $('clock').textContent = clock(s.time);
     $('day').textContent = `Hari ${s.day}, ${cityOf(s).name}`;
     $('now').style.left = `${((s.time - MORNING) / (CLOSE - MORNING)) * 100}%`;
-    const pay = payday(s.day);
-    const bazaar = marketEventOn(s.day);
-    $('weather').textContent = bazaar ? `${w.name}. ${bazaar.name}: ${bazaar.tip}` : `${w.name}${pay ? `, tanggal ${pay}` : ''}. ${w.tip}`;
-    $('weather').title = $('weather').textContent;
+    const { crowd } = today(s), pct = Math.round((crowd - 1) * 100);
+    const word = Object.assign(document.createElement('span'), { className: 'word', textContent: 'pembeli ' });
+    $('weather').replaceChildren(`${w.icon} ${w.name}`, ...(pct ? [' · ', word, `${pct > 0 ? '+' : '−'}${Math.abs(pct)}%`] : []), ' ›');
+    $('weather').title = 'Lihat rincian hari ini';
+    $('weather').onclick = () => this.select({ kind: 'hari' });
     this.career();
     $('money').textContent = rp(s.money);
     if (this.shownRep !== s.rep) {
@@ -127,9 +127,9 @@ export const hudMethods = {
     $('alerts').replaceChildren();
     if (s.incident) {
       const info = INCIDENTS[s.incident.type], card = document.createElement('div');
-      card.className = 'incident';
+      card.className = info.chance ? 'incident chance' : 'incident';
       const head = document.createElement('strong');
-      head.textContent = info.title;
+      head.textContent = `${info.chance ? 'Peluang: ' : ''}${info.title}`;
       card.append(head);
       info.options(s).forEach(o => this.button(card, `${o.label}${o.cost ? ` (${rp(o.cost)})` : ''}`, () => {
         const done = resolve(s, o.id);

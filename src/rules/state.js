@@ -6,6 +6,7 @@ import { MAX_BUILDERS } from './balai.js';
 import { AWARDS, DECORATIONS, xpFor } from './progress.js';
 import { need } from './events.js';
 import { INCIDENTS } from './incidents.js';
+import { GUESTS } from './guests.js';
 import { GRADES } from './legacy.js';
 import { TALLY, emptyDay, emptyNight } from './night.js';
 import { BLOCKS, BLOCK_SIZE, BH, BW, CITIES, LAYOUT, MOVE_BALAI, MOVE_REP, OLD_SIZE, PLOTS, WEATHER, cityOf, oldLotPrice } from './places.js';
@@ -37,7 +38,7 @@ export function moveCity(s) {
   Object.assign(s, {
     city: s.city + 1, money: carryOver(s), blocks: fresh.blocks, stalls: fresh.stalls,
     stock: fresh.stock, orders: [], night: fresh.night, lines: {}, traffic: {}, staff: [], help: null, profits: [], parking: false, won: false, incident: null, slow: null, rep: 3, time: MORNING,
-    bersih: 100, warga: 70, lelah: 0, libur: false, izin: s.day + IZIN_DAYS - 1,
+    bersih: 100, warga: 70, lelah: 0, libur: false, izin: s.day + IZIN_DAYS - 1, promo: false, buzz: 0,
   });
   s.today = emptyDay(s.money);
   s.last = null;
@@ -59,7 +60,7 @@ export const newState = () => ({
   blocks: BLOCKS.map((_, b) => b === 0), land: 2,
   stalls: Array(PLOTS).fill(null), stock: Object.fromEntries(Object.keys(ITEMS).map(k => [k, 0])),
   orders: [], night: emptyNight(), queue: 0, group: 1, lines: {}, traffic: {}, staff: [], help: null, legacy: 0, festival: false, ending: null,
-  bersih: 100, warga: 70, lelah: 0, libur: false, izin: IZIN_DAYS, tarif: 'resmi', policy: Object.fromEntries(Object.keys(POLICIES).map(k => [k, false])),
+  bersih: 100, warga: 70, lelah: 0, libur: false, promo: false, buzz: 0, izin: IZIN_DAYS, tarif: 'resmi', policy: Object.fromEntries(Object.keys(POLICIES).map(k => [k, false])),
   xp: 0, rank: 1, coins: 0, balai: 1, balaiWork: null, builders: 2, exam: false, examAfter: 0, eventsWon: 0, targets: 0, awards: [], decor: [],
   city: 0, branches: [], saham: {}, recipes: {}, profits: [], debt: 0, incident: null, slow: null, history: [], today: emptyDay(250000), last: null,
 });
@@ -70,6 +71,12 @@ export function loadNight(n) {
   return {
     ...counts(n),
     sesak: num(n?.sesak),
+    plan: (Array.isArray(n?.plan) ? n.plan : []).filter(p => Number.isFinite(p?.at) && typeof p.chance === 'boolean').slice(0, 3).map(p => ({ at: p.at, chance: p.chance })),
+    seen: (Array.isArray(n?.seen) ? n.seen : []).filter(k => Object.hasOwn(INCIDENTS, k)),
+    log: (Array.isArray(n?.log) ? n.log : []).filter(t => typeof t === 'string').slice(-6),
+    hot: Number.isInteger(n?.hot) && n.hot >= -1 && n.hot < PLOTS ? n.hot : -1,
+    lure: num(n?.lure),
+    guests: (Array.isArray(n?.guests) ? n.guests : []).filter(id => Object.hasOwn(GUESTS, id)),
     forecast: num(n?.forecast),
     hours: emptyNight().hours.map((_, h) => num(n?.hours?.[h])),
     stalls: Object.fromEntries(Object.entries(n?.stalls ?? {}).filter(([plot, row]) => plot < PLOTS && Object.hasOwn(GOODS, row?.type))
@@ -165,6 +172,7 @@ export function load(json) {
       awards: ids(s.awards, AWARDS), decor: ids(s.decor, DECORATIONS),
       ...common, time: Math.floor(s.time), stalls, city, debt: num(s.debt) ? s.debt : 0,
       bersih: meter(s.bersih, 100), warga: meter(s.warga, 70), lelah: meter(s.lelah, 0), libur: s.libur === true,
+      promo: s.promo === true, buzz: Number.isFinite(s.buzz) ? Math.min(1, Math.max(-1, s.buzz)) : 0,
       izin: num(s.izin) ? s.izin : s.day + IZIN_DAYS - 1, // save lama dapat izin baru
       tarif: Object.hasOwn(PARKIR, s.tarif) ? s.tarif : 'resmi',
       policy: Object.fromEntries(Object.keys(POLICIES).map(k => [k, s.policy?.[k] === true])),

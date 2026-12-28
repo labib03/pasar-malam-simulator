@@ -29,3 +29,10 @@ Disepakati 28 Desember 2026. Dikerjakan bertahap; tiap tahap dicoba dulu sebelum
 - **Penyewa:** Kios Sewa terbuka di Balai Lv3 (Rp1,5 juta). Tiga pelamar per hari, sewa tetap atau bagi hasil (15% lebih tinggi tetapi naik-turun dengan pengunjung), tawar naik 10% paling banyak 3 kali, kontrak 7 hari. Kios tanpa penyewa menghasilkan seperti dulu.
 - **Bursa:** 5 saham fiktif, pangkat 4, biaya 2% tiap transaksi, dividen tiap 7 hari, modal tertanam Rp1 juta (Balai Lv1) berlipat dua tiap level.
 - **Akibat yang diterima pemilik:** total pemasukan non-lapak bisa mencapai 65% laba lapak (25% + 40%), belum termasuk saham.
+
+## Kejadian malam dan penambah pembeli
+
+- 1–3 kejadian per malam mulai hari ke-3 (minimal 2 lapak); dua atau lebih selalu memuat satu peluang. Pilihan terakhir selalu gratis dan berlaku bila tidak dijawab dalam 60 menit game.
+- Promo malam ini: harga dipotong 15%, pengunjung +25%, peluang beli tetap dari harga pasang. Sasaran: laba kira-kira setara, penjualan dan EXP lebih banyak.
+- Kabar mulut ke mulut: −1..1, mengubah pengunjung paling banyak ±12%.
+- Tamu istimewa: hanya untuk pasar yang dirawat, tiap jenis sekali semalam (VIP pangkat 5 di luar itu). Sasaran: tambahan laba sekitar 10% pada pasar prima.

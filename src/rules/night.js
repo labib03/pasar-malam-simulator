@@ -85,7 +85,17 @@ export const TALLY = ['visitors', 'sold', 'revenue', 'soldOut', 'pricey', 'brows
 
 export const tally = () => Object.fromEntries(TALLY.map(k => [k, 0]));
 
-export const emptyNight = () => ({ ...tally(), sesak: 0, forecast: 0, hours: [0, 0, 0, 0, 0, 0], stalls: {} });
+// plan = jadwal kejadian, seen = yang sudah muncul, log = hasilnya, hot = lapak yang sedang diliput,
+// lure = sampai menit ke berapa seorang tamu menarik pembeli, guests = tamu istimewa yang sudah datang.
+export const emptyNight = () => ({ ...tally(), sesak: 0, forecast: 0, hours: [0, 0, 0, 0, 0, 0], stalls: {},
+  plan: [], seen: [], log: [], hot: -1, lure: 0, guests: [] });
+
+// Kabar dari mulut ke mulut: -1..1, separuh sisa kemarin dan separuh dari malam ini.
+export function nextBuzz(buzz, night) {
+  const unhappy = night.visitors ? (night.soldOut + night.pricey + night.queued) / night.visitors : null;
+  const tonight = unhappy === null ? 0 : Math.min(1, Math.max(-1, (0.225 - unhappy) / 0.125));
+  return Math.round((buzz + tonight) * 50) / 100;
+}
 
 export const emptyDay = money => ({ start: money, supplies: 0, invest: 0, refund: 0, bills: 0, loan: 0, other: 0, sahamBeli: 0, sahamJual: 0 });
 
@@ -108,12 +118,14 @@ export function advice(report) {
   if (looked >= 5 && looked >= report.visitors * 0.2) tips.push({ lost: 0, text: `${looked} pembeli cuma lihat-lihat. Turunkan harga sedikit (lihat tab Saran di Kelola), atau tingkatkan lapak supaya harga wajarnya naik.` });
   const spoiledValue = (report.spoiled ?? []).reduce((sum, x) => sum + x.value, 0);
   if (spoiledValue) tips.push({ lost: 0, text: `Bahan basi senilai Rp${spoiledValue.toLocaleString('id-ID')}. Beli bahan segar secukupnya, atau bangun Gudang Es.` });
-  if (report.incident) tips.push({ lost: 0, text: report.incident.text });
+  (report.log ?? []).forEach(text => tips.push({ lost: 0, text }));
   (report.notes ?? []).forEach(text => tips.push({ lost: 0, text }));
   (report.warnings ?? []).forEach(text => tips.push({ lost: 0, text }));
   if (report.agenda && !report.agenda.won) tips.push({ lost: 0, text: `${report.agenda.name}: persiapan belum lengkap, bonus terlewat.` });
   if (!report.visitors) tips.push({ lost: 0, text: 'Tidak ada pengunjung. Pastikan ada lapak sebelum jam 17.00.' });
   else if (!tips.length) tips.push({ lost: 0, text: 'Tidak ada yang kecewa. Saatnya menambah atau meningkatkan lapak.' });
+  if (report.buzz > 0) tips.push({ text: 'Pengunjung pulang puas: kabarnya menyebar, besok lebih ramai.' });
+  if (report.buzz < 0) tips.push({ text: 'Banyak yang kecewa: kabarnya menyebar, besok lebih sepi.' });
   return tips.map(t => t.text);
 }
 
@@ -147,6 +159,7 @@ export function closeNight(s, random, events, away = false) {
     if (lost) spoiled.push({ item: k, qty: lost, value: lost * marketPrice(k, s.day) });
   });
   if (s.incident) resolve(s, INCIDENTS[s.incident.type].options(s).find(o => o.last).id);
+  s.buzz = nextBuzz(s.buzz, night);
   const noCleaner = night.visitors > 20 && stallCount(s) >= FACILITY_MIN_STALLS && !has(s, 'sampah');
   if (noCleaner || s.bersih < 35) s.rep = Math.max(1, s.rep - 0.5);
   const event = eventOn(s.day);
@@ -210,7 +223,7 @@ export function closeNight(s, random, events, away = false) {
   const { start, supplies, invest, refund, bills: spent, loan, other: extra, sahamBeli, sahamJual } = s.today;
   const report = {
     kind: 'close', day: s.day, ...night, rows, spoiled, mission: done, last: s.last,
-    rep: s.rep, repChange: s.rep - before,
+    rep: s.rep, repChange: s.rep - before, buzz: s.buzz,
     ending, agenda, xp, levels, exam, target, reviews: opinions, debt: s.debt, notes, libur: s.libur, warnings: warnings(s),
     kondisi: { bersih: Math.round(s.bersih), warga: Math.round(s.warga), lelah: Math.round(s.lelah), izin: permitDays(s) - 1 },
     money: { start, end: s.money, supplies, invest, refund, bills: spent, loan, branches, other: extra, sahamBeli, sahamJual,
@@ -240,6 +253,7 @@ export function closeNight(s, random, events, away = false) {
   s.traffic = {};
   s.slow = null;
   s.libur = false;
+  s.promo = false;
   deliver(s, clockOf(s), events);
   advanceWork(s, MORNING + 1440 - CLOSE, events); // tukang tetap bekerja semalaman
   const roll = random();

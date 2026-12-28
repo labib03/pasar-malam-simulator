@@ -2,7 +2,10 @@
 import { UNLOCK, buildBlock, upgradeBlock } from './balai.js';
 import { FAIR_BY_LEVEL, FACILITY_MIN_STALLS, GOODS, ITEMS, OPEN, PATIENCE } from './constants.js';
 import { buyChance, wholesale } from './economy.js';
-import { marketFactor } from './market-events.js';
+import { marketEventOn, marketFactor } from './market-events.js';
+import { factors } from './conditions.js';
+import { eventCrowd } from './events.js';
+import { HOUR_WEIGHT, WEATHER, cityOf } from './places.js';
 import { freeSlot, spotFor } from './land.js';
 import { crowdPerHour, stallWeights } from './simulation.js';
 import { buildCost, fairPrice, has, isOpen, isStall, stallCount, upgradeCost } from './stalls.js';
@@ -14,6 +17,19 @@ export function forecast(s) {
   for (let hour = 0; hour < 6; hour++) expected += crowdPerHour(s, hour);
   expected = Math.round(expected);
   return { expected, low: Math.floor(expected * 0.88), high: Math.ceil(expected * 1.12) };
+}
+
+// Ringkasan hari ini: cuaca, tanggal, event, jualan yang dicari, dan semua pengaruh ke jumlah pembeli.
+export function today(s) {
+  const weather = WEATHER[s.weather], bazaar = marketEventOn(s.day);
+  const all = factors(s, 2);
+  const lines = [{ name: weather.name, value: weather.crowd }, { name: bazaar?.name, value: marketFactor(s.day, 'crowd') }, ...all].filter(f => f.value !== 1);
+  // Dampak yang berasal dari harinya sendiri, bukan dari keadaan pasar pemain.
+  const pay = all.find(f => f.name.startsWith('Tanggal'))?.value ?? 1;
+  const wanted = Object.entries({ ...cityOf(s).demand, ...weather.demand }).sort((a, b) => b[1] - a[1]).map(([type, value]) => ({ type, value }));
+  return { weather, bazaar, tomorrow: marketEventOn(s.day + 1), lines, wanted,
+    crowd: weather.crowd * marketFactor(s.day, 'crowd') * pay * eventCrowd(s),
+    peak: 17 + HOUR_WEIGHT.indexOf(Math.max(...HOUR_WEIGHT)) };
 }
 
 // Perkiraan peminat tiap bahan malam ini.

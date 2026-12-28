@@ -46,6 +46,15 @@ export function rest(s) {
   return true;
 }
 
+// Promo malam ini: semua harga dipotong, pengunjung bertambah. Dipilih sebelum buka.
+export const PROMO = { off: 0.15, crowd: 1.25 }, BUZZ_CROWD = 0.12;
+
+export function promo(s) {
+  if (s.time >= OPEN) return false;
+  s.promo = !s.promo;
+  return true;
+}
+
 // Semua yang menaik-turunkan jumlah pengunjung pada jam tertentu; dipakai aturan dan panel.
 export function factors(s, hour = 2) {
   const list = [], add = (name, value) => value !== 1 && list.push({ name, value });
@@ -53,6 +62,8 @@ export function factors(s, hour = 2) {
   add(cityOf(s).name, cityOf(s).crowd);
   add('Acara', eventCrowd(s));
   if (s.festival) add('Festival Akbar', 2);
+  if (s.promo) add('Promo malam ini', PROMO.crowd);
+  if (s.buzz) add('Kabar mulut ke mulut', 1 + BUZZ_CROWD * s.buzz);
   if (has(s, 'panggung')) add('Panggung hiburan', 1.1);
   if (hour >= 3 && missing('toilet')) add('Tidak ada toilet', 0.75);
   if (hour <= 1 && missing('mushola')) add('Tidak ada mushola', 0.8);

@@ -6,6 +6,7 @@ import { ui } from '../core.js';
 import { goodFrame, icon, meter, rp } from '../dom.js';
 import { agendaView } from './agenda.js';
 import { RANKS, levelOf } from '../../rules/progress.js';
+import { GUESTS } from '../../rules/guests.js';
 
 export function reportView(e) {
   const el = (tag, className, ...children) => {
@@ -107,6 +108,7 @@ export function reportView(e) {
     e.exam && el('p', 'badge', e.exam.passed ? `Lulus Malam Ujian! Pangkat ${e.exam.rank}: ${RANKS[e.exam.rank - 1]}` : 'Belum lulus Malam Ujian. Coba lagi 3 hari lagi.'),
     e.target && el('p', 'badge', `Target harian tercapai: +${rp(e.target.money)}${e.target.coins ? `, +${e.target.coins} koin` : ''}`),
     ...e.awards.map(name => el('p', 'badge', `Pencapaian: ${name}`)),
+    ...e.guests.map(id => el('p', 'badge', `Tamu istimewa: ${GUESTS[id].name} mampir.`)),
   ].filter(Boolean);
   if (bonus.length) right.prepend(panel('Kabar juragan', ...bonus));
   if (e.reviews.length) right.append(panel('Kata pembeli', el('ul', 'tips', ...e.reviews.map(r => el('li', '', `${'★'.repeat(r.stars)}${'☆'.repeat(5 - r.stars)} ${r.text}`)))));

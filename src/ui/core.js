@@ -3,6 +3,7 @@ import { MS_PER_MINUTE } from '../rules/offline.js';
 import { isMuted, sfx } from '../audio.js';
 import { GOODS, ITEMS, OPEN } from '../rules/constants.js';
 import { INCIDENTS } from '../rules/incidents.js';
+import { GUESTS } from '../rules/guests.js';
 import { claim } from '../rules/missions.js';
 import { BH, BW, blockOf } from '../rules/places.js';
 import { freeSlot, sizeOfType } from '../rules/land.js';
@@ -37,10 +38,9 @@ export const ui = {
     setInterval(() => this.beat(100), 100);
   },
 
+  // Petunjuk atau balasan atas tindakan: hanya yang terbaru, tidak disimpan di lonceng.
   say(text) {
-    $('message').textContent = text;
-    clearTimeout(this.sayTimer);
-    this.sayTimer = setTimeout(() => { $('message').textContent = ''; }, 6000);
+    this.toast(text, 'hint');
   },
 
   // Jam berhenti saat dijeda, laporan terbuka, atau tab disembunyikan.
@@ -59,7 +59,12 @@ export const ui = {
     events.forEach(e => {
       if (e.kind === 'visit') {
         if (world) this.world.visit(e, this.speed || 1);
-        if (e.vip) { this.say(`Pembeli VIP memborong: +${rp(e.price)}!`); sfx('coin'); }
+        if (e.guest) {
+          const g = GUESTS[e.guest];
+          this.notify(`${g.name} datang, ${g.efek}!`);
+          if (world) this.world.celebrate(e.plot, `${g.name}!`);
+          sfx('fanfare');
+        } else if (e.vip) { this.say(`Pembeli VIP memborong: +${rp(e.price)}!`); sfx('coin'); }
         else if (e.price && Math.random() < 0.15) sfx('coin');
       } else if (e.kind === 'delivery') {
         const text = `+${e.qty} ${ITEMS[e.item].icon} diantar`;

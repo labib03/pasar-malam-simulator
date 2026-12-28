@@ -22,8 +22,10 @@ Siang: belanja bahan, bangun, atur harga. 17.00–23.00: pasar buka, pembeli dat
 | Penutupan malam, biaya, laporan, riwayat | `src/rules/night.js` | `src/ui/views/report.js`, `src/ui/views/history.js` | hampir semua; field baru di `night` harus masuk `TALLY` atau `loadNight` |
 | Kondisi: kebersihan, warga, listrik, izin, bising, keramaian | `src/rules/conditions.js` | `src/ui/hud.js`, `src/ui/panels.js` | fasilitas, kebijakan, faktor pembeli, kejadian |
 | Acara terjadwal | `src/rules/events.js` | `src/ui/views/agenda.js`, `src/game/effects.js` | pakaian 17 Agustus, hadiah, syarat ujian, stok |
+| Tamu istimewa (dan VIP pangkat 5) | `src/rules/guests.js`, `visit` di `simulation.js` | `src/ui/core.js`, `src/ui/panels.js` (Kelola) | kebersihan, warga, reputasi, kabar mulut ke mulut; dihitung sebagai `vip` untuk EXP; `night.guests` di `loadNight` |
+| Promo malam ini, kabar mulut ke mulut | `promo`, `factors` di `conditions.js`; `nextBuzz` di `night.js` | `src/ui/panels.js`, saran laporan | ramalan (lewat `factors`), harga di `visit`, direset tiap tutup / pindah kota |
 | Event pasar (harga, daya beli, keramaian) | `src/rules/market-events.js` | `hud.js`, lembar Saran | harga grosir, peluang beli, keramaian; ditentukan dari nomor hari |
-| Kejadian mendadak | `src/rules/incidents.js` | `hud.js`, `effects.js` | kondisi, uang, pakaian saat hujan |
+| Kejadian mendadak: 1–3 per malam, peluang dan masalah | `src/rules/incidents.js` (`planNight`, `pickIncident`) | `hud.js`, `effects.js` | kondisi, uang, stok (borongan), kelaikan wahana, QRIS, posko, pakaian saat hujan; jadwal tersimpan di `night.plan` |
 | Karyawan | `src/rules/staff.js` | `src/ui/panels.js`, `world.js` | layanan, kelelahan, upah, level karyawan |
 | Misi | `src/rules/missions.js` | kartu samping | urutan tersimpan di `s.mission`: **tambahkan di akhir**, jangan disisipkan |
 | Kota, cabang, warisan, Festival | `src/rules/places.js`, `state.js`, `src/rules/legacy.js` | `panels.js`, `src/ui/views/screens.js` | target, harga komplek, modal bawaan, syarat pangkat |
@@ -32,6 +34,7 @@ Siang: belanja bahan, bangun, atur harga. 17.00–23.00: pasar buka, pembeli dat
 | Bursa Pasar (saham fiktif) | `src/rules/stocks.js` | `src/ui/bursa.js` | event pasar, pangkat 4, batas modal ikut Balai, `today.sahamBeli/sahamJual` di laporan, dividen di `night.js`, dicairkan saat pindah kota |
 | Koran Pagi | `src/rules/news.js` (diturunkan, tidak disimpan) | `src/ui/inbox.js` | event pasar, acara, bursa, cerita penyewa |
 | HUD: Perlu tindakan, lonceng, Sedang berjalan, menu bawah | tidak punya aturan | `index.html`, `src/ui/hud.js`, `src/ui/inbox.js`, `core.js` (`tabs`) | setiap lembar baru harus punya tempat di menu bawah atau tab; teks bantuan yang menyebut nama menu |
+| Pesan (toast kiri bawah) dan ringkasan "Hari ini" | `today` di `insights.js` | `src/ui/inbox.js` (`toast`, `notify`, tab Hari ini), baris cuaca di `hud.js` | `say` = petunjuk (tidak disimpan), `notify` = kabar (masuk lonceng); cuaca, tanggal, event pasar, acara, `factors` |
 | NPC: jalan, antrean, pakaian, kurir | tidak memengaruhi aturan | `src/game/base.js`, `src/game/crowd.js`, `src/game/movement.js`, `queue.js` | rute, cuaca, acara |
 
 ## Berkas pendukung

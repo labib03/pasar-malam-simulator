@@ -13,7 +13,7 @@
     <div class="tb-time board">
       <p class="tb-when"><strong id="clock"></strong><span id="day"></span></p>
       <div id="timeline" aria-hidden="true"><i class="market"></i><i id="now"></i></div>
-      <p id="weather" class="sub"></p>
+      <button id="weather" class="sub"></button>
     </div>
     <div class="speeds board" role="group" aria-label="Kecepatan waktu">
       <button data-speed="0" aria-label="Jeda" data-icon="pause"></button>
@@ -59,9 +59,7 @@
     <button id="mute" aria-label="Suara hidup atau mati"></button>
   </nav>
 
-  <div id="toasts">
-    <p id="message" aria-live="polite"></p>
-  </div>
+  <div id="notices" role="status"></div>
 
   <section id="sheet" hidden>
     <div class="sheet-head"><h2 id="title"></h2><button id="close" aria-label="Tutup" data-icon="close"></button></div>

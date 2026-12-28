@@ -55,3 +55,15 @@ Rancangan game, bukan dari riset. Di Hong Kong: tiga proyek warisan (Yayasan Ped
 | Penyewa jangkar membayar sewa lebih rendah karena mendatangkan pengunjung; kepergiannya merugikan tetangga | [Choi, Jarrow, Lebret & Liu 2023, draf](https://haas.berkeley.edu/wp-content/uploads/Co_tenancy_Paper_Choi_Jarrow_Lebret_Liu.pdf) [abstrak dan pendahuluan] | Penyewa yang meramaikan pasar menawar sewa lebih murah |
 | Pendapatan pedagang dipengaruhi lokasi, modal, jenis dagangan | [Skripsi Pasar Ketapang](https://repository.ar-raniry.ac.id/id/eprint/24014/1/Fera%20Agustina%2C%20160604036%2C%20FEBI%2C%20IE%2C%20082370533991.pdf) [ringkasan] | Sewa tetap dihitung dari keramaian semalam dan level kios |
 | Simulasi trading dengan pop-up soal diversifikasi dan overtrading menaikkan literasi sekitar 0,5 SD, lebih tinggi daripada tanpa pop-up (704 mahasiswa, kertas kerja belum ditelaah) | [Iannotta, Hartinger & Agasisti 2026](https://download.uni-mainz.de/RePEc/pdf/Discussion_Paper_2603.pdf) [abstrak] | Lima saham berbeda pemicu, biaya transaksi, batas modal, peringatan bahwa harga bisa turun |
+
+## Kejadian malam dan penambah pembeli
+
+| Temuan | Sumber | Mekanik di game |
+|---|---|---|
+| Toko depan dan tengah paling sering disinggahi; antrean dan proses memasak yang terlihat menarik orang berhenti | [Chiou & Bayer 2021, Shida Night Market](https://mdpi.com/2071-1050/13/14/8015) [sebagian; satu ruas jalan, satu malam] | Posisi dekat gerbang dan antrean (sudah ada). Demo masak belum dibuat |
+| Motivasi belanja berhubungan dengan kepuasan, dan kepuasan dengan niat datang lagi | [Studi Shilin](https://francis-press.com/papers/1525) [abstrak] | Kabar mulut ke mulut |
+| Ketidakpastian hasil menambah rasa tegang; keputusan terasa bermakna bila akibatnya terlihat | [Teori ketidakpastian](https://www.researchgate.net/publication/335319408_The_Role_of_Uncertainty_in_Moment-to-Moment_Player_Motivation_A_Grounded_Theory) [ringkasan] | Pilihan berisiko (liputan video), hasil kejadian ditampilkan |
+| Pengaruh tekanan waktu terhadap kesenangan tidak konsisten | [Time pressure as design element](https://www.researchgate.net/publication/302074265_Time_Pressure_as_Video_Game_Design_Element_and_Basic_Need_Satisfaction) [ringkasan] | Tanpa hitung mundur yang terlihat |
+| Promo berbatas waktu hasilnya campuran (toko daring) | [Limited-time scarcity](https://www.tandfonline.com/doi/full/10.1080/09593969.2022.2098360) [ringkasan] | Promo malam ini: potongan harga sebagai biaya, bukan untung pasti |
+
+Tidak ditemukan bukti kuat bahwa hiburan langsung menambah pengunjung pasar. Tamu istimewa adalah rancangan game, bukan temuan riset.

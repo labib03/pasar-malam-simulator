@@ -1,13 +1,81 @@
 // Kejadian mendadak.
 import { IZIN_DAYS, overload, permitCost, permitDays } from './conditions.js';
-import { CLOSE, GOODS, clamp } from './constants.js';
-import { pay } from './economy.js';
+import { CLOSE, GOODS, clamp, isRide } from './constants.js';
+import { pay, wholesale } from './economy.js';
+import { tally } from './night.js';
 import { has, isStall, stallCount } from './stalls.js';
 
 // ---------- kejadian mendadak ----------
 export const INCIDENT_MINUTES = 60;
+// Jam mulai jendela kejadian (18.15, 19.45, 21.15), supaya tidak saling menimpa.
+const SLOTS = [1095, 1185, 1275], ORDER_DISCOUNT = 0.95;
+
+const foodStalls = s => s.stalls.map((st, plot) => ({ st, plot })).filter(({ st }) => isStall(st) && !st.work && GOODS[st.type].food);
+// Lapak makanan andalan: level tertinggi, lalu yang paling depan.
+const star = s => foodStalls(s).sort((a, b) => b.st.level - a.st.level)[0];
+const bulk = s => foodStalls(s).find(({ st }) => s.stock[GOODS[st.type].item] >= 15);
+const stuck = s => s.stalls.findIndex(st => st && !st.work && isRide(st.type) && st.kondisi < 60);
+
+// Jadwal malam ini: 1 sampai 3 kejadian; kalau dua atau lebih, salah satunya pasti peluang.
+export function planNight(random) {
+  const count = 1 + Math.floor(random() * 3);
+  const slots = [...SLOTS];
+  while (slots.length > count) slots.splice(Math.floor(random() * slots.length), 1);
+  const lucky = count > 1 ? Math.floor(random() * count) : random() < 0.5 ? 0 : -1;
+  return slots.map((at, n) => ({ at: at + Math.floor(random() * 30), chance: n === lucky }));
+}
+
+// Kejadian untuk satu jadwal: sesuai jenisnya, tidak mengulang yang sudah terjadi malam ini.
+export function pickIncident(s, chance, random) {
+  const open = Object.keys(INCIDENTS).filter(k => !s.night.seen.includes(k) && (INCIDENTS[k].when?.(s) ?? true));
+  const wanted = open.filter(k => !!INCIDENTS[k].chance === chance);
+  const pool = wanted.length ? wanted : open;
+  return pool[Math.floor(random() * pool.length)] ?? null;
+}
 
 export const INCIDENTS = {
+  // ---------- peluang ----------
+  rombongan: { chance: true, title: 'Rombongan bus wisata mampir', options: s => [
+    { id: 'sewa', label: 'Sewa tenaga tambahan', cost: 40000 * (s.city + 1), rep: 0, slow: 1.6, help: { speed: 0.7 }, text: 'Rombongan terlayani cepat dan pasar penuh sejam.' },
+    { id: 'terima', label: 'Layani seadanya', cost: 0, rep: 0, slow: 1.4, text: 'Pasar penuh sejam; antrean ikut memanjang.' },
+    { id: 'lewat', label: 'Arahkan ke tempat lain', cost: 0, rep: 0, text: 'Rombongan lanjut jalan.', last: true },
+  ] },
+  kreator: { chance: true, title: 'Pembuat video ingin meliput satu lapak', when: s => !!star(s), options: s => [
+    { id: 'traktir', label: `Traktir di lapak ${GOODS[star(s)?.st.type]?.name ?? 'makanan'}`, cost: 15000 * (s.city + 1), rep: 0.5, hot: star(s)?.plot, odds: 0.7,
+      text: 'Videonya ramai ditonton: lapak itu diserbu sampai tutup.', failText: 'Videonya sepi penonton. Setidaknya ia kenyang.' },
+    { id: 'tolak', label: 'Tolak dengan sopan', cost: 0, rep: 0, text: 'Ia mencari liputan di tempat lain.', last: true },
+  ] },
+  pengamen: { chance: true, title: 'Grup pengamen minta tampil', options: s => [
+    { id: 'besar', label: 'Beri panggung dan pengeras suara', cost: 30000 * (s.city + 1), rep: 0, slow: 1.3, warga: -4, text: 'Pengunjung berdatangan; sebagian warga mengeluh bising.' },
+    { id: 'kecil', label: 'Tampil tanpa pengeras suara', cost: 15000 * (s.city + 1), rep: 0, slow: 1.12, warga: 2, text: 'Suasana jadi hangat dan warga ikut senang.' },
+    { id: 'tolak', label: 'Belum bisa malam ini', cost: 0, rep: 0, text: 'Mereka pamit.', last: true },
+  ] },
+  borongan: { chance: true, title: 'Ada pesanan borongan untuk hajatan', when: s => !!bulk(s), options: s => {
+    const found = bulk(s), name = GOODS[found?.st.type]?.name;
+    return [
+      ...(found ? [15, 8].map(qty => ({ id: `porsi${qty}`, label: `Terima ${qty} porsi ${name} (harga potong 5%)`, cost: 0, rep: qty > 8 ? 0.5 : 0, order: { plot: found.plot, qty }, text: `${qty} porsi ${name} terjual sekaligus.` })) : []),
+      { id: 'tolak', label: 'Tolak, stok untuk pengunjung', cost: 0, rep: 0, text: 'Stok aman untuk pengunjung.', last: true },
+    ];
+  } },
+  // ---------- masalah ----------
+  pingsan: { title: 'Seorang pengunjung pingsan', options: s => [
+    ...(has(s, 'posko') ? [{ id: 'posko', label: 'Bawa ke Posko Medis', cost: 0, rep: 0.5, text: 'Ditangani cepat dan pulang dengan selamat.' }] : []),
+    { id: 'ojek', label: 'Antar ke klinik', cost: 35000 * (s.city + 1), rep: 0, text: 'Sampai di klinik, keluarganya berterima kasih.' },
+    { id: 'kipas', label: 'Kipasi di pinggir lapak', cost: 0, rep: -0.5, slow: 0.8, text: 'Lama siumannya; pengunjung cemas.', last: true },
+  ] },
+  air: { title: 'Air bersih mati', when: s => has(s, 'toilet') || has(s, 'wastafel'), options: s => [
+    { id: 'tangki', label: 'Pesan mobil tangki', cost: 40000 * (s.city + 1), rep: 0, text: 'Air mengalir lagi.' },
+    { id: 'tutup', label: 'Tutup toilet sementara', cost: 0, rep: 0, slow: 0.75, text: 'Sebagian pengunjung pulang lebih cepat.', last: true },
+  ] },
+  macet: { title: 'Wahana berhenti di tengah putaran', when: s => stuck(s) >= 0, options: s => [
+    { id: 'teknisi', label: 'Panggil teknisi', cost: 60000 * (s.city + 1), rep: 0, fix: stuck(s), text: 'Penumpang turun dengan aman dan wahana diperbaiki.' },
+    { id: 'manual', label: 'Putar manual pelan-pelan', cost: 0, rep: -0.5, slow: 0.8, text: 'Penumpang turun, tapi penonton ragu mencoba.' },
+    { id: 'tunggu', label: 'Tunggu mesin dingin', cost: 0, rep: -1, warga: -8, text: 'Penumpang terjebak lama. Keluhan menyebar.', last: true },
+  ] },
+  palsu: { title: 'Uang palsu beredar', when: s => s.day > 3 && !s.policy.qris, options: s => [
+    { id: 'alat', label: 'Beli alat periksa uang', cost: 25000 * (s.city + 1), rep: 0, text: 'Uang palsu ketahuan sebelum merugikan.' },
+    { id: 'biar', label: 'Terima saja', cost: 0, rep: 0, lose: 30000 * (s.city + 1), text: 'Beberapa lembar ternyata palsu. Kebijakan QRIS mencegah ini.', last: true },
+  ] },
   anak: { title: 'Seorang anak terpisah dari keluarganya', options: s => [
     ...(has(s, 'info') ? [{ id: 'umumkan', label: 'Umumkan lewat pos informasi', cost: 0, rep: 0.5, text: 'Orang tuanya langsung datang. Anak itu pulang dengan selamat.' }] : []),
     { id: 'cari', label: 'Cari keluarganya keliling pasar', cost: 0, rep: 0, text: 'Setelah berkeliling, keluarganya ketemu. Anak itu selamat.' },
@@ -57,17 +125,35 @@ export const INCIDENTS = {
   ] },
 };
 
-export function resolve(s, id) {
+// Pesanan borongan dicatat seperti penjualan biasa.
+function sellBulk(s, { plot, qty }) {
+  const st = s.stalls[plot], item = GOODS[st.type].item, paid = Math.round(st.price * ORDER_DISCOUNT) * qty;
+  if (s.stock[item] < qty) return false;
+  const row = (s.night.stalls[plot] ??= { type: st.type, ...tally() });
+  s.stock[item] -= qty;
+  s.money += paid;
+  for (const [key, amount] of [['visitors', qty], ['sold', qty], ['revenue', paid], ['cost', wholesale(s, item) * qty]]) {
+    s.night[key] += amount;
+    row[key] += amount;
+  }
+  return true;
+}
+
+export function resolve(s, id, random = Math.random) {
   if (!s.incident) return null;
   const options = INCIDENTS[s.incident.type].options(s);
-  const choice = options.find(o => o.id === id);
-  if (!choice || !(choice.cost === 0 || pay(s, choice.cost, 'bills'))) return null;
+  let choice = options.find(o => o.id === id);
+  if (!choice || (choice.order && !sellBulk(s, choice.order)) || !(choice.cost === 0 || pay(s, choice.cost, 'bills'))) return null;
+  if (choice.odds && random() >= choice.odds) choice = { ...choice, rep: 0, hot: undefined, text: choice.failText };
+  if (choice.hot !== undefined) s.night.hot = choice.hot;
+  if (choice.fix !== undefined) s.stalls[choice.fix].kondisi = 80;
+  if (choice.lose) pay(s, Math.min(s.money, choice.lose), 'bills');
   s.rep = Math.min(5, Math.max(1, s.rep + choice.rep));
   if (choice.slow !== undefined) s.slow = { until: choice.until ?? s.time + 60, factor: choice.slow };
   s.warga = clamp(s.warga + (choice.warga ?? 0));
   if (choice.help) s.help = { until: s.time + 60, ...choice.help };
   if (choice.izin) s.izin = s.day - 1 + IZIN_DAYS;
-  s.night.incident = { type: s.incident.type, text: choice.text };
+  s.night.log = [...s.night.log, choice.text].slice(-6);
   s.incident = null;
   return choice;
 }

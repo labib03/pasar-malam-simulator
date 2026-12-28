@@ -73,6 +73,9 @@ export const effectsMethods = {
     const SCENES = {
       kebakaran: [null, '!  Kebakaran'], korsleting: [null, '⚡ Kabel panas'], antrean: [null, '!  Antrean mengular'],
       anak: ['walker3_', '?  Anak terpisah'], copet: ['walker2_', '!  Copet'],
+      rombongan: ['walker5_', '★  Rombongan wisata'], kreator: ['walker1_', '★  Pembuat video'],
+      pengamen: ['walker4_', '♪  Pengamen'], borongan: ['walker6_', '★  Pesanan borongan'],
+      pingsan: ['walker0_', '!  Ada yang pingsan'], air: [null, '!  Air mati'], macet: [null, '!  Wahana macet'], palsu: ['walker7_', '!  Uang palsu'],
       preman: ['npc_preman', '!  Preman'], razia: ['npc_satpol', '!  Razia izin'], warga: ['npc_warga', '!  Warga protes'],
     };
     if (!SCENES[this.incidentType]) return;
@@ -80,7 +83,7 @@ export const effectsMethods = {
     const stall = this.stallViews.find(v => GOODS[v.type].fire);
     const fire = this.incidentType === 'kebakaran' && stall;
     const at = fire ? { x: stall.p.x, y: stall.p.y - 40 } : iso(9, 10.5); // di lorong depan blok pertama, tidak tertutup gapura
-    const mark = this.label(at.x, at.y - 76, text, '#ffffff', '#c4402f', 15);
+    const mark = this.label(at.x, at.y - 76, text, '#ffffff', text.startsWith('!') || text.startsWith('⚡') || text.startsWith('?') ? '#c4402f' : '#2f7d4a', 15);
     this.incidentMarks = [mark];
     if (!still) this.tweens.add({ targets: mark, y: mark.y - 6, duration: 360, yoyo: true, repeat: -1 });
     if (fire) {

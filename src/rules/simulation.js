@@ -1,12 +1,13 @@
 // Jalannya waktu dan kunjungan pembeli. Waktu dihitung dalam menit sejak 00.00.
-import { CROWD_WINDOW, RAZIA_AT, crowded, factors, patience, permitDays, pull } from './conditions.js';
+import { CROWD_WINDOW, PROMO, RAZIA_AT, crowded, factors, patience, permitDays, pull } from './conditions.js';
 import { CLOSE, DELUXE_LEVEL, GOODS, OPEN, clamp } from './constants.js';
 import { marketFactor } from './market-events.js';
 import { marketPerk, perk } from './perks.js';
 import { tenantBonus } from './tenants.js';
 import { decorBonus, rankBonus } from './progress.js';
 import { buyChance, clockOf, deliver, wholesale } from './economy.js';
-import { INCIDENTS, INCIDENT_MINUTES, resolve } from './incidents.js';
+import { INCIDENTS, INCIDENT_MINUTES, pickIncident, planNight, resolve } from './incidents.js';
+import { GUESTS, LURE_CROWD, arrivingGuest } from './guests.js';
 import { closeNight, tally } from './night.js';
 import { restock } from './offline.js';
 import { HOUR_WEIGHT, WEATHER, blockOf, cityOf } from './places.js';
@@ -21,7 +22,7 @@ export function stallWeights(s, open) {
     return (1 + 0.3 * (o.level - 1)) * (1 + perk(o, 'laris')) * (weather.demand[o.type] ?? 1) * (cityOf(s).demand[o.type] ?? 1) * pull(s, i) *
       (queue > 0 && queue <= patience(s) ? 1.1 : 1) * // antrean pendek terlihat laris
       (1 + 0.1 * skillAt(s, i, 'ramah')) * (crowded(s, blockOf(i)) ? 0.6 : 1) * // orang menghindari blok sesak
-      (GOODS[o.type].food && o.kondisi < 45 ? 0.6 : 1);
+      (GOODS[o.type].food && o.kondisi < 45 ? 0.6 : 1) * (s.night.hot === i ? 1.6 : 1);
   });
 }
 
@@ -51,6 +52,8 @@ export function visit(s, random) {
   event.wait = wait;
   event.servers = servers(st);
   count('visitors');
+  // Promo hanya menambah pengunjung; peluang beli tetap dari harga pasang, supaya untungnya tidak berlipat.
+  const price = s.promo ? Math.round(st.price * (1 - PROMO.off)) : st.price;
   const block = blockOf(plot), stuck = crowded(s, block);
   if (stuck) s.night.sesak++;
   s.traffic[block] = [...(s.traffic[block] ?? []).filter(t => t > s.time - CROWD_WINDOW), s.time];
@@ -65,15 +68,23 @@ export function visit(s, random) {
     if (GOODS[st.type].food) st.kondisi = clamp(st.kondisi - 0.25 * (has(s, 'wastafel') ? 0.5 : 1) * (s.policy.latih ? 0.6 : 1) * (s.lelah > 60 ? 1.5 : 1) * (1 - 0.15 * skillAt(s, plot, 'rapi')) * (1 - perk(st, 'bersih')));
     // Pembeli VIP (pangkat 5) memborong 3 porsi dan memberi tip 20%.
     const vip = s.rank >= 5 && random() < 0.04;
-    const qty = vip ? Math.min(3, s.stock[item]) : 1;
+    // Tamu istimewa lain datang hanya ke pasar yang dikelola baik (lihat guests.js).
+    const guest = vip ? null : arrivingGuest(s, st, random), special = GUESTS[guest];
+    const qty = Math.min(vip ? 3 : special?.qty ?? 1, s.stock[item]);
     const saved = perk(st, 'hemat') > 0 && random() < perk(st, 'hemat');
     if (!saved) s.stock[item] -= qty;
-    const paid = vip ? Math.round(st.price * qty * 1.2) : st.price;
+    const paid = Math.round(price * qty * (vip ? 1.2 : special?.bayar ?? 1));
     s.money += paid;
     count('sold', qty);
     count('revenue', paid);
     count('cost', saved ? 0 : wholesale(s, item) * qty);
     if (vip) { count('vip'); event.vip = true; }
+    if (special) {
+      count('vip');
+      s.night.guests.push(guest);
+      if (special.ramai) s.night.lure = s.time + special.ramai;
+      event.guest = guest;
+    }
     event.price = paid;
   } else {
     // Di harga wajar atau lebih murah, batal beli bukan salah harga: cuma lihat-lihat.
@@ -99,7 +110,7 @@ export function tick(s, minutes, random = Math.random, away = false) {
     }
     if (s.time > OPEN && s.time <= CLOSE && !s.libur && s.stalls.some(isOpen)) {
       const hour = Math.min(5, Math.floor((s.time - 1 - OPEN) / 60));
-      s.queue += (crowdPerHour(s, hour) * (s.slow && s.time < s.slow.until ? s.slow.factor : 1)) / 60;
+      s.queue += (crowdPerHour(s, hour) * (s.slow && s.time < s.slow.until ? s.slow.factor : 1) * (s.time < s.night.lure ? LURE_CROWD : 1)) / 60;
       // Pengunjung datang berombongan 1-3 orang, supaya antrean bisa terbentuk.
       while (s.queue >= s.group) {
         for (let n = 0; n < s.group; n++) events.push(visit(s, random));
@@ -107,11 +118,12 @@ export function tick(s, minutes, random = Math.random, away = false) {
         s.group = 1 + Math.floor(random() * 3);
       }
     }
-    // Paling banyak satu kejadian per malam; kalau tidak dijawab, pilihan terakhir yang berlaku.
-    if (s.time === 18 * 60 && s.day > 2 && !s.libur && stallCount(s) >= 2 && random() < 0.5) s.night.at = 18 * 60 + 15 + Math.floor(random() * 180);
-    if (!away && s.night.at && s.time === s.night.at) {
-      const eligible = Object.keys(INCIDENTS).filter(k => INCIDENTS[k].when?.(s) ?? true);
-      const type = eligible[Math.floor(random() * eligible.length)];
+    // 1-3 kejadian per malam; kalau tidak dijawab, pilihan terakhir yang berlaku.
+    if (s.time === 18 * 60 && s.day > 2 && !s.libur && stallCount(s) >= 2) s.night.plan = planNight(random);
+    const due = !away && !s.incident && s.night.plan.find(p => p.at === s.time);
+    const type = due && pickIncident(s, due.chance, random);
+    if (type) {
+      s.night.seen.push(type);
       s.incident = { type, until: s.time + INCIDENT_MINUTES };
       events.push({ kind: 'incident', type });
     }
@@ -121,7 +133,7 @@ export function tick(s, minutes, random = Math.random, away = false) {
     }
     if (s.incident && s.time >= s.incident.until) {
       const fallback = INCIDENTS[s.incident.type].options(s).find(o => o.last);
-      events.push({ kind: 'expired', text: resolve(s, fallback.id).text });
+      events.push({ kind: 'expired', text: resolve(s, fallback.id, random).text });
     }
     if (s.time >= CLOSE) { closeNight(s, random, events, away); break; }
   }
