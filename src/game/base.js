@@ -3,6 +3,7 @@ import * as Phaser from 'phaser';
 import { PASS_MS, PATIENCE_MS, blocked, ground, keepRight, nudge } from './crowd.js';
 import { eventOn } from '../rules/events.js';
 import { ui } from '../ui/core.js';
+import { progress } from '../ui/loader.js';
 import { FRAMES, SHEETS } from '../assets/frames.js';
 import { FONT, corners, still } from './iso.js';
 import { CAST, CAST_FRAME } from './scenes.js';
@@ -29,6 +30,7 @@ function mood(s) {
 
 export class Base extends Phaser.Scene {
   preload() {
+    this.load.on('progress', value => progress(0.3 + value * 0.55));
     Object.entries(TIERS).forEach(([path, url]) => this.load.image(path.slice(path.lastIndexOf('/') + 1, -4), url));
     SHEETS.forEach((url, n) => this.load.image(`sheet${n}`, url));
     this.load.image('cast', CAST_SHEET);

@@ -16,7 +16,8 @@ Game simulasi mengelola pasar malam di browser, berbahasa Indonesia. JavaScript 
 | Perintah | Guna |
 | --- | --- |
 | `npm test` | semua tes; harus lulus sebelum pekerjaan dianggap selesai (satu tes server boleh dilewati tanpa database) |
-| `npm run dev` | server pengembangan (proxy `/api` ke port `PORT`, bawaan 3000) |
+| `npm run dev` | server pengembangan dengan muat ulang otomatis (proxy `/api` ke port `PORT`, bawaan 3000) |
+| `npm run server` | hanya API dan database; mulai ulang sendiri kalau `server.js` atau `src/rules/` berubah |
 | `npm start` | build lalu jalankan `server.js` dengan PostgreSQL (`.env`, contoh di `.env.example`) |
 | `npm run build` | hasil di `dist/` |
 

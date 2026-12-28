@@ -12,9 +12,12 @@ import * as rules from './rules/index.js';
 import { store } from './store.js';
 import { SAVE } from './ui/dom.js';
 import { savePage } from './ui/persistence.js';
+import { progress } from './ui/loader.js';
 
+progress(0.15);
 // Tunggu font supaya teks canvas tidak pakai font cadangan, dan simpanan supaya peta dibuat dari state terbaru.
 Promise.all([document.fonts.load('700 20px "Baloo 2"').catch(() => {}), ui.ready]).then(() => {
+  progress(0.25);
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent: 'game',

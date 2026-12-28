@@ -6,7 +6,7 @@
     "build": "vite build",
     "prestart": "vite build",
     "start": "node server.js",
-    "server": "node server.js",
+    "server": "node --watch server.js",
     "test": "node --test",
     "art": "node art/sheet.cjs && python art/render.py && node art/pack.cjs",
     "art:clay": "python art/clay/render.py && npm run art"

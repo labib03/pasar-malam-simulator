@@ -3,6 +3,7 @@ import { MS_PER_MINUTE } from '../rules/offline.js';
 import { isMuted, sfx } from '../audio.js';
 import { GOODS, ITEMS, OPEN } from '../rules/constants.js';
 import { INCIDENTS } from '../rules/incidents.js';
+import { opened } from './loader.js';
 import { GUESTS } from '../rules/guests.js';
 import { claim } from '../rules/missions.js';
 import { BH, BW, blockOf } from '../rules/places.js';
@@ -32,10 +33,13 @@ export const ui = {
   attach(world) {
     this.world = world;
     const s = this.state;
-    this.say(s.stalls.some(Boolean) ? 'Selamat datang kembali, juragan!' : 'Ketuk lahan kosong untuk membangun, lalu beli bahan di pasar.');
     this.render();
-    if (this.away) this.welcomeBack(this.away);
-    setInterval(() => this.beat(100), 100);
+    // Jam, sapaan, dan dialog baru jalan setelah tirai layar muat hilang.
+    opened.then(() => {
+      this.say(s.stalls.some(Boolean) ? 'Selamat datang kembali, juragan!' : 'Ketuk lahan kosong untuk membangun, lalu beli bahan di pasar.');
+      if (this.away) this.welcomeBack(this.away);
+      setInterval(() => this.beat(100), 100);
+    });
   },
 
   // Petunjuk atau balasan atas tindakan: hanya yang terbaru, tidak disimpan di lonceng.
@@ -256,6 +260,8 @@ export const ui = {
   },
 
   popup(title, lines) {
+    // Dialog selalu di lapisan teratas, jadi harus menunggu layar muat hilang, siapa pun pemanggilnya.
+    if ($('loader')) return void opened.then(() => this.popup(title, lines));
     const d = $('popup');
     if (d.open) return this.queued = [title, lines];
     $('popup-title').textContent = title;

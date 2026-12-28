@@ -5,8 +5,72 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lentera Malam</title>
   <link rel="icon" href="data:,">
+  <style>
+    /* Layar muat ditulis di sini, bukan di style.css, supaya tampil paling awal. Hanya transform dan opacity yang bergerak. */
+    #loader { position: fixed; inset: 0; z-index: 100; overflow: hidden; font-family: 'Baloo 2', 'Trebuchet MS', sans-serif; }
+    .ld-curtain { position: absolute; top: 0; bottom: 0; width: 50.5%; background: repeating-linear-gradient(90deg, #2b2456 0 56px, #332a66 56px 112px); }
+    .ld-left { left: 0; box-shadow: inset -10px 0 24px rgb(0 0 0 / .25); }
+    .ld-right { right: 0; box-shadow: inset 10px 0 24px rgb(0 0 0 / .25); }
+    .ld-curtain::before { content: ''; position: absolute; inset: 0 0 auto; height: 34px; background: repeating-linear-gradient(90deg, #d9483b 0 36px, #fff1d6 36px 72px); box-shadow: 0 6px 14px rgb(0 0 0 / .3); }
+    .ld-stage { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; color: #fff4da; text-align: center; }
+    .ld-stage h1 { margin: 0; font-size: clamp(2rem, 7vw, 3.2rem); line-height: 1.1; color: #ffd35c; text-shadow: 0 4px 0 #7a3b20, 0 0 28px rgb(255 180 60 / .5); }
+    .ld-lamps { display: flex; gap: clamp(14px, 4vw, 38px); }
+    .ld-lamp { width: 46px; height: 46px; transform-origin: 50% 0; filter: drop-shadow(0 0 14px rgb(255 160 50 / .8)); animation: ld-sway 2.4s cubic-bezier(.45, 0, .55, 1) infinite alternate; animation-delay: calc(var(--n) * -.37s); }
+    .ld-street { position: relative; width: min(460px, 90vw); height: 104px; overflow: hidden; border-bottom: 4px solid rgb(255 244 218 / .35); }
+    .ld-walk { position: absolute; bottom: 0; left: 0; width: 100%; animation: ld-cross 8.8s linear infinite; animation-delay: var(--delay); }
+    .ld-sprite { display: block; width: 64px; height: 100px; overflow: hidden; }
+    .ld-sprite i { display: block; width: 256px; height: 400px; margin-top: calc(var(--row) * -100px); background: url(/src/assets/loader.png) 0 0 / 256px 400px; animation: ld-step .56s steps(4) infinite; }
+    .ld-bar { width: min(320px, 76vw); height: 14px; padding: 2px; box-sizing: border-box; border-radius: 99px; background: rgb(0 0 0 / .35); border: 2px solid #ffd35c; }
+    .ld-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #ff9a2a, #ffd35c); transform: scaleX(.06); transform-origin: 0 50%; transition: transform 400ms cubic-bezier(.23, 1, .32, 1); }
+    .ld-text { margin: 0; font-weight: 700; }
+    @keyframes ld-sway { from { transform: rotate(-8deg); } to { transform: rotate(8deg); } }
+    @keyframes ld-cross { from { transform: translateX(-64px); } to { transform: translateX(100%); } }
+    @keyframes ld-step { to { transform: translateX(-256px); } }
+
+    /* Keluar: isi memudar dulu, lalu tirai tenda terbuka. */
+    #loader.out { pointer-events: none; }
+    #loader.out .ld-stage { opacity: 0; transform: scale(.96); transition: opacity 200ms ease-out, transform 200ms cubic-bezier(.23, 1, .32, 1); }
+    #loader.out .ld-curtain { transition: transform 650ms cubic-bezier(.77, 0, .175, 1) 140ms; }
+    #loader.out .ld-left { transform: translateX(-102%); }
+    #loader.out .ld-right { transform: translateX(102%); }
+
+    @media (prefers-reduced-motion: reduce) {
+      .ld-lamp, .ld-sprite i { animation: none; }
+      .ld-walk { animation: none; position: static; width: 64px; }
+      .ld-street { display: flex; justify-content: center; }
+      .ld-bar i { transition: none; }
+      #loader.out { opacity: 0; transition: opacity 300ms ease; }
+      #loader.out .ld-curtain { transform: none; }
+    }
+  </style>
 </head>
 <body>
+  <div id="loader">
+    <div class="ld-curtain ld-left"></div>
+    <div class="ld-curtain ld-right"></div>
+    <div class="ld-stage">
+      <div class="ld-lamps" aria-hidden="true">
+      <img class="ld-lamp" style="--n:0" src="/src/assets/ui/ui_lantern.png" alt="">
+      <img class="ld-lamp" style="--n:1" src="/src/assets/ui/ui_lantern.png" alt="">
+      <img class="ld-lamp" style="--n:2" src="/src/assets/ui/ui_lantern.png" alt="">
+      <img class="ld-lamp" style="--n:3" src="/src/assets/ui/ui_lantern.png" alt="">
+      <img class="ld-lamp" style="--n:4" src="/src/assets/ui/ui_lantern.png" alt="">
+      </div>
+      <h1>Lentera Malam</h1>
+      <div class="ld-street" aria-hidden="true">
+        <span class="ld-walk" style="--row:0;--delay:0.0s"><span class="ld-sprite"><i></i></span></span>
+        <span class="ld-walk" style="--row:1;--delay:-2.2s"><span class="ld-sprite"><i></i></span></span>
+        <span class="ld-walk" style="--row:2;--delay:-4.4s"><span class="ld-sprite"><i></i></span></span>
+        <span class="ld-walk" style="--row:3;--delay:-6.6000000000000005s"><span class="ld-sprite"><i></i></span></span>
+      </div>
+      <div class="ld-bar" role="progressbar" aria-label="Memuat permainan" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+      <p class="ld-text" role="status">Menggelar tikar…</p>
+    </div>
+  </div>
+  <script>
+    // Kalau skrip utama gagal, jangan biarkan layar muat berputar selamanya.
+    addEventListener('error', () => { const t = document.querySelector('#loader .ld-text'); if (t) t.textContent = 'Gagal memuat. Coba muat ulang halaman.'; });
+  </script>
   <div id="game" role="img" aria-label="Peta pasar malam"></div>
 
   <header id="topbar">

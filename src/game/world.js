@@ -20,6 +20,7 @@ import { placeBlock } from '../rules/land.js';
 import { BLOCKS, blockOf, cityOf } from '../rules/places.js';
 import { ui } from '../ui/core.js';
 import { rp } from '../ui/dom.js';
+import { reveal, revealed } from '../ui/loader.js';
 
 export class World extends Base {
   constructor() {
@@ -56,6 +57,13 @@ export class World extends Base {
       this.time.addEvent({ delay: 450, loop: true, callback: () => this.firework() });
     }
     ui.attach(this);
+    // Masuk ke pasar: kamera mendekat pelan sambil tirai terbuka.
+    if (!still) {
+      const cam = this.cameras.main, zoom = cam.zoom;
+      cam.setZoom(zoom * 0.86);
+      revealed.then(() => cam.zoomTo(zoom, 900, 'Cubic.easeOut'));
+    }
+    reveal();
   }
 
   decorate() {
