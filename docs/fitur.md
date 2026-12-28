@@ -34,7 +34,7 @@ Siang: belanja bahan, bangun, atur harga. 17.00–23.00: pasar buka, pembeli dat
 | Karyawan | `src/rules/staff.js` | `src/ui/panels.js`, `world.js` | layanan, kelelahan, upah, level karyawan |
 | Misi | `src/rules/missions.js` | kartu samping | urutan tersimpan di `s.mission`: **tambahkan di akhir**, jangan disisipkan |
 | Kota, cabang, warisan, Festival | `src/rules/places.js`, `state.js`, `src/rules/legacy.js` | `panels.js`, `src/ui/views/screens.js` | target, harga komplek, modal bawaan, syarat pangkat |
-| Suara: efek dan musik latar (tombol terpisah) | `src/score.js` (not siang dan malam) | `src/audio.js`, `#music` dan `#mute` di `index.html` | jam buka pasar (`setNight` di `core.js`), pilihan tersimpan di localStorage, di luar simpanan permainan |
+| Suara: efek dan musik latar (tombol terpisah) | `src/score.js` (ambient pelan: akor, denting, bas malam) | `src/audio.js`, `#music` dan `#mute` di `index.html`, geser volume di lembar Kelola (`src/ui/panels.js`) | jam buka pasar (`setNight` di `core.js`), pilihan tersimpan di localStorage, di luar simpanan permainan |
 | Dipasang di HP, main tanpa internet | tidak punya aturan | `public/sw.js`, `public/manifest.webmanifest`, ikon di `public/` | `server.js` (daftar berkas yang disajikan); berkas baru hasil build di luar `assets/` harus ditambahkan di keduanya |
 | Simpan, muat, offline, cadangan | `src/rules/state.js`, `offline.js` | `src/ui/persistence.js`, `src/store.js`, `server.js` | semua field state |
 | Penyewa Kios Sewa: pelamar, tawar-menawar, kontrak, cerita | `src/rules/tenants.js` | `src/ui/lease.js`, `hud.js` (Perlu tindakan) | sewa dibatasi `RENT_SHARE` di `night.js`, `incomeOf` (kios berpenyewa dilewati), keramaian (`tenantBonus`), validasi di `state.js`, Koran Pagi |

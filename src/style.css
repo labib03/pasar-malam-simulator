@@ -165,6 +165,8 @@ button.panel-side { display: block; text-align: left; }
 .meter { display: grid; grid-template-columns: 1fr auto; column-gap: 8px; font-size: .84rem; }
 .meter meter { grid-column: 1 / -1; width: 100%; height: 10px; }
 progress.wide { width: 100%; accent-color: var(--mint); }
+.volume { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.volume input { flex: 1; max-width: 220px; min-height: 32px; accent-color: var(--wood); }
 
 /* ---------- daftar bangunan ---------- */
 .build-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding-bottom: 3px; }

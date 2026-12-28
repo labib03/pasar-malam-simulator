@@ -12,17 +12,30 @@ let night = false;
 
 // Parameter ZzFX: volume, acak, frekuensi, attack, sustain, release, bentuk, lengkung, slide, deltaSlide,
 // pitchJump, pitchJumpTime, ulang, noise, modulasi, bitCrush, delay, sustainVolume, decay, tremolo.
+// Lembut: sinus, naik pelan, nada pentatonik, supaya senada dengan musiknya.
 const SOUNDS = {
-  tap:   [0.5, 0, 520, 0, 0.02, 0.06, 1, 1.5],
-  no:    [0.6, 0, 150, 0.01, 0.05, 0.15, 2, 1, -3],
-  coin:  [0.5, 0, 988, 0, 0.04, 0.2, 1, 1.8, 0, 0, 330, 0.06],
-  built: [0.6, 0, 392, 0.02, 0.15, 0.3, 1, 1.5, 0, 0, 196, 0.09, 0.09],
-  alert: [0.7, 0, 660, 0.02, 0.1, 0.2, 2, 1, 0, 0, -220, 0.1, 0.15],
-  fanfare: [0.8, 0, 523, 0.03, 0.5, 0.6, 1, 1.4, 0, 0, 262, 0.12, 0.12, 0, 0, 0, 0.1],
+  tap:   [0.25, 0, 392, 0.01, 0.01, 0.08, 0, 1],
+  no:    [0.3, 0, 196, 0.02, 0.05, 0.2, 0, 1, -1],
+  coin:  [0.25, 0, 659, 0.01, 0.03, 0.3, 0, 1, 0, 0, 220, 0.07],
+  built: [0.35, 0, 330, 0.04, 0.15, 0.5, 0, 1, 0, 0, 165, 0.12],
+  alert: [0.4, 0, 523, 0.03, 0.12, 0.35, 0, 1, 0, 0, -131, 0.14],
+  fanfare: [0.45, 0, 392, 0.06, 0.4, 0.9, 0, 1, 0, 0, 131, 0.18],
 };
 
+// Volume 0..100 dari geser di lembar Kelola; 50 = bawaan, 100 = dua kali lipat.
+const VOLUME = { music: 'lentera-malam-vol-music', sfx: 'lentera-malam-vol-sfx' };
+const stored = key => { const n = Number(localStorage.getItem(VOLUME[key]) ?? 50); return n >= 0 && n <= 100 ? n : 50; };
+const volume = { music: stored('music'), sfx: stored('sfx') };
+export const volumeOf = key => volume[key];
+export function setVolume(key, value) {
+  volume[key] = value;
+  localStorage.setItem(VOLUME[key], value);
+}
+
 export function sfx(name) {
-  if (!muted && audio.state === 'running') zzfx(...(SOUNDS[name] ?? SOUNDS.tap));
+  if (muted || audio.state !== 'running' || !volume.sfx) return;
+  const [level, ...rest] = SOUNDS[name] ?? SOUNDS.tap;
+  zzfx(level * volume.sfx / 50, ...rest);
 }
 
 export const isMuted = () => muted;
@@ -39,12 +52,13 @@ export function toggleMusic() {
 }
 export const setNight = value => { night = value; };
 
-function note(freq, length, volume) {
+// Sinus dengan bunyi yang naik dan memudar pelan: tanpa ketukan tajam.
+function note(freq, attack, length, level) {
   const osc = audio.createOscillator(), gain = audio.createGain(), t = audio.currentTime;
-  osc.type = 'triangle';
   osc.frequency.value = freq;
-  gain.gain.setValueAtTime(volume, t);
-  gain.gain.exponentialRampToValueAtTime(0.001, t + length);
+  gain.gain.setValueAtTime(0, t);
+  gain.gain.linearRampToValueAtTime(level * volume.music / 50, t + attack);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
   osc.connect(gain).connect(audio.destination);
   osc.start(t);
   osc.stop(t + length);
@@ -52,10 +66,12 @@ function note(freq, length, volume) {
 
 let step = 0;
 function play() {
-  if (!musicOff && !document.hidden) {
-    const { melody, bass } = noteAt(step++, night);
-    if (melody) note(melody, 0.5, 0.03);
-    if (bass) note(bass, 1.6, 0.04);
+  if (!musicOff && volume.music && !document.hidden) {
+    const { melody, pad, bass } = noteAt(step++, night), phrase = tempo(night) * 16 / 1000;
+    // Akor melewati awal frasa berikutnya sedikit supaya menyambung.
+    pad.forEach(freq => note(freq, 2.5, phrase + 2, 0.006));
+    if (melody) note(melody, 0.08, 3.5, 0.012);
+    if (bass) note(bass, 1.5, phrase, 0.012);
   }
   setTimeout(play, tempo(night));
 }

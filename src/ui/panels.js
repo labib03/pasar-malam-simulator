@@ -1,4 +1,5 @@
 // Lembar Kelola, Karyawan, dan Kota.
+import { setVolume, sfx, volumeOf } from '../audio.js';
 import { newState } from '../rules/state.js';
 import { PROMO, WARGA_PERKS, wargaChange, factors, permitCost, powerCap, powerUse, promo, renewPermit, rest } from '../rules/conditions.js';
 import { GUESTS } from '../rules/guests.js';
@@ -62,6 +63,14 @@ export const panelsMethods = {
       this.render();
     });
     libur.disabled = s.time >= OPEN || this.place !== 'world';
+    wide('div', ...[['music', 'Volume musik'], ['sfx', 'Volume efek']].map(([key, text]) => {
+      const input = Object.assign(document.createElement('input'), { type: 'range', min: 0, max: 100, step: 5, value: volumeOf(key) });
+      input.oninput = () => setVolume(key, Number(input.value));
+      input.onchange = () => { if (key === 'sfx') sfx('coin'); }; // contoh bunyi
+      const label = Object.assign(document.createElement('label'), { className: 'volume' });
+      label.append(text, input);
+      return label;
+    }));
     this.button(box, 'Panduan juragan (hasil riset)', () => this.popup('Panduan juragan', guideView()), 'wide');
     this.button(box, 'Mulai permainan baru', () => {
       if (window.confirm(store.online ? 'Mulai permainan baru? Cadangan lama tetap ada di database.' : 'Hapus semua kemajuan?')) this.replace(newState());
