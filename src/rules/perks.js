@@ -37,6 +37,11 @@ export const PERKS = {
   genset: [['Kabel Rapi', 'daya', 10], ['Panel Surya', 'daya', 40]],
   damkar: [['Pelatihan Warga', 'warga', 3], ['Sertifikat Aman', 'exp', 0.05]],
   posko: [['Dokter Jaga', 'warga', 4], ['Klinik Pasar', 'exp', 0.08]],
+  // Tingkat tertinggi 5: hanya fitur Lv5 yang bisa tercapai.
+  poskaryawan: [['Juru Latih', 'exp', 0.05]],
+  pangkalan: [['Rute Hafal', 'ramai', 0.03]],
+  balaiwarga: [['Gotong Royong', 'sampah', 15]],
+  taman: [],
 };
 
 export const PERK_TEXT = {

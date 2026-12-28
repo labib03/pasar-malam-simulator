@@ -4,7 +4,7 @@ import { pay } from './economy.js';
 import { eventCrowd } from './events.js';
 import { marketPerk } from './perks.js';
 import { blockOf, cityOf } from './places.js';
-import { count, has, stallCount, variety } from './stalls.js';
+import { count, facilityLevel, has, stallCount, variety } from './stalls.js';
 
 export const IZIN_DAYS = 10, RAZIA_AT = 20 * 60;
 
@@ -22,7 +22,7 @@ export const payday = day => (monthDay(day) <= 7 ? 'muda' : monthDay(day) >= 23 
 
 export const permitDays = s => s.izin - s.day + 1; // termasuk hari ini
 
-export const permitCost = s => 40000 * s.blocks.filter(Boolean).length * (s.city + 1) * (s.warga < 30 ? 2 : 1);
+export const permitCost = s => Math.round(40000 * s.blocks.filter(Boolean).length * (s.city + 1) * (s.warga < 30 ? 2 : s.warga >= WARGA.izin ? 0.8 : 1));
 
 export function renewPermit(s) {
   if (!pay(s, permitCost(s), 'bills')) return false;
@@ -94,7 +94,11 @@ export function pull(s, plot) {
 const help = s => (s.help && s.time < s.help.until ? s.help : {});
 export const patience = s => PATIENCE + (has(s, 'lesehan') ? 15 : 0) + marketPerk(s, 'sabar') + (help(s).patience ?? 0);
 
-export const slowness = s => (s.lelah > 60 ? 1.25 : 1) * (s.policy.qris ? 0.85 : 1) * (help(s).speed ?? 1);
+export const slowness = s => (s.lelah > 60 ? 1.25 : 1) * (s.policy.qris ? 0.85 : 1) * (help(s).speed ?? 1) * (1 - staffBoost(s));
+
+// Pos Karyawan: tiap tingkat melayani 6% lebih cepat dan lelahnya 12% lebih sedikit.
+export const staffBoost = s => 0.06 * facilityLevel(s, 'poskaryawan');
+export const restEase = s => 1 - 0.12 * facilityLevel(s, 'poskaryawan');
 
 // ---------- kepadatan dan bising ----------
 export const CROWD_WINDOW = 15;
@@ -111,4 +115,26 @@ export const NOISE_BY_BLOCK = [2, 1.5, 2, 1.5, 1, 1, 0.8, 0.8, 0.5, 0.5, 0.4, 0.
 
 export const loudness = type => (type === 'panggung' ? 3 : type === 'genset' || GOODS[type].size === 4 ? 2 : 0);
 
-export const noiseOf = s => Math.round(s.stalls.reduce((sum, st, i) => sum + (st && !st.work ? loudness(st.type) * NOISE_BY_BLOCK[blockOf(i)] : 0), 0));
+export const noiseOf = s => {
+  const quiet = new Set(s.stalls.flatMap((st, i) => (st?.type === 'taman' && !st.work ? [blockOf(i)] : [])));
+  return Math.round(s.stalls.reduce((sum, st, i) => {
+    if (!st || st.work || (st.type === 'genset' && st.level >= 2)) return sum; // genset Lv2+ senyap
+    return sum + loudness(st.type) * NOISE_BY_BLOCK[blockOf(i)] * (quiet.has(blockOf(i)) ? 0.5 : 1);
+  }, 0));
+};
+
+// ---------- hubungan warga ----------
+// Ambang manfaat, ditampilkan di panel Kelola.
+export const WARGA = { izin: 50, bersih: 70, ramai: 85 };
+export const WARGA_PERKS = [[WARGA.izin, 'izin keramaian 20% lebih murah'], [WARGA.bersih, 'warga ikut membersihkan pasar'], [WARGA.ramai, 'pengunjung +8% dan tamu istimewa']];
+export const HALL_GAIN = [0, 6, 9, 12, 15, 18];
+
+// Perubahan hubungan warga semalam, dipakai penutupan malam dan panel.
+export function wargaChange(s, open = !s.libur, visitors = 0) {
+  const gain = (open ? Math.min(6, Math.floor(stallCount(s) / 2)) + 1 + marketPerk(s, 'warga') : 5) + (s.policy.kas ? 6 : 0) + HALL_GAIN[facilityLevel(s, 'balaiwarga')];
+  // Dibatasi 12, supaya pasar besar masih bisa diimbangi.
+  const noise = open ? Math.min(12, noiseOf(s)) : 0;
+  const trash = s.bersih < 50 ? 6 : 0;
+  const parking = !open ? 0 : s.parking ? (s.tarif === 'mahal' ? 5 : 0) : visitors > 60 ? 4 : 0;
+  return { gain, noise, trash, parking, total: gain - noise - trash - parking };
+}

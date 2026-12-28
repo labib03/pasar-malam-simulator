@@ -953,3 +953,41 @@ test('kalender: tenggat ditandai, event harga hanya sampai besok, acara besar di
   for (let day = 42; day < 90; day++) assert(!r.marksOn(s, day).some(m => m.kind === 'pasar'));
   assert.deepEqual([44, 45, 46, 47].map(d => r.eventNotice(d)).filter(n => n?.event.id === 'agustus').map(n => n.ahead), [3, 1, 0]);
 });
+
+test('pos karyawan dan pangkalan kurir: bertingkat, menunggu Balai, satu per kota', () => {
+  const s = dayOfStalls(['esteh', 'poskaryawan', 'pangkalan'], { balai: 3 });
+  const pos = s.stalls.find(st => st?.type === 'poskaryawan'), base = s.stalls.find(st => st?.type === 'pangkalan');
+  assert.equal(r.upgradeBlock(s, base), 'Perlu Balai Pasar Lv4');
+  s.balai = 10;
+  assert.equal(r.upgradeBlock(s, base), '');
+  assert.equal(r.buildBlock(s, 'pangkalan'), 'Cukup satu di kota ini');
+  assert.equal(r.deliveryMinutes(s), 50);
+  const slow = r.slowness(s);
+  pos.level = 5;
+  base.level = 5;
+  assert(r.slowness(s) < slow);
+  assert.equal(r.deliveryMinutes(s), 20);
+  assert.equal(r.upgradeBlock(s, base), 'Sudah level tertinggi');
+  s.time = 10 * 60;
+  assert(r.orderDelivery(s, 'teh', 5));
+  assert.equal(s.orders[0].dur, 20);
+  assert.equal(r.load(JSON.stringify(s)).orders[0].dur, 20);
+});
+
+test('bising bisa diredam: taman, genset senyap, dan balai warga', () => {
+  const s = dayOfStalls(['komidi', 'bianglala', 'panggung', 'genset']);
+  const loud = r.noiseOf(s);
+  const genset = s.stalls.find(st => st?.type === 'genset');
+  genset.level = 2;
+  assert(r.noiseOf(s) < loud);
+  const quieter = r.noiseOf(s), before = r.wargaChange(s).total;
+  const i = s.stalls.findIndex((st, n) => !st && r.blockOf(n) === 0 && r.spotFor(s, n, 'taman'));
+  assert(i >= 0 && r.build(s, i, 'taman'));
+  r.finishWork(s);
+  assert(r.noiseOf(s) < quieter);
+  const hall = s.stalls.findIndex((st, n) => !st && s.blocks[r.blockOf(n)] && r.spotFor(s, n, 'balaiwarga'));
+  assert(r.build(s, hall, 'balaiwarga'));
+  r.finishWork(s);
+  assert(r.wargaChange(s).total >= before + 4);
+  assert(r.permitCost({ ...s, warga: 60 }) < r.permitCost({ ...s, warga: 40 }));
+});

@@ -1,10 +1,11 @@
 // Lembar bawah: lapak, petak, kios, dan jasa antar.
-import { PATIENCE } from '../rules/constants.js';
+import { facilityBenefit } from '../rules/insights.js';
+import { PATIENCE, maxLevel } from '../rules/constants.js';
 import { queueInfo, serveMinutes } from '../rules/staff.js';
 import { AWAY_HOURS } from '../rules/offline.js';
 import { GATE_PULL, NOISE_BY_BLOCK, PARKIR, care, careCost } from '../rules/conditions.js';
-import { DELIVERY_MARKUP, DELIVERY_MINUTES, GOODS, ITEMS, MAX_LEVEL, OPEN, VENDORS } from '../rules/constants.js';
-import { blockNeeds, buyBlock, buyMarket, buyParking, deliveryCost, deliveryFee, marketOpen, marketPrice, orderDelivery, saleValue, wholesale } from '../rules/economy.js';
+import { DELIVERY_MARKUP, GOODS, ITEMS, MAX_LEVEL, OPEN, VENDORS } from '../rules/constants.js';
+import { blockNeeds, buyBlock, buyMarket, buyParking, deliveryCost, deliveryFee, deliveryMinutes, marketOpen, marketPrice, orderDelivery, saleValue, wholesale } from '../rules/economy.js';
 import { PLANS, planPrice, subscribe, subscriptionDays } from '../rules/offline.js';
 import { BH, BLOCKS, BLOCK_SIZE, BW, blockOf, cityOf } from '../rules/places.js';
 import { placeBlock, spotFor } from '../rules/land.js';
@@ -31,9 +32,12 @@ export const sheetsMethods = {
     row.className = 'shop';
     const name = document.createElement('span');
     name.className = 'shop-name';
-    name.append(icon(`icon_${key}`, 28), `${item.name}, di gudang ${this.state.stock[key]}`);
-    const controls = document.createElement('span');
+    const stock = Object.assign(document.createElement('small'), { textContent: `di gudang ${this.state.stock[key]}` });
+    name.append(icon(`icon_${key}`, 28), item.name, stock);
+    // Baris pertama pintasan jumlah, baris kedua jumlah bebas dan tombol beli.
+    const controls = document.createElement('span'), order = document.createElement('span');
     controls.className = 'shop-controls';
+    order.className = 'shop-order';
     shortcuts.forEach(n => this.button(controls, `+${n}`, () => buy(n)).setAttribute('aria-label', `Beli ${n} ${item.name}`));
     const input = document.createElement('input');
     input.type = 'number';
@@ -41,8 +45,8 @@ export const sheetsMethods = {
     input.max = 999;
     input.value = this.qty[key] ?? shortcuts[0];
     input.setAttribute('aria-label', `Jumlah ${item.name}`);
-    controls.append(input);
-    const submit = this.button(controls, '', () => buy(Number(input.value)), 'primary');
+    order.append(input);
+    const submit = this.button(order, '', () => buy(Number(input.value)), 'primary');
     const update = () => {
       const n = Number(input.value), ok = Number.isInteger(n) && n > 0 && n <= 999;
       this.qty[key] = input.value;
@@ -52,7 +56,7 @@ export const sheetsMethods = {
     input.oninput = update;
     input.onkeydown = e => { if (e.key === 'Enter' && !submit.disabled) buy(Number(input.value)); };
     update();
-    row.append(name, controls);
+    row.append(name, controls, order);
     box.append(row);
   },
 
@@ -135,13 +139,15 @@ export const sheetsMethods = {
   },
 
   perkList(box, st) {
-    box.append(el('ul', 'checklist wide', ...PERKS[st.type].map(([name, key, value], n) =>
+    const perks = PERKS[st.type].filter((_, n) => PERK_LEVELS[n] <= maxLevel(st.type));
+    if (!perks.length) return;
+    box.append(el('ul', 'checklist wide', ...perks.map(([name, key, value], n) =>
       el('li', st.level >= PERK_LEVELS[n] ? 'done' : '', `${st.level >= PERK_LEVELS[n] ? '✔' : `Lv${PERK_LEVELS[n]}`} ${name}: ${PERK_TEXT[key](value)}`))));
   },
 
   upgradeButton(box, i, st, extra) {
     const s = this.state, name = GOODS[st.type].name;
-    if (st.level >= MAX_LEVEL) return;
+    if (st.level >= maxLevel(st.type)) return;
     const reason = upgradeBlock(s, st);
     const b = this.button(box, `Tingkatkan ke Lv${st.level + 1} ${rp(upgradeCost(st))}`, () => this.ask(`Tingkatkan ${name}?`, upgradeCost(st),
       () => this.act(upgrade(s, i), `Tukang mulai meningkatkan ${name}.`), 'Tutup selama direnovasi.'), 'primary wide');
@@ -212,7 +218,7 @@ export const sheetsMethods = {
     if (sel.kind === 'delivery') {
       title('Belanja: jasa antar');
       if (this.place === 'world') this.button(box, 'Pergi ke pasar induk (30 menit, tanpa ongkir)', () => this.travel(), 'gold wide');
-      note(`Harga pasar +${Math.round((DELIVERY_MARKUP - 1) * 100)}% dan ongkir ${rp(deliveryFee(s))}${subscriptionDays(s) ? ' (potongan pelanggan 50%)' : ''}. Kurir butuh ${DELIVERY_MINUTES} menit, lacak di kartu Sedang berjalan.`);
+      note(`Harga pasar +${Math.round((DELIVERY_MARKUP - 1) * 100)}% dan ongkir ${rp(deliveryFee(s))}${subscriptionDays(s) ? ' (potongan pelanggan 50%)' : ''}. Kurir butuh ${deliveryMinutes(s)} menit, lacak di kartu Sedang berjalan.`);
       const days = subscriptionDays(s);
       box.append(Object.assign(document.createElement('p'), { className: 'wide agenda-title', textContent: days
         ? `Langganan aktif sampai hari ke-${s.antar} (${days} hari lagi).` : 'Langganan belum aktif.' }));
@@ -275,8 +281,12 @@ export const sheetsMethods = {
       if (rushCost(st.work)) this.rushButton(box, i, st.work);
     } else if (GOODS[st.type].facility) {
       const g = GOODS[st.type];
-      title(`${g.name} · Lv ${st.level}/${MAX_LEVEL}`);
+      const top = maxLevel(st.type);
+      title(top > 1 ? `${g.name} · Lv ${st.level}/${top}` : g.name);
       note(`${g.effect} Gaji petugas Rp8.000 per malam. Memakai listrik ${g.daya ?? 1}.`);
+      const now = facilityBenefit(st.type, st.level), then = st.level < top ? facilityBenefit(st.type, st.level + 1) : '';
+      if (now) box.append(el('p', 'wide small', `Sekarang: ${now}.`));
+      if (then && then !== now) box.append(el('p', 'wide small', `Lv${st.level + 1}: ${then}.`));
       if (st.type === 'kiossewa') this.leaseSection(box, i, st);
       this.perkList(box, st);
       this.upgradeButton(box, i, st, '');

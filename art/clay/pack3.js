@@ -282,8 +282,9 @@ function scooter(body, { rider, parcel }) {
   ball(g, 0.09, glow('#fff2a8'), 0.6, 1.36, 0);
   ball(g, 0.08, glow('#ff5a4a'), -1.04, 0.86, 0);
   if (parcel) {
-    box(g, 0.72, 0.62, 0.66, '#d9a566', -1.02, rider ? 1.32 : 1.4, 0, 0.1);
-    box(g, 0.74, 0.1, 0.68, '#a9714a', -1.02, rider ? 1.32 : 1.4, 0, 0.03);
+    const k = parcel.size ?? 1, y = (rider ? 1.32 : 1.4) + (k - 1) * 0.3;
+    box(g, 0.72 * k, 0.62 * k, 0.66 * k, parcel.color ?? '#d9a566', -1.02, y, 0, 0.1);
+    box(g, 0.74 * k, 0.1, 0.68 * k, parcel.trim ?? '#a9714a', -1.02, y, 0, 0.03);
   }
   if (rider) {
     const seat = at(g, -0.3, 0.72, 0, Math.PI / 2);
@@ -311,4 +312,14 @@ export const VEHICLES = {
   courier_up: turned(() => scooter('#2fa56a', { rider: kurir, parcel: true }), true),
   courierbike: turned(() => scooter('#2fa56a', { parcel: true })),
   motor: turned(() => scooter('#e5584a', {})),
+};
+
+// Kendaraan kurir setelah Pangkalan Kurir ditingkatkan (Lv3 dan Lv5).
+const armada = (name, body, helmet, parcel) => {
+  const rider = { ...kurir, shirt: body, helmet };
+  return { [name]: turned(() => scooter(body, { rider, parcel })), [`${name}_up`]: turned(() => scooter(body, { rider, parcel }), true), [`${name}bike`]: turned(() => scooter(body, { parcel })) };
+};
+export const ARMADA = {
+  ...armada('kurir3', '#2f8fd8', '#1f5f9a', { size: 1.3, color: '#ffd23f', trim: '#c4302b' }),
+  ...armada('kurir5', '#c4302b', '#ffc83d', { size: 1.55, color: '#ffc83d', trim: '#8a1f4a' }),
 };

@@ -42,3 +42,10 @@ Disepakati 28 Desember 2026. Dikerjakan bertahap; tiap tahap dicoba dulu sebelum
 - Hari ke-1 = Minggu, 1 Juli; bulan 30 hari, setahun 360 hari. Hari kelipatan 7 = Sabtu (Malam Minggu).
 - 17 Agustus, Malam Lebaran (1 September, tanggal karangan), dan Malam Tahun Baru (30 Desember) setahun sekali; acara lain bergiliran tiap 6 hari.
 - Event pasar di kalender hanya sampai besok. Spanduk acara muncul 3 hari sebelum, sehari sebelum, dan pada harinya.
+
+## Fasilitas bertingkat dan hubungan warga
+
+- Pos Karyawan dan Pangkalan Kurir: 5 tingkat, tingkat n butuh Balai 2n, satu per kota.
+- Karyawan per tingkat: layanan −6%, lelah −12%. Kurir: 60/50/42/35/28/20 menit (kilat 15/13/12/10/9/7), ongkir −10% per tingkat.
+- Warga: Taman Peredam meredam setengah bising kompleknya; genset Lv2+ senyap; Balai Warga +6..+18 per malam.
+- Ambang warga: 50 izin 20% lebih murah, 70 kebersihan +15 per malam, 85 pengunjung +8% dan tamu istimewa.

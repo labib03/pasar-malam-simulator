@@ -5,7 +5,7 @@ import { need } from './events.js';
 import { wagesOf } from './staff.js';
 import { marketFactor } from './market-events.js';
 import { rankBonus } from './progress.js';
-import { isStall, stallCount } from './stalls.js';
+import { facilityLevel, isStall, stallCount } from './stalls.js';
 
 export const POLICIES = {
   qris:  { name: 'Terima QRIS', effect: 'Transaksi 15% lebih cepat. Potongan 0,7% dari omzet.' },
@@ -82,7 +82,12 @@ export const deliveryPrice = (item, day, qty, express = false, discount = 0) =>
 // Pelanggan jasa antar membayar ongkir setengahnya, biasa maupun kilat.
 export const SUBSCRIBER_FEE = 0.5;
 
-export const deliveryFee = (s, express = false) => (express ? EXPRESS_FEE : DELIVERY_FEE) * (s.antar >= s.day ? SUBSCRIBER_FEE : 1);
+export const deliveryFee = (s, express = false) =>
+  Math.round((express ? EXPRESS_FEE : DELIVERY_FEE) * (s.antar >= s.day ? SUBSCRIBER_FEE : 1) * (1 - 0.1 * facilityLevel(s, 'pangkalan')));
+
+// Pangkalan Kurir mempercepat antaran.
+const RIDE_MINUTES = [DELIVERY_MINUTES, 50, 42, 35, 28, 20], RUSH_MINUTES = [EXPRESS_MINUTES, 13, 12, 10, 9, 7];
+export const deliveryMinutes = (s, express = false) => (express ? RUSH_MINUTES : RIDE_MINUTES)[facilityLevel(s, 'pangkalan')];
 
 // Harga antar yang benar-benar dibayar pemain ini.
 export const deliveryCost = (s, item, qty, express = false) =>
@@ -105,7 +110,7 @@ export const clockOf = s => s.day * 1440 + s.time;
 
 export function orderDelivery(s, item, qty, express = false) {
   if (!validQty(qty) || !pay(s, deliveryCost(s, item, qty, express), 'supplies')) return false;
-  const dur = express ? EXPRESS_MINUTES : DELIVERY_MINUTES;
+  const dur = deliveryMinutes(s, express);
   s.orders.push({ item, qty, dur, at: clockOf(s) + dur });
   return true;
 }

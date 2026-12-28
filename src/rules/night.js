@@ -1,5 +1,5 @@
 // Penutupan malam, laporan, dan saran.
-import { PARKIR, noiseOf, overload, permitDays, powerCap, powerUse } from './conditions.js';
+import { PARKIR, WARGA, overload, permitDays, powerCap, powerUse, restEase, wargaChange } from './conditions.js';
 import { CLOSE, FACILITY_MIN_STALLS, GOODS, HISTORY_DAYS, ITEMS, MORNING, clamp, isRide } from './constants.js';
 import { marketPerk, perk } from './perks.js';
 import { claimAwards, gainXp, gradeExam, nightXp, reviews, settleTarget, trainStaff } from './progress.js';
@@ -58,22 +58,17 @@ export function settle(s, night, random, away = false) {
     other += dividend;
     notes.push(`Dividen saham masuk Rp${dividend.toLocaleString('id-ID')}.`);
   }
-  const cleanedBy = marketPerk(s, 'sampah') + 20 + 45 * count(s, 'sampah') + 35 * count(s, 'banksampah') + (s.libur ? 30 : 0);
+  const cleanedBy = marketPerk(s, 'sampah') + 20 + 45 * count(s, 'sampah') + 35 * count(s, 'banksampah') + (s.libur ? 30 : 0) + (s.warga >= WARGA.bersih ? 15 : 0);
   s.bersih = clamp(s.bersih + cleanedBy);
 
-  // Dibatasi 12, supaya pasar besar masih bisa diimbangi Kas RT (+6) dan lapangan kerja (+7).
-  const noise = open ? Math.min(12, noiseOf(s)) : 0;
-  const trash = s.bersih < 50 ? 6 : 0;
-  const parking = !open ? 0 : s.parking ? (s.tarif === 'mahal' ? 5 : 0) : night.visitors > 60 ? 4 : 0;
-  const good = open ? Math.min(6, Math.floor(stallCount(s) / 2)) + 1 : 5;
-  s.warga = clamp(s.warga + good + (open ? marketPerk(s, 'warga') : 0) + (s.policy.kas ? 6 : 0) - noise - trash - parking);
+  s.warga = clamp(s.warga + wargaChange(s, open, night.visitors).total);
 
-  s.lelah = clamp(s.libur ? s.lelah - 60 : open ? s.lelah + (s.policy.shift ? 3 : 10) : s.lelah - 20);
+  s.lelah = clamp(s.libur ? s.lelah - 60 : open ? s.lelah + (s.policy.shift ? 3 : 10) * restEase(s) : s.lelah - 20);
   // Yang sudah terlalu lelah beristirahat sendiri (tanpa bonus) sampai pulih; pemain tidak perlu mengurusnya.
   const tired = [];
   s.staff.forEach(p => {
     const before = p.stamina;
-    p.stamina = clamp(before + (s.libur ? 60 : p.plot === null || before < TIRED ? 40 : !open ? 20 : s.policy.shift ? -5 : -12));
+    p.stamina = clamp(before + (s.libur ? 60 : p.plot === null || before < TIRED ? 40 : !open ? 20 : (s.policy.shift ? -5 : -12) * restEase(s)));
     if (before >= TIRED && p.stamina < TIRED) tired.push(p.name);
   });
   if (tired.length) notes.push(`${tired.slice(0, 3).join(', ')}${tired.length > 3 ? ` dan ${tired.length - 3} lainnya` : ''} kelelahan dan akan memulihkan diri dulu.`);
@@ -140,7 +135,7 @@ export function warnings(s) {
       out.push(`${GOODS[st.type].name}: lapak kotor (${Math.round(st.kondisi)}). Bersihkan.`);
   });
   if (s.bersih < 50) out.push('Sampah menumpuk. Tambah Pos Kebersihan atau Bank Sampah.');
-  if (s.warga < 45) out.push('Warga mulai keberatan. Kurangi bising, rapikan parkir, atau ikut Kas RT.');
+  if (s.warga < 45) out.push('Warga mulai keberatan. Bangun Taman Peredam atau Balai Warga, naikkan Genset ke Lv2, atau ikut Kas RT.');
   if (s.lelah > 60) out.push('Penjual kelelahan, layanan melambat. Liburkan semalam atau pakai shift bergilir.');
   if (overload(s)) out.push(`Listrik kelebihan beban (${powerUse(s)}/${powerCap(s)}). Bangun Genset atau beli blok.`);
   return [...new Set(out)];

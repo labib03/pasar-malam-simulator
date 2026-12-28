@@ -21,7 +21,7 @@ export const stallViewsMethods = {
 
   // Bangunan pemasukan punya gambar sendiri di luar lembar aset.
   building(x, y, type) {
-    return GOODS[type].income ? this.plate(x, y, type, INCOME_FRAME) : this.art(x, y, type);
+    return GOODS[type].income || GOODS[type].plate ? this.plate(x, y, type, INCOME_FRAME) : this.art(x, y, type);
   },
 
   stallView(s, st, i, p, open, add) {

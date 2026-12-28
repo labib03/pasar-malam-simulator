@@ -4,9 +4,16 @@ import { sfx } from '../audio.js';
 import { iso, still } from './iso.js';
 import { BLOCK_AT, COURIER_FROM, COURIER_STOP, ROAD, plotRect } from './layout.js';
 import { ITEMS } from '../rules/constants.js';
+import { facilityLevel } from '../rules/stalls.js';
 import { MS_PER_MINUTE } from '../rules/offline.js';
 import { ui } from '../ui/core.js';
 import { $ } from '../ui/dom.js';
+
+// Rupa kurir mengikuti tingkat Pangkalan Kurir.
+const courierLook = () => {
+  const level = facilityLevel(ui.state, 'pangkalan'), name = level >= 5 ? 'kurir5' : level >= 3 ? 'kurir3' : 'courier';
+  return { name, parked: name === 'courier' ? 'courierbike' : `${name}bike` };
+};
 
 export const movementMethods = {
   vehicle(name, from, to, duration, onComplete) {
@@ -35,7 +42,7 @@ export const movementMethods = {
       let courier = this.couriers.get(order);
       if (!courier) {
         const start = iso(COURIER_FROM, ROAD[1] + 0.5);
-        courier = { bike: this.art(start.x, start.y, 'courier', 0.85), tag: this.label(start.x, start.y - 92, '', '#ffffff', '#2f7d4a') };
+        courier = { bike: this.art(start.x, start.y, courierLook().name, 0.85), tag: this.label(start.x, start.y - 92, '', '#ffffff', '#2f7d4a') };
         this.couriers.set(order, courier);
         this.headlight(courier.bike);
       }
@@ -72,7 +79,7 @@ export const movementMethods = {
     // Kurir yang datang berbarengan berhenti berjajar.
     const slot = this.people.filter(p => p.courier).length;
     const lane = ROAD[1] + 0.5, stop = iso(COURIER_STOP - slot * 2, lane), gate = iso(16.5 - slot * 0.8, 11.6);
-    const bike = this.art(stop.x, stop.y, 'courierbike', 0.85).setDepth(stop.y);
+    const look = courierLook(), bike = this.art(stop.x, stop.y, look.parked, 0.85).setDepth(stop.y);
     const path = [stop, iso(16.5 - slot * 0.8, lane), gate];
     const porter = this.walk('porter_', path, still ? 8 : 1.6, person => {
       this.pop(gate.x, gate.y - 90, value, '#b9ffb0');
@@ -82,7 +89,7 @@ export const movementMethods = {
         this.walk('porter_', [...path].reverse(), still ? 8 : 2, back => {
           this.leave(back);
           bike.destroy();
-          this.vehicle('courier', stop, iso(COURIER_FROM, lane), 2600);
+          this.vehicle(look.name, stop, iso(COURIER_FROM, lane), 2600);
         });
       });
     });

@@ -1,5 +1,5 @@
 // Balai Pasar (seperti Town Hall), tukang, dan Koin Lentera untuk mempercepat.
-import { GOODS, MAX_LEVEL } from './constants.js';
+import { GOODS, MAX_LEVEL, maxLevel } from './constants.js';
 import { pay } from './economy.js';
 import { complete, working } from './stalls.js';
 
@@ -11,6 +11,7 @@ export const UNLOCK = {
   toiletbayar: 1, atm: 2, capit: 2, photobooth: 3, pijat: 4, kiossewa: 3,
   martabak: 3, hantu: 3, posko: 3, banksampah: 3,
   korakora: 4, pendingin: 4, bianglala: 5,
+  taman: 1, poskaryawan: 2, pangkalan: 2, balaiwarga: 2,
 };
 
 // Indeks = level Balai sekarang (1..9).
@@ -31,13 +32,15 @@ export const freeBuilders = s => s.builders - busyBuilders(s);
 // Alasan tidak bisa membangun jenis ini ('' = boleh, di luar soal uang dan petak).
 export function buildBlock(s, type) {
   if (UNLOCK[type] > s.balai) return `Perlu Balai Pasar Lv${UNLOCK[type]}`;
+  if (GOODS[type].unik && s.stalls.some(st => st?.type === type)) return 'Cukup satu di kota ini';
   if (s.stalls.filter(st => st?.type === type).length >= buildLimit(s)) return `Sudah ${buildLimit(s)} buah; naikkan Balai Pasar`;
   return freeBuilders(s) > 0 ? '' : 'Semua tukang sedang sibuk';
 }
 
 export function upgradeBlock(s, st) {
-  if (st.level >= MAX_LEVEL) return 'Sudah level tertinggi';
-  if (st.level >= s.balai) return `Perlu Balai Pasar Lv${st.level + 1}`;
+  if (st.level >= maxLevel(st.type)) return 'Sudah level tertinggi';
+  const need = (st.level + 1) * (GOODS[st.type].balaiPer ?? 1);
+  if (s.balai < need) return `Perlu Balai Pasar Lv${need}`;
   return freeBuilders(s) > 0 ? '' : 'Semua tukang sedang sibuk';
 }
 

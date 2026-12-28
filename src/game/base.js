@@ -10,6 +10,7 @@ import { CAST, CAST_FRAME } from './scenes.js';
 import CAST_SHEET from '../assets/cast.png';
 import SELLER_SHEET from '../assets/penjual.png';
 import { SELLER_FRAME } from './crew.js';
+import { VEHICLE_FRAME } from './tier-frames.js';
 
 // Frame bernama cast_* ada di lembar pelaku adegan, sisanya di lembar peta.
 // cast_* = pelaku adegan, penjual* = pose penjual; keduanya di lembar sendiri.
@@ -64,6 +65,8 @@ export class Base extends Phaser.Scene {
 
   // PNG diekspor 2x, jadi skala 0.5 = ukuran dunia.
   art(x, y, name, scale = 1) {
+    // Kendaraan kurir tingkat lanjut ada di berkas sendiri, bukan di lembar.
+    if (!FRAMES[name] && !/^(cast_|penjual)/.test(name)) return this.plate(x, y, name, VEHICLE_FRAME).setScale(scale / 2);
     const [w, h, ax, ay] = dims(name);
     return this.add.image(x, y, sheetKey(name), name).setOrigin(ax / w, ay / h).setScale(scale / 2);
   }

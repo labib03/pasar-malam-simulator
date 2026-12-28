@@ -1,6 +1,6 @@
 // State permainan: baru, pindah kota, dan muat simpanan.
 import { IZIN_DAYS, PARKIR } from './conditions.js';
-import { CLOSE, DELIVERY_MINUTES, EXPRESS_MINUTES, GOODS, HISTORY_DAYS, HISTORY_KEYS, ITEMS, BRANCH_MAX, MAX_LEVEL, MORNING, clamp } from './constants.js';
+import { CLOSE, DELIVERY_MINUTES, GOODS, HISTORY_DAYS, HISTORY_KEYS, ITEMS, BRANCH_MAX, MAX_LEVEL, MORNING, clamp } from './constants.js';
 import { POLICIES, pay } from './economy.js';
 import { MAX_BUILDERS } from './balai.js';
 import { AWARDS, DECORATIONS, xpFor } from './progress.js';
@@ -201,7 +201,7 @@ export function load(json) {
       mission: Number.isInteger(s.mission) && s.mission >= 0 ? s.mission : 0,
       stock: Object.fromEntries(Object.keys(ITEMS).map(k => [k, num(s.stock?.[k]) ? Math.floor(s.stock[k]) : 0])),
       orders: (s.orders ?? []).filter(o => Object.hasOwn(ITEMS, o.item) && num(o.qty) && num(o.at))
-        .map(o => ({ item: o.item, qty: Math.floor(o.qty), at: o.at, dur: o.dur === EXPRESS_MINUTES ? EXPRESS_MINUTES : DELIVERY_MINUTES })),
+        .map(o => ({ item: o.item, qty: Math.floor(o.qty), at: o.at, dur: num(o.dur) && o.dur > 0 && o.dur <= DELIVERY_MINUTES ? o.dur : DELIVERY_MINUTES })),
       night: loadNight(s.night),
       today: Object.fromEntries(Object.entries(emptyDay(s.money)).map(([k, v]) => [k, num(s.today?.[k]) ? s.today[k] : v])),
       last: s.last && ['revenue', 'sold', 'visitors'].every(k => num(s.last[k])) ? s.last : null,

@@ -12,3 +12,4 @@ export const tierOf = level => (level >= 10 ? 4 : level >= 7 ? 3 : level >= 4 ? 
 
 // Bangunan pemasukan, seukuran fasilitas.
 export const INCOME_FRAME = [144, 170, 72, 140];
+export const VEHICLE_FRAME = [120, 144, 60, 106];

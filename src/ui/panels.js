@@ -1,6 +1,6 @@
 // Lembar Kelola, Karyawan, dan Kota.
 import { newState } from '../rules/state.js';
-import { PROMO, factors, permitCost, powerCap, powerUse, promo, renewPermit, rest } from '../rules/conditions.js';
+import { PROMO, WARGA_PERKS, wargaChange, factors, permitCost, powerCap, powerUse, promo, renewPermit, rest } from '../rules/conditions.js';
 import { GUESTS } from '../rules/guests.js';
 import { CLOSE, GOODS, MAX_LEVEL, OPEN } from '../rules/constants.js';
 import { POLICIES, bills, borrow, repay, togglePolicy } from '../rules/economy.js';
@@ -37,6 +37,9 @@ export const panelsMethods = {
       meter('Sisa daya listrik', Math.max(0, 100 - (powerUse(s) / powerCap(s)) * 100), `${powerUse(s)}/${powerCap(s)} dipakai`));
     const list = factors(s, 2).map(f => `${f.name} ${f.value > 1 ? '+' : '−'}${Math.round(Math.abs(f.value - 1) * 100)}%`);
     wide('p', `Pengaruh ke pengunjung: ${list.join(', ') || 'tidak ada'}.`).classList.add('small');
+    const w = wargaChange(s), sign = v => (v > 0 ? `+${v}` : String(v).replace('-', '−'));
+    wide('p', `Hubungan warga malam ini ${sign(w.total)}: pemulihan +${w.gain}, bising −${w.noise}${w.trash ? `, sampah −${w.trash}` : ''}${w.parking ? `, parkir −${w.parking}` : ''}.${w.total < 0 ? ' Redam bising dengan Taman Peredam di komplek barat, naikkan Genset ke Lv2, atau bangun Balai Warga.' : ''}`).classList.add('small');
+    wide('ul', ...WARGA_PERKS.map(([at, text]) => Object.assign(document.createElement('li'), { className: s.warga >= at ? 'done' : '', textContent: `${s.warga >= at ? '✔' : '○'} Warga ${at}+: ${text}` }))).classList.add('checklist');
     wide('p', 'Tamu istimewa datang sesekali kalau pasarmu memenuhi syaratnya:').classList.add('small');
     wide('ul', ...Object.values(GUESTS).map(g => Object.assign(document.createElement('li'), { textContent: `${g.name} (${g.efek}). Syarat: ${g.syarat}.` }))).classList.add('tips');
     const sale = this.button(box, `${s.promo ? '✔ ' : ''}Promo malam ini`, () => this.act(promo(s), s.promo ? 'Promo dipasang untuk malam ini.' : 'Promo dibatalkan.'), 'wide policy');

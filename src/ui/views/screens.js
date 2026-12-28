@@ -49,6 +49,8 @@ export const GUIDE = [
   ['Kejadian malam', 'Riset menyarankan hasil yang tidak pasti dan akibat yang terlihat membuat keputusan terasa bermakna.', 'Tiap malam ada 1–3 kejadian: peluang (hijau) dan masalah (merah). Yang tidak dijawab memakai pilihan terakhir.'],
   ['Mulut ke mulut', 'Studi pasar malam Shilin: kepuasan berhubungan dengan niat datang lagi.', 'Malam yang memuaskan menambah pengunjung besok; banyak yang kecewa menguranginya. Promo malam ini menambah ramai dengan harga dipotong.'],
   ['Tamu istimewa', 'Hadiah untuk pasar yang dirawat (rancangan game, bukan temuan riset).', 'Pasar bersih, reputasi baik, dan warga senang mendatangkan tamu yang memborong, membayar lebih, atau menarik pembeli lain.'],
+  ['Fasilitas bertingkat', 'Rancangan game.', 'Pos Karyawan mempercepat penjual, Pangkalan Kurir mempercepat antaran. Tingkat lanjutnya menunggu Balai Pasar naik.'],
+  ['Meredam bising', 'Akses jalan terpakai, bising, dan sampah adalah keluhan warga yang umum.', 'Taman Peredam meredam kompleknya, Genset Lv2 senyap, dan Balai Warga memulihkan hubungan tiap malam.'],
   ['Penghidupan pedagang', 'Survei pedagang pasar malam: pendapatan rendah tak menentu, dan gangguan tidur lebih sering.', 'Cuaca dan tanggal tua menggoyang pendapatan. Penjual bisa lelah; beri libur atau shift.'],
 ];
 

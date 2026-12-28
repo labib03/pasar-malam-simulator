@@ -67,9 +67,18 @@ Object.assign(GOODS, {
   wastafel:   { name: 'Cuci Tangan & Air Bersih', size: 2, build: 130000, facility: true, effect: 'Lapak makanan dua kali lebih lambat kotor.' },
   banksampah: { name: 'Bank Sampah', size: 2, build: 180000, facility: true, effect: 'Sampah dipilah: pasar lebih bersih dan sampahnya laku dijual.' },
   pendingin:  { name: 'Gudang Es', size: 2, build: 250000, facility: true, effect: 'Bahan segar yang basi semalam berkurang setengah.' },
-  genset:     { name: 'Genset Cadangan', size: 2, build: 350000, facility: true, effect: 'Menambah daya listrik 24, tapi suaranya mengganggu warga.' },
+  genset:     { name: 'Genset Cadangan', size: 2, build: 350000, facility: true, effect: 'Menambah daya listrik 24. Suaranya mengganggu warga sampai dinaikkan ke Lv2 (senyap).' },
   damkar:     { name: 'Pos APAR & Damkar', size: 2, build: 170000, facility: true, effect: 'Kebakaran kompor bisa dipadamkan tanpa kerugian.' },
   posko:      { name: 'Posko Medis', size: 2, build: 220000, facility: true, effect: 'Kerugian keracunan dan kecelakaan wahana jauh berkurang.' },
+});
+
+// Fasilitas karyawan, kurir, dan warga. max = tingkat tertinggi, balaiPer = Balai yang dibutuhkan per tingkat,
+// unik = cukup satu per kota, plate = gambarnya di src/assets/tier/.
+Object.assign(GOODS, {
+  poskaryawan: { name: 'Pos Karyawan', size: 2, build: 250000, facility: true, plate: true, unik: true, max: 5, balaiPer: 2, effect: 'Semua penjual melayani lebih cepat dan tidak cepat lelah.' },
+  pangkalan:   { name: 'Pangkalan Kurir', size: 2, build: 250000, facility: true, plate: true, unik: true, max: 5, balaiPer: 2, effect: 'Kurir lebih cepat sampai dan ongkirnya lebih murah.' },
+  balaiwarga:  { name: 'Balai Warga', size: 2, build: 300000, facility: true, plate: true, unik: true, max: 5, effect: 'Tempat warga berkumpul: hubungan warga naik tiap malam.' },
+  taman:       { name: 'Taman Peredam', size: 2, build: 120000, facility: true, plate: true, max: 1, effect: 'Meredam setengah kebisingan di kompleknya. Cukup satu per komplek.' },
 });
 
 // Bangunan pemasukan: tanpa stok, penghasilan = pengunjung x tarif (lihat incomeOf). Jauh di bawah lapak.
@@ -86,3 +95,4 @@ Object.assign(GOODS, {
 export const clamp = (n, lo = 0, hi = 100) => Math.min(hi, Math.max(lo, n));
 
 export const isRide = type => GOODS[type].size === 4;
+export const maxLevel = type => GOODS[type].max ?? MAX_LEVEL;

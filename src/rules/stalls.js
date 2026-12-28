@@ -15,6 +15,9 @@ export const count = (s, type) => s.stalls.filter(st => st?.type === type && !st
 // Wahana dengan kelaikan habis disegel: tidak menerima penumpang sampai diservis.
 export const isOpen = st => isStall(st) && !(isRide(st.type) && st.kondisi <= 0);
 
+// Tingkat fasilitas yang sedang bekerja (0 = belum ada). Yang sedang ditingkatkan tetap bekerja di tingkat lamanya.
+export const facilityLevel = (s, type) => Math.max(0, ...s.stalls.filter(st => st?.type === type && (!st.work || st.next)).map(st => st.level));
+
 export const variety = s => new Set(s.stalls.filter(isStall).map(st => st.type)).size;
 
 // ---------- biaya harian dan koperasi ----------

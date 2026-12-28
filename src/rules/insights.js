@@ -3,12 +3,23 @@ import { UNLOCK, buildBlock, upgradeBlock } from './balai.js';
 import { FAIR_BY_LEVEL, FACILITY_MIN_STALLS, GOODS, ITEMS, OPEN, PATIENCE } from './constants.js';
 import { buyChance, wholesale } from './economy.js';
 import { marketEventOn, marketFactor } from './market-events.js';
-import { factors } from './conditions.js';
+import { HALL_GAIN, factors, restEase, staffBoost } from './conditions.js';
+import { deliveryFee, deliveryMinutes } from './economy.js';
 import { eventCrowd } from './events.js';
 import { HOUR_WEIGHT, WEATHER, cityOf } from './places.js';
 import { freeSlot, spotFor } from './land.js';
 import { crowdPerHour, stallWeights } from './simulation.js';
 import { buildCost, fairPrice, has, isOpen, isStall, stallCount, upgradeCost } from './stalls.js';
+
+// Manfaat fasilitas bertingkat pada satu tingkat, dihitung dengan aturan yang sama dengan permainannya.
+export function facilityBenefit(type, level) {
+  const at = { stalls: [{ type, level }], antar: 0, day: 1 };
+  if (type === 'poskaryawan') return `layanan ${Math.round(staffBoost(at) * 100)}% lebih cepat, lelah ${Math.round((1 - restEase(at)) * 100)}% lebih sedikit`;
+  if (type === 'pangkalan') return `antar ${deliveryMinutes(at)} menit (kilat ${deliveryMinutes(at, true)}), ongkir Rp${deliveryFee(at).toLocaleString('id-ID')}`;
+  if (type === 'balaiwarga') return `hubungan warga +${HALL_GAIN[level]} tiap malam`;
+  if (type === 'genset') return level >= 2 ? 'senyap, warga tidak terganggu' : 'bising bagi warga';
+  return '';
+}
 
 // Perkiraan pengunjung satu malam, dengan rentang ±12%.
 export function forecast(s) {

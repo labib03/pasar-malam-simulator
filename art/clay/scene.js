@@ -268,7 +268,7 @@ if (SET.startsWith('wear_')) {
 } else if (SET === 'vehicles') {
   Object.entries(VEHICLES).forEach(([name, make]) => item(name, () => { const g = make(); scene.add(g); return g; }, [30, 11]));
 } else if (TIER_SETS[SET]) {
-  TIER_SETS[SET].forEach(t => item(t.name, () => { const g = t.make(); scene.add(g); return g; }, null, t.frame));
+  TIER_SETS[SET].forEach(t => item(t.name, () => { const g = t.make(); scene.add(g); return g; }, t.shadow ?? null, t.frame));
 } else if (SET === 'ui') {
   Object.entries(UI_ICONS).forEach(([name, make]) => item(name, () => { const g = make(); scene.add(g); return g; }, null));
 } else if (SET === 'decor') {
