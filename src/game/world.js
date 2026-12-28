@@ -316,7 +316,7 @@ export class World extends Base {
     frontCells({ c: area.c, r: area.r, n, dir }).forEach(([x, y]) => this.marker.fillPoints(corners({ c: x, r: y, w: 1, h: 1 }), true));
     add(this.building(p.x, p.y, type, dir).setDepth(9460).setAlpha(0.7));
     if (!dir && !GOODS[type].facility && GOODS[type].size < 4) add(this.art(p.x, p.y, `${type}_front`).setDepth(9461).setAlpha(0.7));
-    if (dir === 1) add(this.plate(p.x, p.y, `${type}_d1_front`, FRAMES[type].slice(2, 6)).setDepth(9461).setAlpha(0.7));
+    if (dir === 1 && !GOODS[type].facility) add(this.plate(p.x, p.y, `${type}_d1_front`, FRAMES[type].slice(2, 6)).setDepth(9461).setAlpha(0.7));
   }
 
   update(time, delta) {

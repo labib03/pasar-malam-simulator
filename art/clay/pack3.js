@@ -36,7 +36,7 @@ function hut(wall, roof, label, signColor) {
   return g;
 }
 const door = (g, x, color, z = 1.27) => { box(g, 0.66, 1.1, 0.1, color, x, 0.78, z, 0.25); ball(g, 0.055, gold, x + 0.2, 0.75, z + 0.08); };
-const windowPane = (g, x, y, z, ry = 0, w = 0.8) => {
+export const windowPane = (g, x, y, z, ry = 0, w = 0.8) => {
   const p = at(g, x, y, z, ry);
   box(p, w + 0.14, 0.74, 0.1, '#ffffff', 0, 0, 0, 0.12);
   box(p, w, 0.6, 0.12, mat('#9fd8ff', 0.1), 0, 0, 0.01, 0.08);

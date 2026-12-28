@@ -726,7 +726,7 @@ test('putar: ruang antre ikut arah muka, gratis, dan tersimpan', () => {
   const s = r.newState();
   s.stalls[0] = { type: 'esteh', level: 1, price: 4000, kondisi: 100, c: 0, r: 1 };
   assert(r.placeBlock(s, 0, 'esteh', 0, 1, 0, 3), 'muka kiri di tepi kiri komplek');
-  assert(r.placeBlock(s, 0, 'toilet', 5, 1, 0, 1), 'jenis yang belum punya gambar tidak bisa diputar');
+  assert(r.placeBlock(s, 0, 'komidi', 5, 1, 0, 1), 'wahana tidak bisa diputar');
   const money = s.money;
   assert(r.rotateStall(s, 0));
   assert.equal(s.stalls[0].dir, 1);
@@ -740,9 +740,9 @@ test('putar: ruang antre ikut arah muka, gratis, dan tersimpan', () => {
   assert(!r.rotateStall(s, 0));
 });
 
-test('semua lapak yang bisa diputar punya gambar tiap arah', () => {
-  for (const type of r.ROTATABLE) for (const name of ['d1', 'd1_front', 'd2', 'd3']) assert(existsSync(`src/assets/tier/${type}_${name}.png`), `${type}_${name}`);
-  assert.deepEqual([...r.ROTATABLE].sort(), Object.keys(r.GOODS).filter(t => !r.GOODS[t].facility && r.GOODS[t].size < 4).sort(), 'semua lapak, tanpa wahana');
+test('semua bangunan selain wahana bisa diputar dan punya gambar tiap arah', () => {
+  for (const type of r.ROTATABLE) for (const name of ['d1', 'd2', 'd3', ...(r.GOODS[type].facility ? [] : ['d1_front'])]) assert(existsSync(`src/assets/tier/${type}_${name}.png`), `${type}_${name}`);
+  assert.deepEqual([...r.ROTATABLE].sort(), Object.keys(r.GOODS).filter(t => r.GOODS[t].size < 4).sort(), 'tanpa wahana');
 });
 
 test('simpanan petak tetap: posisi bertahan dan uang petak kembali', () => {

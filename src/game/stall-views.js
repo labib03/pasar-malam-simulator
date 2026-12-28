@@ -25,14 +25,14 @@ export const stallViewsMethods = {
 
   // Bangunan pemasukan punya gambar sendiri di luar lembar aset.
   building(x, y, type, dir) {
-    if (dir) return this.plate(x, y, `${type}_d${dir}`, FRAMES[type].slice(2, 6));
+    if (dir) return this.plate(x, y, `${type}_d${dir}`, FRAMES[type]?.slice(2, 6) ?? INCOME_FRAME);
     return GOODS[type].income || GOODS[type].plate ? this.plate(x, y, type, INCOME_FRAME) : this.art(x, y, type);
   },
 
   stallView(s, st, i, p, open, add) {
     if (st.work) return this.siteView(st, i, p, add);
     this.tier(st, i, p, add);
-    if (GOODS[st.type].facility) return this.facilityView(st.type, i, p, open, add);
+    if (GOODS[st.type].facility) return this.facilityView(st, i, p, open, add);
     const type = st.type, ride = GOODS[type].size === 4, stocked = !!s.stock[GOODS[type].item], sealed = ride && st.kondisi <= 0;
     const view = { i, type, p, open: open && stocked && !sealed, parts: [] };
     this.stallViews.push(view);
@@ -175,24 +175,26 @@ export const stallViewsMethods = {
     }
   },
 
-  facilityView(type, i, p, open, add) {
+  facilityView({ type, dir = 0 }, i, p, open, add) {
     this.stallViews.push({ i, type, p, open: false, parts: [] });
-    add(this.building(p.x, p.y, type).setDepth(p.y));
+    add(this.building(p.x, p.y, type, dir).setDepth(p.y));
     if (open) this.pool(this.stallLights, p.x, p.y - 24, GOODS[type].size * 40 + 40, GOODS[type].size * 26 + 32, 0xfff0d0, 0.75);
     if (type !== 'panggung' || !open) return;
-    // Penyanyi dan penonton bergoyang di depan panggung.
+    // Penyanyi dan penonton bergoyang di depan panggung. Kalau muka menjauh, penyanyi ada di balik tirai.
+    const away = dir > 1, mirrored = dir === 1 || dir === 2;
     [-30, 0, 30].forEach((dx, n) => {
-      const singer = add(this.art(p.x + dx, p.y + 6 + Math.abs(dx) / 4, `walker${(i + n * 3) % 8}_4`, 0.95).setDepth(p.y + 2));
+      const singer = add(this.art(p.x + dx, p.y + 6 + Math.abs(dx) / 4, `walker${(i + n * 3) % 8}_4`, 0.95).setDepth(away ? p.y - 0.5 : p.y + 2));
       let beat = n;
       this.idle(singer, 260 + n * 30, () => pose(singer, `walker${(i + n * 3) % 8}_${[1, 4, 3, 4][beat++ % 4]}`).setFlipX(beat % 8 < 4 && n !== 1));
       if (!still) this.tweens.add({ targets: singer, y: singer.y - 7, angle: n % 2 ? 7 : -7, duration: 300 + n * 40, yoyo: true, repeat: -1 });
     });
-    const area = plotRect(i, ui.state.stalls[i]);
+    const { c, r, w } = plotRect(i, ui.state.stalls[i]);
     [0, 1, 2, 3, 4].forEach(n => {
-      const spot = iso(area.c + 0.5 + n * 0.55, area.r + area.h + 0.05 + (n % 2) * 0.4), name = `walker${(i + n * 5) % 8}_up_4`;
-      const fan = add(this.art(spot.x, spot.y, name, 0.9).setDepth(spot.y));
+      const along = 0.5 + n * 0.55, out = 0.05 + (n % 2) * 0.4;
+      const spot = iso(...[[c + along, r + w + out], [c + w + out, r + along], [c + along, r - out], [c - out, r + along]][dir]);
+      const fan = add(this.art(spot.x, spot.y, `walker${(i + n * 5) % 8}_${away ? '' : 'up_'}4`, 0.9).setDepth(spot.y).setFlipX(mirrored));
       if (!still) this.tweens.add({ targets: fan, y: spot.y - 4, duration: 380 + n * 45, yoyo: true, repeat: -1 });
-      this.idle(fan, 1500 + n * 370, () => fan.setFlipX(Math.random() < 0.3));
+      this.idle(fan, 1500 + n * 370, () => fan.setFlipX(mirrored !== Math.random() < 0.3));
     });
     if (!still) ['♪', '♫'].forEach((note, n) => {
       const float = add(this.label(p.x - 40 + n * 80, p.y - 110, note, '#fff1d0', undefined, 22).setBackgroundColor(null));

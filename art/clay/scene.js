@@ -5,7 +5,7 @@ import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { DenoiseMaterial, WebGLPathTracer, GradientEquirectTexture } from 'three-gpu-pathtracer';
 import { scene, mat, gold, glass, glow, add, box, ball, cyl, pill, torus, puck, tube, sign, canopy, limb, character } from './kit.js';
 import { PPU, STALLS, RIDES } from './pack2.js';
-import { FACILITIES, KIOSKS, VEHICLES } from './pack3.js';
+import { FACILITIES, KIOSKS, VEHICLES, windowPane } from './pack3.js';
 import { DECOR } from './pack4.js';
 import { UI_ICONS } from './ui.js';
 import { TIER_SETS } from './tiers.js';
@@ -247,6 +247,45 @@ if (SET.startsWith('wear_')) {
   item('npc_preman', () => person({ shirt: '#3a3450', pants: '#56566a', hair: '#2f2230', cap: '#c4302b', shades: true, wide: 1.15 }), [13, 5]);
   item('npc_satpol', () => person({ shirt: '#c9a15a', pants: '#6a5a34', hair: '#2f2230', cap: '#4a5f2f' }), [13, 5]);
   item('npc_warga', () => person({ shirt: '#8a7a9a', hijab: '#a0522d', dress: true, long: true, wave: true }), [13, 5]);
+} else if (SET.startsWith('balik')) {
+  // Fasilitas dan bangunan pemasukan: satu model utuh, tanpa lapisan depan. Dibagi balik1..4.
+  // Papan nama terbaca juga dari belakang: yang rendah (di tepi depan) disalin ke tepi seberang, yang tinggi diberi muka kedua.
+  const backSigns = root => {
+    const found = [];
+    root.traverse(o => { if (o.material?.map) found.push(o); });
+    found.forEach(face => {
+      const holder = face.parent, board = holder.children[holder.children.indexOf(face) - 1], copy = face.clone(), low = board.position.y < 1;
+      copy.rotation.y += Math.PI;
+      copy.position.z = (low ? -board.position.z : board.position.z) - 0.056;
+      if (low) { const rear = board.clone(); rear.position.z = -board.position.z; holder.add(rear); }
+      holder.add(copy);
+    });
+  };
+  // Jendela di tembok belakang: [x, y, z]
+  const HUT = [[-0.6, 1.2, -1.27], [0.6, 1.2, -1.27]];
+  const WINDOWS = {
+    toilet: HUT, sampah: HUT, info: HUT, keamanan: HUT, banksampah: HUT, pendingin: HUT, damkar: HUT, posko: HUT, mushola: HUT,
+    toiletbayar: [[-0.55, 1.2, -0.92], [0.55, 1.2, -0.92]], poskaryawan: [[-0.55, 1.15, -0.92], [0.55, 1.15, -0.92]], kiossewa: [[0, 1.3, -1.02]],
+  };
+  const addWindows = (g, type) => (WINDOWS[type] ?? []).forEach(([x, y, z]) => windowPane(g, x, y, z, Math.PI));
+  const sheet = Object.entries(FACILITIES).map(([type, make]) => [type, d => {
+    const g = make();
+    addWindows(g, type);
+    backSigns(g);
+    g.scale.setScalar(type === 'panggung' ? 0.9 : 0.82);
+    g.rotation.y = d * Math.PI / 2;
+    return g;
+  }, FRAMES[type].slice(2, 6), type === 'panggung' ? [70, 24] : [42, 17]]);
+  // Bangunan beralas: modelnya menghadap lurus ke kamera, jadi hanya badannya yang diputar sampai sejajar petak.
+  const plates = [...TIER_SETS.income, ...TIER_SETS.warga].map(t => [t.name, d => {
+    const g = t.make(), body = g.children.find(o => o.isGroup);
+    if (body) { addWindows(body, t.name); backSigns(body); }
+    (body ?? g).rotation.y = d * Math.PI / 2;
+    return g;
+  }, t.frame, t.shadow ?? null]);
+  const part = Number(SET.slice(5)) - 1;
+  [...sheet, ...plates].slice(part * 6, part * 6 + 6).forEach(([type, make, frame, shadow]) => [1, 2, 3].forEach(d =>
+    item(`${type}_d${d}`, () => { const g = make(d); scene.add(g); return g; }, shadow, frame)));
 } else if (SET.startsWith('putar')) {
   // Arah muka selain bawaan: 1 kanan-bawah, 2 kanan-atas, 3 kiri-atas. Pindahkan hasilnya ke src/assets/tier/.
   // Dibagi tiga kelompok (putar1..3) supaya tiap render tidak melewati batas waktu.

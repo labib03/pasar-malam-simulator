@@ -76,7 +76,7 @@ Rancangan lengkap: `docs/superpowers/specs/2026-12-28-petugas-keliling-design.md
 ## Pindah dan putar bangunan (28 Desember 2026)
 
 - Tahap 1 (dikerjakan): bangunan bisa dipindah antar komplek, hanya siang hari. Ongkos 10% × harga bangun × level, 1 tukang selama 120 menit, tutup selama dikerjakan, tidak bisa dibatalkan. Lembar "Pindahkan" menampilkan sebelum → sesudah (daya tarik, lapak tertarik, lapak sekomplek, bising). Dalam komplek yang sama tetap gratis dan langsung.
-- Tahap 2 (berjalan; Es Teh selesai, 33 lainnya belum): putar 4 arah asli untuk 34 bangunan (wahana tidak), gratis dan langsung, antrean ikut ke sisi muka. Jenis yang bisa diputar ada di `ROTATABLE`; gambarnya `src/assets/tier/<jenis>_d1..d3.png` dari set render `putar`. Arah 1 cermin arah 0 (penjual setengah badan dicerminkan), arah 2 dan 3 memakai sprite pejalan tampak punggung.
+- Tahap 2 (dikerjakan): putar 4 arah asli untuk 34 bangunan (wahana tidak), gratis dan langsung, antrean ikut ke sisi muka. Gambarnya `src/assets/tier/<jenis>_d1..d3.png`: lapak dari set render `putar` (arah 1 cermin arah 0 dengan penjual dicerminkan, arah 2 dan 3 memakai sprite pejalan tampak punggung), fasilitas dan bangunan pemasukan dari set `balik` (bangunan beralas hanya badannya yang diputar; papan nama terbaca dari belakang).
 
 ## Efek karyawan
 

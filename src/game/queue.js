@@ -47,7 +47,7 @@ export const queueMethods = {
     enter.unshift(iso(gate + (Math.random() < 0.5 ? -6 : 5), lane));
     const entry = { plot, place: 0, pace: Math.sqrt(ui.speed || 1) };
     entry.person = this.walker(enter, entry.pace, person => {
-      this.face(person, 1, -1);
+      this.face(person, ...toStall(ui.state.stalls[plot]));
       this.time.delayedCall(1800 / entry.pace, () => person.sprite.active && this.goHome(entry, 0));
     });
   },

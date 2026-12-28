@@ -83,10 +83,6 @@ Object.assign(GOODS, {
   taman:       { name: 'Taman Peredam', size: 2, build: 120000, facility: true, plate: true, max: 1, effect: 'Meredam setengah kebisingan di kompleknya. Cukup satu per komplek.' },
 });
 
-// Arah muka: 0 kiri-bawah (bawaan), 1 kanan-bawah, 2 kanan-atas, 3 kiri-atas.
-// shortcut: baru jenis yang gambarnya sudah dirender 4 arah; tambah di sini setelah gambarnya ada.
-export const ROTATABLE = new Set(['esteh', 'gulali', 'cilok', 'jagung', 'gelang', 'bakso', 'nasgor', 'sate', 'martabak', 'mainan', 'pancing']);
-
 // Bangunan pemasukan: tanpa stok, penghasilan = pengunjung x tarif (lihat incomeOf). Jauh di bawah lapak.
 Object.assign(GOODS, {
   toiletbayar: { name: 'Toilet VIP Berbayar', size: 2, build: 400000, facility: true, income: 500, effect: 'Sebagian pengunjung membayar untuk toilet bersih.' },
@@ -101,4 +97,8 @@ Object.assign(GOODS, {
 export const clamp = (n, lo = 0, hi = 100) => Math.min(hi, Math.max(lo, n));
 
 export const isRide = type => GOODS[type].size === 4;
+
+// Arah muka: 0 bawaan, 1 kanan-bawah, 2 kanan-atas, 3 kiri-atas. Wahana dikecualikan (animasinya satu arah).
+// Bangunan baru perlu gambar <jenis>_d1..d3 dulu (set render `putar` atau `balik`); dites di rules.test.js.
+export const ROTATABLE = new Set(Object.keys(GOODS).filter(type => !isRide(type)));
 export const maxLevel = type => GOODS[type].max ?? MAX_LEVEL;
