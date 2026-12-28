@@ -1,6 +1,7 @@
 // Antrean yang terlihat: pembeli berbaris, dilayani selama waktu layanan yang sama dengan simulasi,
 // lalu pulang. Karena itu upgrade dan karyawan cepat langsung terlihat memendekkan barisan.
-import { iso } from './iso.js';
+import { iso, still } from './iso.js';
+import { sfx } from '../audio.js';
 import { queueSpot, routesFor } from './routes.js';
 import { MS_PER_MINUTE } from '../rules/offline.js';
 import { GOODS } from '../rules/constants.js';
@@ -124,12 +125,26 @@ export const queueMethods = {
     const { person, event } = entry;
     this.pop(person.sprite.x, person.sprite.y - 52, `+${event.price / 1000}rb`, '#ffe9a8');
     if (view?.seller?.active) this.handOver(view.seller);
+    this.cheerSale(view);
     // Bergantian: penjual menjawab, atau pembelinya yang senang.
     if (Math.random() < 0.25) {
       if (view?.seller?.active && Math.random() < 0.6) this.speak(view.seller, 'reply', view.type, 1 + (view.i % 4) * 0.18);
       else this.speak(person.sprite, 'happy', view?.type, 1.25 + (person.id % 5) * 0.12);
     }
     if (!this.board(entry, view)) this.goHome(entry, entry.place);
+  },
+
+  // Bunyi dan angka uang bereaksi saat penjualan terlihat; diberi jeda supaya tidak riuh di 12×.
+  cheerSale(view) {
+    const { day } = ui.state;
+    if (view && this.cheeredDay !== day) {
+      this.cheeredDay = day;
+      this.celebrate(view.i, 'Laku pertama!');
+    }
+    if (this.time.now - (this.lastSale ?? -Infinity) < 600) return;
+    this.lastSale = this.time.now;
+    sfx('coin');
+    if (!still) $('money').animate({ transform: ['scale(1)', 'scale(1.08)', 'scale(1)'] }, { duration: 220, easing: 'ease-out' });
   },
 
   // Angka antrean di atas lapak; merah kalau sudah panjang.

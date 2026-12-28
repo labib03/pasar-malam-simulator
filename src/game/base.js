@@ -4,6 +4,7 @@ import * as Phaser from 'phaser';
 import { PASS_MS, PATIENCE_MS, blocked, ground, keepRight, nudge } from './crowd.js';
 import { eventOn } from '../rules/events.js';
 import { ui } from '../ui/core.js';
+import { $ } from '../ui/dom.js';
 import { progress } from '../ui/loader.js';
 import { FRAMES, SHEETS } from '../assets/frames.js';
 import { FONT, corners, still } from './iso.js';
@@ -242,8 +243,20 @@ export class Base extends Phaser.Scene {
     });
   }
 
+  // Tulisan yang akan tertutup HUD diturunkan ke bawahnya; sumber yang jauh di luar layar dibiarkan.
+  popY(y, scale = 1) {
+    const top = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--top')), side = $('side').getBoundingClientRect();
+    // Di HP tumpukan kiri selebar layar, jadi ikut menutupi.
+    const hud = Math.min(side.width > this.scale.width / 2 ? Math.max(top, side.bottom) : top, this.scale.height * 0.4);
+    const cam = this.cameras.main, min = cam.getWorldPoint(0, hud).y + 34 + 10 * scale; // naik 34 + setengah tinggi huruf
+    return y < min && y > cam.worldView.y - 100 ? min : y;
+  }
+
   pop(x, y, value, color) {
-    const text = this.label(x, y, value, color, undefined, 14).setBackgroundColor(null).setStroke('#0e1030', 4);
+    // Di HP peta diperkecil; tanpa pembesaran hurufnya tinggal sekitar 6 px.
+    const scale = Math.max(1, 0.85 / this.cameras.main.zoom);
+    y = this.popY(y, scale);
+    const text = this.label(x, y, value, color, undefined, 14).setBackgroundColor(null).setStroke('#0e1030', 4).setScale(scale);
     this.tweens.add({ targets: text, y: y - 34, alpha: 0, duration: 900, onComplete: () => text.destroy() });
   }
 

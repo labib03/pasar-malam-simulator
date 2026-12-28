@@ -76,7 +76,6 @@ export const ui = {
           if (world) this.world.celebrate(e.plot, `${g.name}!`);
           sfx('fanfare');
         } else if (e.vip) { this.say(`Pembeli VIP memborong: +${rp(e.price)}!`); sfx('coin'); }
-        else if (e.price && Math.random() < 0.15) sfx('coin');
       } else if (e.kind === 'delivery') {
         const text = `+${e.qty} ${ITEMS[e.item].icon} diantar`;
         this.notify(`Kiriman tiba: ${e.qty} ${ITEMS[e.item].name}.`);
