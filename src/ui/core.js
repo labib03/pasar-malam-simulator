@@ -127,6 +127,8 @@ export const ui = {
     if (e.ending) this.popup('Tamat: Lentera Abadi', endingView(this.state)); // antre setelah laporan
     this.notify('Selamat pagi! Koran Pagi sudah terbit. Pasar induk buka sampai jam 15.00.');
     this.world.signature = '';
+    this.speed &&= 1; // siang tidak ikut ngebut; jeda tetap jeda
+    this.render();
   },
 
   // Langsung ke jam 17.00; kiriman yang dipesan tetap diproses di perjalanan waktu.
