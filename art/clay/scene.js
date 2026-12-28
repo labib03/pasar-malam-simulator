@@ -212,6 +212,8 @@ if (SET.startsWith('wear_')) {
     [{ shirt: '#d8382f', pants: '#3a3450', hair: '#2f2230', cap: '#ffd23f', long: true, wide: 1.1 }, bag('#c4302b')],
     [{ shirt: '#2f2a44', pants: '#2f2a44', hair: '#2f2230', cap: '#1a1626', shades: true, long: true }, bag('#8a5a44')],
     [{ shirt: '#2a3f7a', pants: '#232f5a', hair: '#2f2230', cap: '#232f5a', long: true, wide: 1.08 }, null],
+    [{ shirt: '#ffd23f', pants: '#3a6b4a', hair: '#2f2230', cap: '#2f9e5f', long: true, grip: [0.36, 0.62, 0.34] },
+      prop(c => { box(c, 0.05, 0.66, 0.05, '#c98a54', 0.36, 0.5, 0.34, 0.02); box(c, 0.26, 0.16, 0.1, '#e4a53a', 0.36, 0.14, 0.34, 0.03); })],
   ];
   CAST.forEach(([look, extra], n) => [Math.PI / 2 - 0.12, Math.PI + 0.12].forEach((ry, d) => [0, 1, 2, 3, 4].forEach(step =>
     item(`cast_${String(n * 10 + d * 5 + step).padStart(3, '0')}`, () => person({ ...look, step: step === 4 ? undefined : step, ry }, extra ?? undefined), [12, 5], [64, 100, 32, 94]))));

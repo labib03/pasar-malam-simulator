@@ -55,8 +55,15 @@ export function placeBlock(s, b, type, c, r, ignore) {
 // Ubin yang dilewati dari pintu masuk (atau keluar) sampai ubin tujuan: [[c, r], ...].
 export function pathTo(s, b, col, row, exit = false) {
   const g = gatesAt(b), start = key(exit ? g.out - 1 : g.in - 1, g.row), goal = key(col, row);
+  return walkable(s, b, start, goal);
+}
+
+// Jalur di dalam komplek antara dua ubin kosong, untuk petugas yang tidak lewat pintu.
+export const pathBetween = (s, b, from, to) => walkable(s, b, key(...from), key(...to));
+
+function walkable(s, b, start, goal) {
   const parent = flood(new Set(stallsIn(s, b).map(areaOf).flatMap(cellsOf)), start);
-  if (parent[goal] === -1) return [[start % BW, g.row], [col, row]];
+  if (parent[goal] === -1) return [[start % BW, Math.floor(start / BW)], [goal % BW, Math.floor(goal / BW)]];
   const path = [];
   for (let at = goal; ; at = parent[at]) {
     path.unshift([at % BW, Math.floor(at / BW)]);

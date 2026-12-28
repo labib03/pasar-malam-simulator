@@ -87,8 +87,20 @@ export function loadNight(n) {
 const LEVELS = Array.from({ length: MAX_LEVEL }, (_, n) => n + 1);
 
 // Penyewa dan tawar-menawar hanya sah di Kios Sewa; yang rusak dibuang, kiosnya tetap ada.
+const count = v => Number.isInteger(v) && v >= 0;
+const isPlot = v => count(v) && v < PLOTS;
+
+// Tugas petugas kebersihan hanya sah di posnya; yang rusak dibuang, posnya tetap ada.
+const okJob = j => isPlot(j?.plot) && Object.hasOwn(GOODS, j.type) && [j.trip, j.walk, j.work].every(count) && j.walk <= j.trip;
+
+function loadIncident(incident) {
+  const { guard, ...rest } = incident;
+  return isPlot(guard?.plot) && count(guard.trip) && count(guard.at) ? incident : rest;
+}
+
 function loadStall(st) {
-  const { tenant: t, nego, ...rest } = st;
+  const { tenant: t, nego, job, ...rest } = st;
+  if (st.type === 'sampah' && okJob(job)) rest.job = job;
   if (st.type !== 'kiossewa') return rest;
   const num = v => Number.isFinite(v) && v >= 0;
   if (tenantInfo(t?.id) && ['tetap', 'hasil'].includes(t.mode) && [t.amount, t.until, t.nights].every(num) &&
@@ -187,7 +199,7 @@ export function load(json) {
         .map(([id, h]) => [id, { n: h.n, modal: h.modal }])),
       recipes: Object.fromEntries(Object.entries(s.recipes ?? {}).filter(([k, v]) => Object.hasOwn(GOODS, k) && LEVELS.includes(v))),
       profits: (Array.isArray(s.profits) ? s.profits : []).filter(Number.isFinite).slice(-7),
-      incident: Object.hasOwn(INCIDENTS, s.incident?.type) && num(s.incident.until) ? s.incident : null,
+      incident: Object.hasOwn(INCIDENTS, s.incident?.type) && num(s.incident.until) ? loadIncident(s.incident) : null,
       slow: num(s.slow?.until) && num(s.slow?.factor) ? s.slow : null,
       history: (Array.isArray(s.history) ? s.history : []).filter(d => HISTORY_KEYS.every(k => num(d?.[k])) && CITIES[d.city])
         .map(d => ({

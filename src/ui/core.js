@@ -94,6 +94,17 @@ export const ui = {
         this.notify(INCIDENTS[e.type].title);
         sfx('alert');
         this.render();
+      } else if (e.kind === 'cleaned') {
+        if (world) {
+          this.world.signature = ''; // noda di lantai ikut hilang
+          this.world.sync(s, this.selected);
+          this.world.celebrate(e.plot, 'Bersih!');
+        }
+        if (this.selected?.kind === 'plot') this.sheet();
+      } else if (e.kind === 'guard') {
+        this.notify(e.text);
+        if (world) this.world.answer('copet', null); // satpamnya sudah berdiri di sana
+        this.render();
       } else if (e.kind === 'expired') {
         this.notify(e.text);
       } else if (e.kind === 'open') {

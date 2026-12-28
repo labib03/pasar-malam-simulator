@@ -3,7 +3,7 @@ import { IZIN_DAYS, overload, permitCost, permitDays } from './conditions.js';
 import { CLOSE, GOODS, clamp, isRide } from './constants.js';
 import { pay, wholesale } from './economy.js';
 import { tally } from './night.js';
-import { has, isStall, stallCount } from './stalls.js';
+import { facilityLevel, has, isStall, stallCount } from './stalls.js';
 
 // ---------- kejadian mendadak ----------
 export const INCIDENT_MINUTES = 60;
@@ -82,7 +82,7 @@ export const INCIDENTS = {
     { id: 'tunggu', label: 'Minta penjual terdekat menjaganya', cost: 0, rep: -0.5, text: 'Keluarganya lama datang, tapi anak itu aman.', last: true },
   ] },
   copet: { title: 'Ada copet di keramaian', options: s => [
-    ...(has(s, 'keamanan') ? [{ id: 'satpam', label: 'Kerahkan petugas pos keamanan', cost: 0, rep: 0.5, text: 'Copet tertangkap, dompet kembali.' }] : []),
+    ...(facilityLevel(s, 'keamanan') ? [{ id: 'satpam', label: 'Kerahkan petugas pos keamanan', cost: 0, rep: 0.5, text: 'Copet tertangkap, dompet kembali.' }] : []),
     { id: 'sewa', label: 'Sewa satpam tambahan', cost: 40000, rep: 0, text: 'Copetnya kabur, pasar kembali tenang.' },
     { id: 'biar', label: 'Biarkan saja', cost: 0, rep: -0.5, text: 'Pengunjung kecewa merasa tidak aman.', last: true },
   ] },

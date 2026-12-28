@@ -24,3 +24,4 @@ export * from './land.js';
 export * from './tenants.js';
 export * from './stocks.js';
 export * from './news.js';
+export * from './officers.js';

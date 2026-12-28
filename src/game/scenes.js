@@ -8,11 +8,11 @@ import { INCIDENTS } from '../rules/incidents.js';
 import { ui } from '../ui/core.js';
 
 // Urutan baris di src/assets/cast.png (lihat CAST di art/clay/scene.js).
-export const CAST = ['jual0', 'jual1', 'jual2', 'jual3', 'pengamen', 'kreator', 'turis', 'hajatan', 'medis', 'teknisi', 'damkar', 'maling', 'satpam'];
+export const CAST = ['jual0', 'jual1', 'jual2', 'jual3', 'pengamen', 'kreator', 'turis', 'hajatan', 'medis', 'teknisi', 'damkar', 'maling', 'satpam', 'bersih'];
 export const CAST_FRAME = [64, 100, 32, 94];
 
 // Di lorong depan blok pertama, tidak tertutup gapura; dan jalur masuknya dari trotoar.
-const SPOT = [9, 10.5], ENTRY = [[14, ROAD[0] - 0.4], [11, ROAD[0] - 0.4], [11, 10.5]];
+export const SPOT = [9, 10.5], ENTRY = [[14, ROAD[0] - 0.4], [11, ROAD[0] - 0.4], [11, 10.5]];
 const at = ([c, r]) => iso(c, r);
 const shift = (p, dx, dy) => ({ x: p.x + dx, y: p.y + dy });
 

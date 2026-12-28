@@ -54,3 +54,13 @@ export function routesFor(s, plot, slot = 0) {
     leave: [...world(stitch(g.out, walk(true))).reverse(), [at.c + g.out, g.lane]],
   };
 }
+
+// Titik pada bagian t (0..1) dari panjang jalur.
+export function pointAlong(points, t) {
+  const lengths = points.slice(1).map((p, n) => Math.hypot(p.x - points[n].x, p.y - points[n].y));
+  let left = Math.min(1, Math.max(0, t)) * lengths.reduce((a, b) => a + b, 0), n = 0;
+  while (n < lengths.length - 1 && left > lengths[n]) left -= lengths[n++];
+  if (!lengths.length) return points[0];
+  const k = lengths[n] ? left / lengths[n] : 0, a = points[n], b = points[n + 1];
+  return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k };
+}

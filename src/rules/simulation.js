@@ -11,6 +11,7 @@ import { GUESTS, LURE_CROWD, arrivingGuest } from './guests.js';
 import { closeNight, tally } from './night.js';
 import { restock } from './offline.js';
 import { HOUR_WEIGHT, WEATHER, blockOf, cityOf } from './places.js';
+import { officersTick, sendGuard } from './officers.js';
 import { serveMinutes, skillAt } from './staff.js';
 import { advanceWork, fairPrice, has, isOpen, servers, stallCount } from './stalls.js';
 
@@ -102,6 +103,7 @@ export function tick(s, minutes, random = Math.random, away = false) {
     s.time++;
     deliver(s, clockOf(s), events);
     advanceWork(s, 1, events);
+    officersTick(s, events);
     if (away && s.time % 30 === 0) events.push(restock(s));
     if (s.time === OPEN) {
       // Dicatat untuk dibandingkan dengan kenyataan di laporan.
@@ -125,6 +127,7 @@ export function tick(s, minutes, random = Math.random, away = false) {
     if (type) {
       s.night.seen.push(type);
       s.incident = { type, until: s.time + INCIDENT_MINUTES };
+      sendGuard(s);
       events.push({ kind: 'incident', type });
     }
     if (!away && s.time === RAZIA_AT && permitDays(s) <= 0 && !s.libur && !s.incident && stallCount(s)) {

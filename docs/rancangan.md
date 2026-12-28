@@ -62,3 +62,11 @@ Tujuan: publik dan gratis lewat tautan, HP lebih dulu. Urutan:
 6. **Tahap berikutnya**: simulasi ulang tempo, lalu isi pertengahan dan akhir permainan.
 
 Di luar tahap ini: akun, peringkat, pelacak pemakaian, monetisasi.
+
+## Petugas keliling (28 Desember 2026)
+
+Rancangan lengkap: `docs/superpowers/specs/2026-12-28-petugas-keliling-design.md`. Irisan 1 (kebersihan, satpam) dikerjakan; medis, manajer stok, dan perbaikan efek karyawan menyusul.
+
+- Petugas kebersihan mendatangi lapak makanan di bawah kelaikan 70, gratis, juga saat game ditutup. Satpam berangkat sendiri kalau ada copet.
+- Waktu tempuh 2..40 menit game menurut jarak ubin (+10 beda komplek); tiap level pos memangkasnya 7%.
+- Peningkatan pos berpetugas 3× biaya dan 2× lama.

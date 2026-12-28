@@ -9,6 +9,7 @@ import { GATE_HALF, gatesOf } from './routes.js';
 import { lightMethods } from './lights.js';
 import { crewMethods } from './crew.js';
 import { movementMethods } from './movement.js';
+import { patrolMethods } from './patrol.js';
 import { sceneMethods } from './scenes.js';
 import { queueMethods } from './queue.js';
 import { stallViewsMethods } from './stall-views.js';
@@ -320,6 +321,7 @@ export class World extends Base {
     this.stallViews.forEach(v => { if (v.open && v.parts.length) this.spin(v, time); });
     this.serveQueues(delta);
     this.animatePeople(time);
+    this.patrol(ui.state, time, delta);
     this.glow(time);
   }
 
@@ -387,4 +389,4 @@ export class World extends Base {
   }
 }
 
-Object.assign(World.prototype, crewMethods, sceneMethods, groundMethods, lightMethods, movementMethods, effectsMethods, stallViewsMethods, queueMethods);
+Object.assign(World.prototype, crewMethods, patrolMethods, sceneMethods, groundMethods, lightMethods, movementMethods, effectsMethods, stallViewsMethods, queueMethods);

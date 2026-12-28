@@ -1,6 +1,6 @@
 // Lapak: bangun, tingkatkan, bongkar, dan hitungannya.
 import { WORK_MINUTES, buildBlock, upgradeBlock } from './balai.js';
-import { DELUXE_LEVEL, FAIR_BY_LEVEL, GOODS, OPEN, SPEED_BY_LEVEL, UPGRADE_FACTOR, isRide } from './constants.js';
+import { ACTIVE_COST, ACTIVE_TIME, DELUXE_LEVEL, FAIR_BY_LEVEL, GOODS, OPEN, SPEED_BY_LEVEL, UPGRADE_FACTOR, isRide } from './constants.js';
 import { perk } from './perks.js';
 import { pay } from './economy.js';
 import { claim } from './missions.js';
@@ -28,7 +28,7 @@ export const BUILD_MINUTES = { 2: 60, 3: 120, 4: 180 };
 
 export const buildTime = type => BUILD_MINUTES[GOODS[type].size];
 
-export const upgradeTime = st => WORK_MINUTES[st.level - 1];
+export const upgradeTime = st => WORK_MINUTES[st.level - 1] * (GOODS[st.type].aktif ? ACTIVE_TIME : 1);
 
 export const working = st => !!st && st.work > 0;
 
@@ -76,7 +76,7 @@ export const servers = st => (GOODS[st.type].seats ?? 1) + Math.floor(st.level /
 
 export const stallName = st => (st.level >= DELUXE_LEVEL && GOODS[st.type].deluxe) || GOODS[st.type].name;
 
-export const upgradeCost = st => GOODS[st.type].build * UPGRADE_FACTOR[st.level - 1];
+export const upgradeCost = st => GOODS[st.type].build * UPGRADE_FACTOR[st.level - 1] * (GOODS[st.type].aktif ? ACTIVE_COST : 1);
 
 // Tiap bangunan sejenis yang sudah ada di kota itu menambah harga 50%.
 export const buildCost = (s, type) => GOODS[type].build * (1 + 0.5 * s.stalls.filter(st => st?.type === type).length);

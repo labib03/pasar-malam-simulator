@@ -267,7 +267,6 @@ export const sheetsMethods = {
     if (!st) return this.select(null);
     const size = GOODS[st.type].size;
     if (st.work) {
-    } else if (st.work) {
       const g = GOODS[st.type];
       title(`${g.name}: ${st.next ? `naik ke level ${st.next}` : 'sedang dibangun'}`);
       note(`Selesai dalam ${span(st.work)}. ${st.next ? 'Lapak tutup selama direnovasi.' : 'Belum bisa dipakai.'}`);
@@ -285,6 +284,12 @@ export const sheetsMethods = {
       title(top > 1 ? `${g.name} · Lv ${st.level}/${top}` : g.name);
       note(`${g.effect} Gaji petugas Rp8.000 per malam. Memakai listrik ${g.daya ?? 1}.`);
       const now = facilityBenefit(st.type, st.level), then = st.level < top ? facilityBenefit(st.type, st.level + 1) : '';
+      if (g.aktif) {
+        const at = st.job && s.stalls[st.job.plot];
+        const doing = at ? `${st.job.walk ? 'Menuju' : 'Membersihkan'} ${GOODS[at.type].name}`
+          : s.incident?.guard?.plot === i ? 'Mengejar copet' : 'Berjaga di pos';
+        box.append(el('p', 'wide small', `Petugas: ${doing}.`));
+      }
       if (now) box.append(el('p', 'wide small', `Sekarang: ${now}.`));
       if (then && then !== now) box.append(el('p', 'wide small', `Lv${st.level + 1}: ${then}.`));
       if (st.type === 'kiossewa') this.leaseSection(box, i, st);

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert';
 import * as r from './src/rules/index.js';
-import { BH, ROAD, gatesOf, plotRect, queueSpot, routesFor } from './src/game/routes.js';
+import { BH, ROAD, gatesOf, plotRect, pointAlong, queueSpot, routesFor } from './src/game/routes.js';
 
 const rnd = (() => { let seed = 5; return n => (seed = (seed * 16807) % 2147483647) % n; })();
 
@@ -34,4 +34,25 @@ test('rute di komplek acak: lewat pintu, lurus, dan tidak menembus bangunan', ()
     }
   }
   assert(ROAD[0] > BH);
+});
+
+test('titik di sepanjang jalur mengikuti panjangnya', () => {
+  const line = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 30 }];
+  assert.deepEqual(pointAlong(line, 0), { x: 0, y: 0 });
+  assert.deepEqual(pointAlong(line, 0.5), { x: 10, y: 10 });
+  assert.deepEqual(pointAlong(line, 2), { x: 10, y: 30 });
+  assert.deepEqual(pointAlong([{ x: 3, y: 4 }], 0.5), { x: 3, y: 4 });
+});
+
+test('jalur antar bangunan dalam satu komplek tidak menembus bangunan', () => {
+  const s = r.newState();
+  s.stalls[0] = { type: 'sampah', c: 1, r: 1 };
+  s.stalls[1] = { type: 'komidi', c: 5, r: 1 };
+  s.stalls[2] = { type: 'esteh', c: 11, r: 1 };
+  const path = r.pathBetween(s, 0, [2, 3], [12, 3]);
+  assert.deepEqual([path[0], path.at(-1)], [[2, 3], [12, 3]]);
+  path.forEach(([c, row], n) => {
+    assert(!(c >= 5 && c < 9 && row >= 1 && row < 5), 'lewat di atas wahana');
+    if (n) assert.equal(Math.abs(c - path[n - 1][0]) + Math.abs(row - path[n - 1][1]), 1);
+  });
 });

@@ -13,6 +13,8 @@ export const EXPRESS_MINUTES = 15, EXPRESS_FEE = 5000, EXPRESS_MARKUP = 1.15, PA
 export const SPEED_BY_LEVEL = [1, 0.6, 0.36, 0.33, 0.3, 0.27, 0.25, 0.23, 0.21, 0.19];
 export const FAIR_BY_LEVEL = [1, 1.15, 1.45, 1.65, 1.85, 2.1, 2.35, 2.6, 2.9, 3.3];
 // Biaya naik dari level n = harga bangun x faktor ke-n.
+// Pos yang punya petugas keliling lebih mahal dan lama ditingkatkan.
+export const ACTIVE_COST = 3, ACTIVE_TIME = 2;
 export const UPGRADE_FACTOR = [1, 2, 5, 10, 20, 40, 75, 140, 260];
 
 export const TARGET = 8000000, MAX_LEVEL = 10, DELUXE_LEVEL = 3, BRANCH_MAX = 3, PARKING_PRICE = 400000;
@@ -58,9 +60,9 @@ export const FACILITY_MIN_STALLS = 4, FACILITY_WAGE = 8000, LOAN = 200000;
 
 Object.assign(GOODS, {
   toilet:   { name: 'Toilet Umum', size: 2, build: 150000, facility: true, effect: 'Tanpa toilet, pengunjung cepat pulang setelah jam 20.00.' },
-  sampah:   { name: 'Pos Kebersihan', size: 2, build: 100000, facility: true, effect: 'Tanpa petugas kebersihan, pasar kotor dan reputasi turun.' },
+  sampah:   { name: 'Pos Kebersihan', size: 2, build: 100000, facility: true, aktif: true, effect: 'Petugasnya membersihkan lapak makanan yang kotor. Tanpanya pasar kotor dan reputasi turun.' },
   info:     { name: 'Pos Informasi', size: 2, build: 120000, facility: true, effect: 'Membantu mempertemukan anak yang terpisah dari keluarganya.' },
-  keamanan: { name: 'Pos Keamanan', size: 2, build: 150000, facility: true, effect: 'Mencegah dan menangkap copet.' },
+  keamanan: { name: 'Pos Keamanan', size: 2, build: 150000, facility: true, aktif: true, effect: 'Mencegah copet; satpamnya berangkat sendiri mengejarnya.' },
   mushola:  { name: 'Mushola', size: 2, build: 200000, facility: true, effect: 'Tanpa mushola, pengunjung berkurang di jam magrib.' },
   panggung: { name: 'Panggung Hiburan', size: 3, build: 400000, facility: true, daya: 6, effect: 'Pengunjung bertambah 10% dan dibutuhkan untuk acara besar.' },
   lesehan:    { name: 'Tempat Duduk Lesehan', size: 2, build: 120000, facility: true, effect: 'Pembeli mau antre 15 menit lebih lama dan betah berlama-lama.' },

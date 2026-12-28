@@ -991,3 +991,137 @@ test('bising bisa diredam: taman, genset senyap, dan balai warga', () => {
   assert(r.wargaChange(s).total >= before + 4);
   assert(r.permitCost({ ...s, warga: 60 }) < r.permitCost({ ...s, warga: 40 }));
 });
+
+test('pos berpetugas lebih mahal dan lama ditingkatkan', () => {
+  assert.equal(r.upgradeCost({ type: 'sampah', level: 1 }), 300000);
+  assert.equal(r.upgradeCost({ type: 'keamanan', level: 1 }), 450000);
+  assert.equal(r.upgradeCost({ type: 'toilet', level: 1 }), 150000);
+  assert.equal(r.upgradeTime({ type: 'sampah', level: 1 }), 360);
+  assert.equal(r.upgradeTime({ type: 'toilet', level: 1 }), 180);
+  assert.equal(r.buildCost(r.newState(), 'sampah'), 100000);
+});
+
+const bersihin = () => {
+  const s = r.newState();
+  s.money = 1e6;
+  r.build(s, 0, 'sampah', { c: 1, r: 1 });
+  r.build(s, 1, 'esteh', { c: 5, r: 1 });
+  r.finishWork(s);
+  s.stalls[1].kondisi = 50;
+  return s;
+};
+
+test('petugas kebersihan berjalan dulu, baru lapaknya bersih', () => {
+  const s = bersihin(), money = s.money;
+  r.tick(s, 1);
+  assert.deepEqual(s.stalls[0].job, { plot: 1, type: 'esteh', trip: 4, walk: 4, work: 15 });
+  r.tick(s, 18);
+  assert.equal(s.stalls[1].kondisi, 50);
+  assert(r.tick(s, 1).some(e => e.kind === 'cleaned' && e.plot === 1));
+  assert.equal(s.stalls[1].kondisi, 100);
+  assert.equal(s.stalls[0].job, undefined);
+  assert.equal(s.money, money);
+});
+
+test('jarak, level, dan komplek menentukan waktu tempuh', () => {
+  const a = { block: 0, c: 1, r: 1 };
+  assert.equal(r.travelMinutes(a, a, 1), 2);
+  assert.equal(r.travelMinutes(a, { block: 1, c: 1, r: 1 }, 1), 10);
+  assert.equal(r.travelMinutes(a, { block: 1, c: 40, r: 40 }, 1), 40);
+  assert.equal(r.travelMinutes(a, { block: 0, c: 5, r: 1 }, 10), 1);
+  assert.equal(r.workMinutes(10), 6);
+});
+
+test('dua petugas tidak menuju lapak yang sama', () => {
+  const s = bersihin();
+  r.build(s, 2, 'sampah', { c: 9, r: 1 });
+  r.finishWork(s);
+  r.tick(s, 1);
+  assert.equal([s.stalls[0].job, s.stalls[2].job].filter(Boolean).length, 1);
+});
+
+test('pos baru belum punya petugas, pos yang ditingkatkan tetap bekerja', () => {
+  const s = bersihin();
+  Object.assign(s.stalls[0], { work: 100, total: 100 });
+  r.tick(s, 1);
+  assert.equal(s.stalls[0].job, undefined);
+  s.stalls[0].next = 2;
+  r.tick(s, 1);
+  assert.equal(s.stalls[0].job.plot, 1);
+});
+
+test('tugas batal kalau lapaknya diganti', () => {
+  const s = bersihin();
+  r.tick(s, 1);
+  r.demolish(s, 1);
+  r.build(s, 1, 'gulali', { c: 5, r: 1 });
+  r.finishWork(s);
+  s.stalls[1].kondisi = 80;
+  r.tick(s, 30);
+  assert.equal(s.stalls[1].kondisi, 80);
+  assert.equal(s.stalls[0].job, undefined);
+});
+
+test('tugas petugas ikut tersimpan; yang rusak dibuang tanpa membuang pos', () => {
+  const s = bersihin();
+  r.tick(s, 3);
+  assert.deepEqual(r.load(JSON.stringify(s)), s);
+  s.stalls[0].job = { plot: 999, walk: -1 };
+  const back = r.load(JSON.stringify(s));
+  assert.equal(back.stalls[0].type, 'sampah');
+  assert.equal(back.stalls[0].job, undefined);
+});
+
+test('petugas tetap bekerja saat game ditutup', () => {
+  const s = bersihin();
+  r.catchUp(s, r.AWAY_MAX, () => 0.5);
+  assert(s.stalls[1].kondisi >= r.CLEAN_BELOW);
+});
+
+const copet = pos => {
+  const s = r.newState();
+  if (pos) r.build(s, 0, 'keamanan', { c: 1, r: 1 });
+  r.finishWork(s);
+  s.time = 19 * 60;
+  s.incident = { type: 'copet', until: s.time + r.INCIDENT_MINUTES };
+  r.sendGuard(s);
+  return s;
+};
+
+test('satpam berangkat sendiri dan menangkap copet setelah sampai', () => {
+  const s = copet(true), { trip } = s.incident.guard, rep = s.rep;
+  assert(trip > 1 && trip <= r.TRAVEL_MAX);
+  r.tick(s, trip - 1);
+  assert(s.incident);
+  assert(r.tick(s, 1).some(e => e.kind === 'guard'));
+  assert.equal(s.incident, null);
+  assert.equal(s.rep, rep + 0.5);
+});
+
+test('tanpa pos keamanan copet tetap menunggu pemain', () => {
+  assert.equal(copet(false).incident.guard, undefined);
+});
+
+test('pemain memilih duluan: reputasi tidak dihitung dua kali', () => {
+  const s = copet(true), rep = s.rep;
+  r.resolve(s, 'satpam');
+  r.tick(s, 60);
+  assert.equal(s.rep, rep + 0.5);
+});
+
+test('satpam di jalan ikut tersimpan', () => {
+  const s = copet(true);
+  assert.deepEqual(r.load(JSON.stringify(s)).incident, s.incident);
+});
+
+test('manfaat level pos berpetugas', () => {
+  assert.equal(r.facilityBenefit('sampah', 1), 'petugas berkecepatan dasar');
+  assert.equal(r.facilityBenefit('keamanan', 5), 'petugas 28% lebih cepat');
+});
+
+test('satpam dari pos yang sedang ditingkatkan tetap menangkap copet', () => {
+  const s = copet(true);
+  Object.assign(s.stalls[0], { work: 500, total: 500, next: 2 });
+  assert(r.tick(s, s.incident.guard.trip).some(e => e.kind === 'guard'));
+  assert.equal(s.incident, null);
+});

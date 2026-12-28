@@ -128,10 +128,11 @@ export function advice(report) {
 export function warnings(s) {
   const out = [];
   if (permitDays(s) <= 2) out.push(permitDays(s) <= 0 ? 'Izin keramaian sudah habis. Urus di panel Kelola sebelum Satpol PP datang.' : `Izin keramaian tinggal ${permitDays(s)} malam.`);
-  s.stalls.forEach(st => {
+  const handled = new Set(s.stalls.map(st => st?.job?.plot));
+  s.stalls.forEach((st, plot) => {
     if (!st || st.work) return;
     if (isRide(st.type) && st.kondisi < 50) out.push(`${GOODS[st.type].name}: kelaikan ${Math.round(st.kondisi)}. Servis dulu.`);
-    if (GOODS[st.type].food && st.kondisi < 65) // jauh di atas batas keracunan (20)
+    if (GOODS[st.type].food && st.kondisi < 65 && !handled.has(plot)) // jauh di atas batas keracunan (20)
       out.push(`${GOODS[st.type].name}: lapak kotor (${Math.round(st.kondisi)}). Bersihkan.`);
   });
   if (s.bersih < 50) out.push('Sampah menumpuk. Tambah Pos Kebersihan atau Bank Sampah.');

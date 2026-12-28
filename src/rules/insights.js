@@ -8,12 +8,14 @@ import { deliveryFee, deliveryMinutes } from './economy.js';
 import { eventCrowd } from './events.js';
 import { HOUR_WEIGHT, WEATHER, cityOf } from './places.js';
 import { freeSlot, spotFor } from './land.js';
+import { paceOf } from './officers.js';
 import { crowdPerHour, stallWeights } from './simulation.js';
 import { buildCost, fairPrice, has, isOpen, isStall, stallCount, upgradeCost } from './stalls.js';
 
 // Manfaat fasilitas bertingkat pada satu tingkat, dihitung dengan aturan yang sama dengan permainannya.
 export function facilityBenefit(type, level) {
   const at = { stalls: [{ type, level }], antar: 0, day: 1 };
+  if (GOODS[type].aktif) return level > 1 ? `petugas ${Math.round((1 - paceOf(level)) * 100)}% lebih cepat` : 'petugas berkecepatan dasar';
   if (type === 'poskaryawan') return `layanan ${Math.round(staffBoost(at) * 100)}% lebih cepat, lelah ${Math.round((1 - restEase(at)) * 100)}% lebih sedikit`;
   if (type === 'pangkalan') return `antar ${deliveryMinutes(at)} menit (kilat ${deliveryMinutes(at, true)}), ongkir Rp${deliveryFee(at).toLocaleString('id-ID')}`;
   if (type === 'balaiwarga') return `hubungan warga +${HALL_GAIN[level]} tiap malam`;
