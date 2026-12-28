@@ -1,5 +1,5 @@
 // Menyambungkan tombol HTML.
-import { toggleMute } from '../audio.js';
+import { toggleMusic, toggleMute } from '../audio.js';
 import { ui } from './index.js';
 import { $, SAVE } from './dom.js';
 import { art, svg } from './icons.js';
@@ -29,6 +29,7 @@ $('next').onclick = () => ui.step(1);
 $('zoom-in').onclick = () => current().zoom(1.2);
 $('zoom-out').onclick = () => current().zoom(1 / 1.2);
 $('mute').onclick = () => { toggleMute(); ui.render(); };
+$('music').onclick = () => { toggleMusic(); ui.render(); };
 document.addEventListener('visibilitychange', () => ui.visibility());
 window.addEventListener('storage', e => { if (e.key === SAVE && document.hidden) ui.stale = true; });
 window.addEventListener('pagehide', savePage);

@@ -1,6 +1,6 @@
 // Objek ui: jam berjalan dan aksi pemain. Metode lain ditempel dari file di folder ini.
 import { MS_PER_MINUTE } from '../rules/offline.js';
-import { isMuted, sfx } from '../audio.js';
+import { isMuted, isMusicOff, setNight, sfx } from '../audio.js';
 import { GOODS, ITEMS, OPEN } from '../rules/constants.js';
 import { INCIDENTS } from '../rules/incidents.js';
 import { opened } from './loader.js';
@@ -131,6 +131,7 @@ export const ui = {
   },
 
   sync() {
+    setNight(this.state.time >= OPEN);
     this.hud();
     if (this.place === 'world') this.world.sync(this.state, this.selected);
     else this.market?.sync(this.state);
@@ -139,6 +140,8 @@ export const ui = {
   render() {
     $('mute').replaceChildren(svg(isMuted() ? 'mute' : 'sound'));
     $('mute').setAttribute('aria-pressed', isMuted());
+    $('music').replaceChildren(svg(isMusicOff() ? 'musicOff' : 'music'));
+    $('music').setAttribute('aria-pressed', isMusicOff());
     document.querySelectorAll('[data-speed]').forEach(b => b.setAttribute('aria-pressed', Number(b.dataset.speed) === this.speed));
     const home = this.place === 'world';
     $('travel').replaceChildren(art('lantern', 36), 'Pulang');

@@ -67,7 +67,7 @@ export const panelsMethods = {
       if (window.confirm(store.online ? 'Mulai permainan baru? Cadangan lama tetap ada di database.' : 'Hapus semua kemajuan?')) this.replace(newState());
     }, 'wide danger').id = 'reset';
     const where = Object.assign(document.createElement('p'), { className: 'wide small', textContent: store.online
-      ? 'Penyimpanan: database PostgreSQL dan browser ini.' : 'Penyimpanan: hanya browser ini. Jalankan "npm start" supaya tersimpan di database.' });
+      ? 'Penyimpanan: database PostgreSQL dan browser ini.' : 'Penyimpanan: hanya browser ini. Unduh cadangan sesekali; menghapus data browser ikut menghapus permainanmu.' });
     box.append(where);
     this.button(box, 'Unduh cadangan', () => this.exportSave());
     this.button(box, 'Muat dari file', () => this.importSave());

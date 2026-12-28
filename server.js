@@ -12,7 +12,7 @@ const DIST = path.join(ROOT, 'dist');
 
 try { process.loadEnvFile(path.join(ROOT, '.env')); } catch (e) { if (e.code !== 'ENOENT') throw e; }
 
-const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript' };
+const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const MAX_BODY = 2 * 1024 * 1024;
 
 const SCHEMA = `
@@ -137,7 +137,7 @@ function createServer(pool) {
       }
       // Hanya hasil build di dist/ yang disajikan; nama file dibatasi supaya tidak bisa keluar folder.
       const file = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
-      if (!/^(index\.html|assets\/[\w-]+\.(js|css))$/.test(file)) return send(404, 'Tidak ditemukan', 'text/plain');
+      if (!/^(index\.html|sw\.js|manifest\.webmanifest|icon-\d+\.png|assets\/[\w-]+\.(js|css))$/.test(file)) return send(404, 'Tidak ditemukan', 'text/plain');
       const body = await fs.promises.readFile(path.join(DIST, file)).catch(() => null);
       if (!body) return send(404, 'Belum di-build: jalankan npm run build', 'text/plain');
       send(200, body, TYPES[path.extname(file)]);

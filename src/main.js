@@ -15,6 +15,8 @@ import { savePage } from './ui/persistence.js';
 import { progress } from './ui/loader.js';
 
 progress(0.15);
+// Bisa dipasang di HP dan dibuka tanpa internet. Tidak di mode pengembangan (cache mengganggu muat ulang) atau file://.
+if (import.meta.env.PROD && location.protocol.startsWith('http')) navigator.serviceWorker?.register('./sw.js').catch(() => {});
 // Tunggu font supaya teks canvas tidak pakai font cadangan, dan simpanan supaya peta dibuat dari state terbaru.
 Promise.all([document.fonts.load('700 20px "Baloo 2"').catch(() => {}), ui.ready]).then(() => {
   progress(0.25);

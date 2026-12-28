@@ -49,3 +49,16 @@ Disepakati 28 Desember 2026. Dikerjakan bertahap; tiap tahap dicoba dulu sebelum
 - Karyawan per tingkat: layanan −6%, lelah −12%. Kurir: 60/50/42/35/28/20 menit (kilat 15/13/12/10/9/7), ongkir −10% per tingkat.
 - Warga: Taman Peredam meredam setengah bising kompleknya; genset Lv2+ senyap; Balai Warga +6..+18 per malam.
 - Ambang warga: 50 izin 20% lebih murah, 70 kebersihan +15 per malam, 85 pengunjung +8% dan tamu istimewa.
+
+## Siap dicoba orang lain (28 Desember 2026)
+
+Tujuan: publik dan gratis lewat tautan, HP lebih dulu. Urutan:
+
+1. **Cadangan simpanan**: sudah ada ("Unduh cadangan", "Muat dari file" di Kelola).
+2. **Pasang di HP dan main tanpa internet** (PWA, tanpa dependensi baru).
+3. **Audio**: tombol musik dan efek terpisah, lagu siang dan malam, tetap disintesis.
+4. **Publikasi statis** (Cloudflare Pages, tanpa `server.js`), lalu diamati 3–5 orang selama 20 menit.
+5. **Tutorial malam pertama**: di dalam permainan, bisa dilewati, tidak muncul untuk simpanan lama; isinya mengikuti hasil pengamatan.
+6. **Tahap berikutnya**: simulasi ulang tempo, lalu isi pertengahan dan akhir permainan.
+
+Di luar tahap ini: akun, peringkat, pelacak pemakaian, monetisasi.

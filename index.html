@@ -4,7 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lentera Malam</title>
-  <link rel="icon" href="data:,">
+  <link rel="icon" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <meta name="theme-color" content="#2b2456">
   <style>
     /* Layar muat ditulis di sini, bukan di style.css, supaya tampil paling awal. Hanya transform dan opacity yang bergerak. */
     #loader { position: fixed; inset: 0; z-index: 100; overflow: hidden; font-family: 'Baloo 2', 'Trebuchet MS', sans-serif; }
@@ -120,7 +123,8 @@
     <button id="zoom-out" aria-label="Perkecil" data-icon="minus"></button>
     <button id="prev" aria-label="Petak sebelumnya" data-icon="left"></button>
     <button id="next" aria-label="Petak berikutnya" data-icon="right"></button>
-    <button id="mute" aria-label="Suara hidup atau mati"></button>
+    <button id="music" aria-label="Musik mati"></button>
+    <button id="mute" aria-label="Efek suara mati"></button>
   </nav>
 
   <div id="notices" role="status"></div>
