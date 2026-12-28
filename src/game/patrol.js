@@ -2,7 +2,7 @@
 import { iso, still } from './iso.js';
 import { BLOCK_AT, pointAlong, routesFor } from './routes.js';
 import { ENTRY, SPOT } from './scenes.js';
-import { pathBetween } from '../rules/land.js';
+import { areaOf, frontCells, pathBetween } from '../rules/land.js';
 import { DISPATCH, activePosts } from '../rules/officers.js';
 import { blockOf } from '../rules/places.js';
 import { isStall } from '../rules/stalls.js';
@@ -11,7 +11,7 @@ import { ui } from '../ui/core.js';
 
 const HOME_MS = 1200;
 const at = ([c, r]) => iso(c, r);
-const front = st => [st.c + Math.floor(GOODS[st.type].size / 2), st.r + GOODS[st.type].size];
+const front = st => frontCells(areaOf(st))[Math.floor(GOODS[st.type].size / 2)];
 const world = (b, [c, r]) => iso(BLOCK_AT[b].c + c + 0.5, BLOCK_AT[b].r + r + 0.5);
 
 function cleanerPath(s, post, target) {

@@ -1,16 +1,16 @@
 // Lembar bawah: lapak, petak, kios, dan jasa antar.
 import { facilityBenefit } from '../rules/insights.js';
-import { PATIENCE, maxLevel } from '../rules/constants.js';
+import { PATIENCE, ROTATABLE, maxLevel } from '../rules/constants.js';
 import { queueInfo, serveMinutes, staffBenefit } from '../rules/staff.js';
 import { AWAY_HOURS } from '../rules/offline.js';
-import { GATE_PULL, NOISE_BY_BLOCK, PARKIR, care, careCost } from '../rules/conditions.js';
+import { GATE_PULL, NOISE_BY_BLOCK, PARKIR, care, careCost, moveEffects } from '../rules/conditions.js';
 import { DELIVERY_MARKUP, GOODS, ITEMS, MAX_LEVEL, OPEN, VENDORS } from '../rules/constants.js';
 import { blockNeeds, buyBlock, buyMarket, buyParking, deliveryCost, deliveryFee, deliveryMinutes, marketOpen, marketPrice, orderDelivery, saleValue, wholesale } from '../rules/economy.js';
 import { PLANS, planPrice, subscribe, subscriptionDays } from '../rules/offline.js';
 import { BH, BLOCKS, BLOCK_SIZE, BW, blockOf, cityOf } from '../rules/places.js';
 import { placeBlock, spotFor } from '../rules/land.js';
 import { TRAITS, assign } from '../rules/staff.js';
-import { build, buildCost, buildTime, demolish, fairPrice, moveStall, setPrice, stallName, upgrade, upgradeCost, upgradeTime } from '../rules/stalls.js';
+import { build, buildCost, buildTime, demolish, fairPrice, moveBlock, moveCost, moveStall, rotateStall, MOVE_MINUTES, setPrice, stallName, upgrade, upgradeCost, upgradeTime } from '../rules/stalls.js';
 import { $, CATEGORIES, categoryOf, goodFrame, icon, neededItems, rp } from './dom.js';
 import { INBOX_TABS } from './inbox.js';
 import { UNLOCK, buildBlock, rushCost, upgradeBlock } from '../rules/balai.js';
@@ -26,7 +26,7 @@ const el = (tag, className, ...children) => {
 };
 
 // Pos berpetugas tetap bekerja di level lamanya selama ditingkatkan.
-export const workNote = st => (!st.next ? 'Belum bisa dipakai.' : st.type === 'pangkalan' ? 'Tetap bekerja selama ditingkatkan.' : GOODS[st.type].aktif ? 'Petugas tetap bertugas, tetapi manfaat malam hari pos ini jeda sampai selesai.' : GOODS[st.type].facility ? 'Ditingkatkan sambil ditutup.' : 'Lapak tutup selama direnovasi.');
+export const workNote = st => (st.pindah ? 'Tutup sampai selesai dipindahkan.' : !st.next ? 'Belum bisa dipakai.' : st.type === 'pangkalan' ? 'Tetap bekerja selama ditingkatkan.' : GOODS[st.type].aktif ? 'Petugas tetap bertugas, tetapi manfaat malam hari pos ini jeda sampai selesai.' : GOODS[st.type].facility ? 'Ditingkatkan sambil ditutup.' : 'Lapak tutup selama direnovasi.');
 
 export const sheetsMethods = {
   // Satu baris bahan: pintasan jumlah, kolom isian bebas, dan harga yang ikut berubah.
@@ -112,26 +112,37 @@ export const sheetsMethods = {
   placeSheet(box, title, note) {
     const s = this.state, p = this.placing;
     if (!p) return this.select(null);
-    const { type, block, c, r, from } = p, g = GOODS[type], moving = from !== undefined;
-    const slot = moving ? from : this.placingSlot();
-    const reason = slot < 0 ? 'Komplek ini sudah penuh' : placeBlock(s, block, type, c, r, from);
+    const { type, block, c, r, from, dir } = p, g = GOODS[type], moving = from !== undefined;
+    const far = moving && blockOf(from) !== block;
+    const slot = moving && !far ? from : this.placingSlot();
+    const reason = (far && moveBlock(s, from, block)) || (slot < 0 ? 'Komplek ini sudah penuh' : placeBlock(s, block, type, c, r, from, dir));
     title(`${moving ? 'Pindahkan' : 'Taruh'} ${g.name}`);
     $('note').classList.toggle('bad', !!reason);
-    note(reason || 'Posisi ini bisa. Geser bangunannya di peta, atau ketuk tempat tujuan.');
+    note(reason || (far ? `Pindah komplek: ${rp(moveCost(s.stalls[from]))}, 1 tukang, tutup ${span(MOVE_MINUTES)}.` : 'Posisi ini bisa. Geser bangunannya di peta, atau ketuk tempat tujuan.'));
+    const rows = far ? moveEffects(s, from, block) : [];
+    if (rows.length) box.append(el('ul', 'checklist wide', ...rows.map(([name, a, z]) => el('li', '', `${name}: ${a} → ${z}`))));
     const done = () => { this.placing = null; this.selected = { kind: 'plot', id: slot }; };
-    const ok = this.button(box, moving ? 'Pindahkan ke sini' : `Bangun di sini ${rp(buildCost(s, type))}`, () => {
+    const ok = this.button(box, far ? `Pindahkan ke sini ${rp(moveCost(s.stalls[from]))}` : moving ? 'Pindahkan ke sini' : `Bangun di sini ${rp(buildCost(s, type))}`, () => {
+      if (far) {
+        return this.ask(`Pindahkan ${g.name}?`, moveCost(s.stalls[from]), () => {
+          const moved = moveStall(s, from, c, r, block, dir);
+          if (moved) done();
+          this.act(moved, `Tukang mulai memindahkan ${g.name}.`, 'Tidak bisa dipindahkan ke situ.');
+        }, `Tutup ${span(MOVE_MINUTES)} selama dikerjakan dan tidak bisa dibatalkan.`);
+      }
       if (moving) {
-        const moved = moveStall(s, slot, c, r);
+        const moved = moveStall(s, slot, c, r, block, dir);
         if (moved) done();
         return this.act(moved, `${g.name} dipindahkan.`, 'Tidak bisa dipindahkan ke situ.');
       }
       this.ask(`Bangun ${g.name}?`, buildCost(s, type), () => {
-        const built = build(s, slot, type, { c, r });
+        const built = build(s, slot, type, { c, r, dir });
         if (built) done();
         this.act(built, g.facility ? `Tukang mulai membangun ${g.name}.` : `Tukang mulai membangun ${g.name}. Siapkan ${ITEMS[g.item].name}.`, 'Tidak bisa dibangun di situ.');
       });
     }, 'primary wide place-ok');
     ok.disabled = !!reason;
+    if (ROTATABLE.has(type)) this.button(box, 'Putar', () => { this.placing = { ...p, dir: (dir + 1) % 4 }; this.render(); }, 'wide');
     this.button(box, 'Batal', () => this.select(moving ? { kind: 'plot', id: from } : null), 'wide');
   },
 
@@ -139,6 +150,9 @@ export const sheetsMethods = {
     const b = this.button(box, 'Pindahkan', () => this.startPlacing(st.type, blockOf(i), st.c, st.r, i), 'wide');
     b.disabled = this.state.time >= OPEN;
     if (b.disabled) b.append(el('small', '', 'Hanya siang hari, sebelum pasar buka'));
+    if (!ROTATABLE.has(st.type)) return;
+    const turn = this.button(box, 'Putar', () => this.act(rotateStall(this.state, i), '', 'Tidak ada arah lain yang muat di sini.'), 'wide');
+    turn.disabled = b.disabled;
   },
 
   perkList(box, st) {
@@ -271,7 +285,7 @@ export const sheetsMethods = {
     const size = GOODS[st.type].size;
     if (st.work) {
       const g = GOODS[st.type];
-      title(`${g.name}: ${st.next ? `naik ke level ${st.next}` : 'sedang dibangun'}`);
+      title(`${g.name}: ${st.next ? `naik ke level ${st.next}` : st.pindah ? 'sedang dipindahkan' : 'sedang dibangun'}`);
       note(`Selesai dalam ${span(st.work)}. ${workNote(st)}`);
       const meter = document.createElement('progress');
       meter.className = 'wide';

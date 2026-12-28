@@ -7,6 +7,10 @@ import { DELUXE_LEVEL, GOODS } from '../rules/constants.js';
 import { INCOME_FRAME, tierFrame, tierOf } from './tier-frames.js';
 import { ui } from '../ui/core.js';
 import { stallName } from '../rules/stalls.js';
+import { FRAMES } from '../assets/frames.js';
+
+// Tempat penjual tampak punggung (arah 2; arah 3 cerminnya). Kolam pancing lebar, jadi lebih jauh.
+const BACK_SELLER = { pancing: [56, 11] };
 
 export const stallViewsMethods = {
   // Lantai, tiang, dan atap tambahan sesuai level, di belakang dan di depan lapak.
@@ -20,7 +24,8 @@ export const stallViewsMethods = {
   },
 
   // Bangunan pemasukan punya gambar sendiri di luar lembar aset.
-  building(x, y, type) {
+  building(x, y, type, dir) {
+    if (dir) return this.plate(x, y, `${type}_d${dir}`, FRAMES[type].slice(2, 6));
     return GOODS[type].income || GOODS[type].plate ? this.plate(x, y, type, INCOME_FRAME) : this.art(x, y, type);
   },
 
@@ -59,13 +64,24 @@ export const stallViewsMethods = {
       view.parts = [0, 1, 2].map(() => add(this.art(p.x, p.y, 'hantu_ghost').setDepth(p.y + 2)));
       seller(p.x + 112, p.y + 30, p.y + 40);
     } else {
-      add(this.art(p.x, p.y, type).setDepth(p.y));
-      seller(p.x, p.y - 31, p.y + 1);
-      add(this.art(p.x, p.y, `${type}_front`).setDepth(p.y + 2));
-      if (type === 'mainan') this.sway(add(this.art(p.x + 54, p.y - 16, 'balloons').setDepth(p.y + 3)), 5, 1500);
+      add(this.building(p.x, p.y, type, st.dir).setDepth(p.y));
+      if (st.dir > 1) {
+        // Muka menjauhi kamera: penjual utuh, tampak punggung, di sisi dekat gerobak.
+        const [dx, dy] = BACK_SELLER[type] ?? [37, 2];
+        if (open) this.join(i, add(this.art(p.x + (st.dir === 2 ? -dx : dx), p.y + dy, `cast_jual${i % 4}_up_4`).setFlipX(st.dir === 3).setDepth(p.y + 3)));
+      } else {
+        seller(p.x, p.y - 31, p.y + 1);
+        if (st.dir) {
+          view.seller?.setFlipX(true);
+          add(this.plate(p.x, p.y, `${type}_d1_front`, FRAMES[type].slice(2, 6)).setDepth(p.y + 2));
+        } else add(this.art(p.x, p.y, `${type}_front`).setDepth(p.y + 2));
+      }
+      const flip = st.dir % 2 ? -1 : 1;
+      if (type === 'mainan') this.sway(add(this.art(p.x + 54 * flip, p.y - 16, 'balloons').setDepth(p.y + 3)), 5, 1500);
       if (view.open && !still && ['cilok', 'nasgor'].includes(type)) {
         [0, 1, 2].forEach(n => {
-          const puff = add(this.add.circle(p.x - 20 - n * 4, p.y - 48, 5, 0xffffff, 0.7).setDepth(p.y + 3));
+          // Uap mengikuti pancinya di tiap arah muka.
+          const puff = add(this.add.circle(p.x + [-20, 20, 16, -16][st.dir ?? 0] - n * 4, p.y - 48, 5, 0xffffff, 0.7).setDepth(p.y + 3));
           this.tweens.add({ targets: puff, y: p.y - 92, x: puff.x + 8, scale: 2.2, alpha: 0, duration: 1600, delay: n * 520, repeat: -1 });
         });
       }
@@ -79,7 +95,7 @@ export const stallViewsMethods = {
       });
     }
     if (st.level >= DELUXE_LEVEL) {
-      if (open && !ride) this.join(i, add(this.seller(p.x + GOODS[type].size * 17, p.y - 4, (i + 2) % 4, busy).setDepth(p.y + 4)));
+      if (open && !ride) this.join(i, add(this.seller(p.x + GOODS[type].size * (st.dir % 2 ? -17 : 17), p.y - 4, (i + 2) % 4, busy).setDepth(p.y + 4)));
       add(this.label(p.x, p.y + GOODS[type].size * 13 + 8, stallName(st), '#3a2a10', '#ffd35c', 12));
     }
     const top = { bianglala: 252, komidi: 176, korakora: 190, hantu: 188 }[type] ?? (GOODS[type].size === 3 ? 134 : 122);
@@ -101,7 +117,7 @@ export const stallViewsMethods = {
   // Lokasi proyek: bangunan naik sedikit demi sedikit, ada perancah, tukang, dan debu.
   siteView(st, i, p, add) {
     const n = GOODS[st.type].size, half = n * 24, top = 70 + n * 14;
-    const image = add(this.building(p.x, p.y, st.type).setDepth(p.y));
+    const image = add(this.building(p.x, p.y, st.type, st.dir).setDepth(p.y));
     const poles = add(this.add.graphics().setDepth(p.y + 1));
     [[-half, 0], [half, 0], [0, n * 12]].forEach(([dx, dy]) => {
       poles.lineStyle(5, 0x8a6a2f).lineBetween(p.x + dx, p.y + dy, p.x + dx, p.y + dy - top)
@@ -139,7 +155,7 @@ export const stallViewsMethods = {
     const { realWidth: w, realHeight: h } = image.frame, shown = 0.18 + 0.82 * p;
     image.setCrop(0, h * (1 - shown), w, h * shown);
     bar.width = 86 * p;
-    text.setText(`${st.next ? 'Meningkatkan' : 'Membangun'} ${st.work} mnt`);
+    text.setText(`${st.next ? 'Meningkatkan' : st.pindah ? 'Memindahkan' : 'Membangun'} ${st.work} mnt`);
   },
 
   // Serpihan warna-warni saat pekerjaan selesai.

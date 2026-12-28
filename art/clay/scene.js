@@ -247,6 +247,40 @@ if (SET.startsWith('wear_')) {
   item('npc_preman', () => person({ shirt: '#3a3450', pants: '#56566a', hair: '#2f2230', cap: '#c4302b', shades: true, wide: 1.15 }), [13, 5]);
   item('npc_satpol', () => person({ shirt: '#c9a15a', pants: '#6a5a34', hair: '#2f2230', cap: '#4a5f2f' }), [13, 5]);
   item('npc_warga', () => person({ shirt: '#8a7a9a', hijab: '#a0522d', dress: true, long: true, wave: true }), [13, 5]);
+} else if (SET.startsWith('putar')) {
+  // Arah muka selain bawaan: 1 kanan-bawah, 2 kanan-atas, 3 kiri-atas. Pindahkan hasilnya ke src/assets/tier/.
+  // Dibagi tiga kelompok (putar1..3) supaya tiap render tidak melewati batas waktu.
+  // [model, tulisan papan, warna papan, lebar papan belakang]
+  const TURNS = {
+    esteh: [teaStall, 'ES TEH', '#e8605a', 1.3], gulali: [candyStall, 'GULALI', '#8a5fc4', 1.2], cilok: [STALLS.cilok, 'CILOK', '#8a5fc4', 1.2],
+    jagung: [STALLS.jagung, 'JAGUNG', '#3f9e58', 1.3], gelang: [STALLS.gelang, 'GELANG', '#7a56c9', 1.3], bakso: [meatballStall, 'BAKSO', '#2f7fbe', 1.6],
+    nasgor: [STALLS.nasgor, 'NASI GORENG', '#c4462f', 1.7], sate: [STALLS.sate, 'SATE AYAM', '#c4462f', 1.7], martabak: [STALLS.martabak, 'MARTABAK', '#c4462f', 1.7],
+    mainan: [STALLS.mainan, 'MAINAN', '#c4569a', 1.6], pancing: [STALLS.pancing, 'PANCING IKAN', '#2f7fbe', 2.0],
+  };
+  const part = Number(SET.slice(5)) - 1;
+  // Cermin terhadap bidang x, sampai ke anak-anaknya (tulisan tidak ikut terbalik).
+  const mirror = o => { o.position.x *= -1; o.rotation.y *= -1; o.rotation.z *= -1; o.children.forEach(mirror); };
+  Object.entries(TURNS).slice(part * 4, part * 4 + 4).forEach(([type, [make, text, color, width]]) => [1, 2, 3].forEach(d => {
+    let made;
+    const parts = () => {
+      if (made) return made;
+      made = make();
+      // Arah ganjil dicerminkan dulu, jadi hasilnya cermin persis dan penjual tidak terhalang.
+      if (d % 2) [made.base, made.front].forEach(group => group.children.forEach(mirror));
+      if (d > 1) { // papan nama di sisi belakang, di sebelah tempat penjual berdiri
+        const back = new THREE.Group(), side = (d === 2 ? 1 : -1) * (width > 1.4 ? 0.65 : 0.5);
+        const pool = type === 'pancing';
+        sign(back, text, width, pool ? 0.42 : 0.4, side, pool ? 0.42 : 0.78, pool ? 1.66 : 0.72, color);
+        back.rotation.y = Math.PI;
+        made.base.add(back, made.front);
+      }
+      return made;
+    };
+    const turned = key => () => { const g = new THREE.Group(); g.add(parts()[key]); g.rotation.y = d * Math.PI / 2; scene.add(g); return g; };
+    const [, , w, h, ax, ay] = FRAMES[type], n = w > 150 ? 3 : 2;
+    item(`${type}_d${d}`, turned('base'), [n * 19, n * 8], [w, h, ax, ay]);
+    if (d === 1) item(`${type}_d${d}_front`, turned('front'), null, [w, h, ax, ay]);
+  }));
 } else if (SET === 'builds') {
   const stall = (type, make, size) => {
     item(type, () => { const g = make().base; scene.add(g); return g; }, [size * 19, size * 8]);

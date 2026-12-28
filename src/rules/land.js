@@ -1,5 +1,5 @@
 // Lahan bebas: bangunan boleh di ubin mana saja dalam komplek, asal semua tetap bisa didatangi.
-import { GOODS } from './constants.js';
+import { GOODS, ROTATABLE } from './constants.js';
 import { BH, BLOCK_SIZE, BW, LAYOUT, blockOf, gatesAt } from './places.js';
 
 const key = (c, r) => r * BW + c;
@@ -7,14 +7,15 @@ const key = (c, r) => r * BW + c;
 export const sizeOfType = type => GOODS[type].size;
 
 // Persegi yang dipakai bangunan, dalam ubin lokal komplek.
-export const areaOf = st => ({ c: st.c, r: st.r, n: GOODS[st.type].size });
+export const areaOf = st => ({ c: st.c, r: st.r, n: GOODS[st.type].size, dir: st.dir ?? 0 });
 
 const stallsIn = (s, b, ignore) => s.stalls.slice(b * BLOCK_SIZE, (b + 1) * BLOCK_SIZE)
   .filter((st, k) => st && b * BLOCK_SIZE + k !== ignore);
 
 const cellsOf = ({ c, r, n }) => Array.from({ length: n * n }, (_, k) => key(c + (k % n), r + Math.floor(k / n)));
-// Baris di depan bangunan: tempat antre, harus tetap kosong.
-const frontOf = ({ c, r, n }) => Array.from({ length: n }, (_, k) => key(c + k, r + n));
+// Baris di depan muka bangunan: tempat antre, harus tetap kosong.
+export const frontCells = ({ c, r, n, dir = 0 }) => Array.from({ length: n }, (_, k) => [[c + k, r + n], [c + n, r + k], [c + k, r - 1], [c - 1, r + k]][dir]);
+const frontOf = area => frontCells(area).map(([c, r]) => key(c, r));
 
 const gateCells = b => {
   const g = gatesAt(b);
@@ -38,9 +39,10 @@ function flood(taken, start) {
 }
 
 // Alasan tidak bisa menaruh bangunan di situ ('' = boleh). ignore = petak yang sedang dipindahkan.
-export function placeBlock(s, b, type, c, r, ignore) {
-  const n = sizeOfType(type), area = { c, r, n };
-  if (!Number.isInteger(c) || !Number.isInteger(r) || c < 0 || r < 0 || c + n > BW || r + n >= BH) return 'Keluar dari komplek (depan bangunan juga butuh ruang)';
+export function placeBlock(s, b, type, c, r, ignore, dir = 0) {
+  const n = sizeOfType(type), area = { c, r, n, dir };
+  if (dir && !ROTATABLE.has(type)) return 'Bangunan ini belum bisa diputar';
+  if (!Number.isInteger(c) || !Number.isInteger(r) || c < 0 || r < 0 || c + n > BW || r + n > BH || frontCells(area).some(([x, y]) => x < 0 || y < 0 || x >= BW || y >= BH)) return 'Keluar dari komplek (depan bangunan juga butuh ruang)';
   const others = stallsIn(s, b, ignore).map(areaOf);
   const taken = new Set(others.flatMap(cellsOf)), mine = cellsOf(area);
   if (mine.some(cell => taken.has(cell))) return 'Menimpa bangunan lain';

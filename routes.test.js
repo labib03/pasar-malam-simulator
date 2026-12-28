@@ -3,6 +3,20 @@ import assert from 'node:assert';
 import * as r from './src/rules/index.js';
 import { BH, ROAD, gatesOf, plotRect, pointAlong, queueSpot, routesFor } from './src/game/routes.js';
 
+test('antrean berada di sisi muka lapak untuk keempat arah', () => {
+  for (const dir of [0, 1, 2, 3]) {
+    const s = r.newState();
+    s.stalls[0] = { type: 'esteh', level: 1, price: 4000, c: 6, r: 4, ...(dir ? { dir } : {}) };
+    const a = plotRect(0, s.stalls[0]);
+    for (const slot of [0, 3, 7]) {
+      const [c, row] = queueSpot(s, 0, slot);
+      assert([row > a.r + a.h, c > a.c + a.w, row < a.r, c < a.c][dir], `arah ${dir}`);
+      const { enter } = routesFor(s, 0, slot);
+      for (let k = 1; k < enter.length; k++) assert(Math.abs(enter[k][0] - enter[k - 1][0]) < 1e-9 || Math.abs(enter[k][1] - enter[k - 1][1]) < 1e-9, 'ruas miring');
+    }
+  }
+});
+
 const rnd = (() => { let seed = 5; return n => (seed = (seed * 16807) % 2147483647) % n; })();
 
 test('rute di komplek acak: lewat pintu, lurus, dan tidak menembus bangunan', () => {

@@ -4,7 +4,8 @@ import { pay } from './economy.js';
 import { eventCrowd } from './events.js';
 import { marketPerk } from './perks.js';
 import { blockOf, cityOf } from './places.js';
-import { count, facilityLevel, has, stallCount, variety } from './stalls.js';
+import { freeSlot } from './land.js';
+import { count, facilityLevel, has, stallCount, variety, isStall } from './stalls.js';
 
 export const IZIN_DAYS = 10, RAZIA_AT = 20 * 60;
 
@@ -88,6 +89,21 @@ export function pull(s, plot) {
   const b = blockOf(plot), st = s.stalls[plot];
   const anchored = !isRide(st.type) && s.stalls.some((o, i) => blockOf(i) === b && isAnchor(o));
   return GATE_PULL[b] * (anchored ? 1.2 : 1);
+}
+
+// Perbandingan sebelum -> sesudah pindah komplek; hanya baris yang berubah.
+export function moveEffects(s, i, b) {
+  const st = s.stalls[i], from = blockOf(i), to = freeSlot(s, b);
+  if (b === from || to < 0) return [];
+  const after = { ...s, stalls: s.stalls.map((o, k) => (k === to ? st : k === i ? null : o)) };
+  const others = (state, block, slot) => state.stalls.filter((o, k) => k !== slot && blockOf(k) === block && isStall(o) && !isRide(o.type)).length;
+  const rows = [];
+  if (!GOODS[st.type].facility) rows.push(['Daya tarik pembeli', `${Math.round(pull(s, i) * 100)}%`, `${Math.round(pull(after, to) * 100)}%`]);
+  if (isAnchor(st)) rows.push(['Lapak yang ikut tertarik', others(s, from, i), others(after, b, to)]);
+  const stalls = (state, block) => state.stalls.filter((o, k) => blockOf(k) === block && isStall(o)).length;
+  rows.push(['Lapak sekomplek (kepadatan)', stalls(s, from), stalls(after, b)]);
+  rows.push(['Bising ke warga', noiseOf(s), noiseOf(after)]);
+  return rows.filter(([, a, z]) => a !== z);
 }
 
 // Bantuan sementara dari kejadian antrean: nomor antrean (sabar) atau tenaga dadakan (cepat).

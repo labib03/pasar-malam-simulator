@@ -18,7 +18,8 @@ import { GOODS } from '../rules/constants.js';
 import { LEGACY, inLastCity } from '../rules/legacy.js';
 import { DECORATIONS } from '../rules/progress.js';
 import { BALAI_FRAME } from './tier-frames.js';
-import { placeBlock } from '../rules/land.js';
+import { frontCells, placeBlock } from '../rules/land.js';
+import { FRAMES } from '../assets/frames.js';
 import { BLOCKS, blockOf, cityOf } from '../rules/places.js';
 import { ui } from '../ui/core.js';
 import { rp } from '../ui/dom.js';
@@ -173,7 +174,7 @@ export class World extends Base {
     this.wasOpen = open;
     const packed = s.blocks.map((own, b) => own && crowded(s, b));
     const signature = JSON.stringify([s.legacy, s.balai, !!s.balaiWork, s.decor, s.festival, s.blocks, ui.placing, s.parking, selected, open, s.day, litter, packed, s.staff.map(p => p.plot),
-      s.stalls.map(st => st && [st.c, st.r, st.type, st.level, !!st.work, !!s.stock[GOODS[st.type].item], st.kondisi < 45, st.kondisi <= 0])]);
+      s.stalls.map(st => st && [st.c, st.r, st.dir, st.type, st.level, !!st.work, !!s.stock[GOODS[st.type].item], st.kondisi < 45, st.kondisi <= 0])]);
     if (signature !== this.signature) {
       this.signature = signature;
       this.rebuild(s, selected, open);
@@ -307,13 +308,15 @@ export class World extends Base {
   }
 
   // Bayangan bangunan yang sedang ditaruh: hijau boleh, merah tidak. Baris depan = tempat antre.
-  ghost(s, { type, block, c, r, from }, mark, add) {
+  ghost(s, { type, block, c, r, from, dir = 0 }, mark, add) {
     const n = GOODS[type].size, area = { c: BLOCK_AT[block].c + c, r: BLOCK_AT[block].r + r, w: n, h: n }, p = center(area);
-    const bad = !!placeBlock(s, block, type, c, r, from);
+    const bad = !!placeBlock(s, block, type, c, r, from, dir);
     mark(area, bad ? 0xe4483f : 0x57c27a, bad ? 0xc4302b : 0x2f7d4a);
-    this.marker.fillStyle(bad ? 0xe4483f : 0x57c27a, 0.18).fillPoints(corners({ ...area, r: area.r + n, h: 1 }), true);
-    add(this.building(p.x, p.y, type).setDepth(9460).setAlpha(0.7));
-    if (!GOODS[type].facility && GOODS[type].size < 4) add(this.art(p.x, p.y, `${type}_front`).setDepth(9461).setAlpha(0.7));
+    this.marker.fillStyle(bad ? 0xe4483f : 0x57c27a, 0.18);
+    frontCells({ c: area.c, r: area.r, n, dir }).forEach(([x, y]) => this.marker.fillPoints(corners({ c: x, r: y, w: 1, h: 1 }), true));
+    add(this.building(p.x, p.y, type, dir).setDepth(9460).setAlpha(0.7));
+    if (!dir && !GOODS[type].facility && GOODS[type].size < 4) add(this.art(p.x, p.y, `${type}_front`).setDepth(9461).setAlpha(0.7));
+    if (dir === 1) add(this.plate(p.x, p.y, `${type}_d1_front`, FRAMES[type].slice(2, 6)).setDepth(9461).setAlpha(0.7));
   }
 
   update(time, delta) {

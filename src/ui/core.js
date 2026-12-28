@@ -78,7 +78,7 @@ export const ui = {
         if (this.selected?.kind === 'delivery') this.sheet();
       } else if (e.kind === 'built') {
         const st = s.stalls[e.plot], name = st && GOODS[st.type].name;
-        this.notify(`${name} ${e.upgraded ? `naik ke level ${st.level}` : 'selesai dibangun'}!${e.mission ? ` Misi selesai! +${rp(e.mission.reward)}` : ''}`);
+        this.notify(`${name} ${e.upgraded ? `naik ke level ${st.level}` : e.moved ? 'selesai dipindahkan' : 'selesai dibangun'}!${e.mission ? ` Misi selesai! +${rp(e.mission.reward)}` : ''}`);
         sfx('built');
         if (world) {
           this.world.sync(s, this.selected);
@@ -257,7 +257,7 @@ export const ui = {
 
   // Mode taruh: bangunan baru (from kosong) atau pindahan (from = petaknya).
   startPlacing(type, block, c, r, from) {
-    this.placing = { type, block, from };
+    this.placing = { type, block, from, dir: this.state.stalls[from]?.dir ?? 0 };
     this.selected = { kind: 'place' };
     this.movePlacing(block, c, r);
     this.world.showPlacing();
@@ -265,7 +265,6 @@ export const ui = {
 
   movePlacing(block, c, r) {
     const p = this.placing;
-    if (p.from !== undefined && blockOf(p.from) !== block) return this.say('Bangunan hanya bisa dipindahkan di komplek yang sama.');
     const n = sizeOfType(p.type), clamp = (v, max) => Math.min(max, Math.max(0, v));
     this.placing = { ...p, block, c: clamp(c, BW - n), r: clamp(r, BH - n - 1) };
     this.render();

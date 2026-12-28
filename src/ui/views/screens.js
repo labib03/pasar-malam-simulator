@@ -41,7 +41,7 @@ export const GUIDE = [
   ['Higiene makanan', 'Studi Cebu: beban kerja dan umpan balik menentukan budaya keamanan pangan.', 'Lapak makanan makin kotor saat ramai dan saat penjual lelah. Bersihkan sebelum di bawah 20 atau ada yang sakit.'],
   ['Kepuasan pengunjung', 'Ulasan pasar malam Phuket: ragam, harga terjangkau, dan suasana paling menentukan.', 'Ragam jualan menambah pengunjung. Harga di atas wajar membuat batal beli.'],
   ['Antrean', 'Antrean bisa terbaca sebagai tanda laris, asal ruang tunggunya nyaman.', 'Antrean pendek menarik pembeli. Lesehan membuat mereka mau menunggu lebih lama.'],
-  ['Tata letak', 'Simulasi Shida Night Market: daya tarik tiap titik mengubah arus pejalan.', 'Blok dekat gerbang lebih ramai. Wahana dan panggung menarik pembeli ke lapak sebloknya.'],
+  ['Tata letak', 'Simulasi Shida Night Market: daya tarik tiap titik mengubah arus pejalan.', 'Blok dekat gerbang lebih ramai. Wahana dan panggung menarik pembeli ke lapak sebloknya. Bangunan bisa dipindah ke komplek lain sebelum pasar buka, dengan ongkos dan tukang. Lapak juga bisa diputar ke empat arah; antreannya ikut ke depan muka lapak.'],
   ['Keselamatan wahana', 'Pemberitaan: sandaran kora-kora patah, bianglala dan seluncuran roboh.', 'Kelaikan wahana turun tiap malam. Servis sebelum di bawah 40.'],
   ['Listrik dan api', 'Pemberitaan: anak tersengat listrik di pasar malam hingga warga marah.', 'Beban melebihi daya memicu korsleting. Kompor lapak bisa terbakar; siapkan Pos Damkar.'],
   ['Izin, pungli, parkir', 'Pasar malam tanpa izin di Yogyakarta dipersoalkan, termasuk parkir di atas tarif.', 'Izin keramaian berlaku 10 malam. Preman bisa ditolak kalau ada pos keamanan dan izin. Parkir mahal dibenci warga.'],

@@ -73,6 +73,11 @@ Rancangan lengkap: `docs/superpowers/specs/2026-12-28-petugas-keliling-design.md
 - Petugas medis (Posko Medis) menjemput yang pingsan tanpa diminta, lalu membawanya ke posko.
 - Manajer stok ada di Pangkalan Kurir, mati secara bawaan; menyalakannya lewat konfirmasi (pengecualian dari "semua pembelian dikonfirmasi"). Tiap jam sampai 21.00, stok di bawah seperempat kebutuhan dipesan kurir biasa dengan ongkir. Kios Sewa tidak terlibat. Saat game ditutup manajer tidak belanja (itu bagian langganan jasa antar).
 
+## Pindah dan putar bangunan (28 Desember 2026)
+
+- Tahap 1 (dikerjakan): bangunan bisa dipindah antar komplek, hanya siang hari. Ongkos 10% × harga bangun × level, 1 tukang selama 120 menit, tutup selama dikerjakan, tidak bisa dibatalkan. Lembar "Pindahkan" menampilkan sebelum → sesudah (daya tarik, lapak tertarik, lapak sekomplek, bising). Dalam komplek yang sama tetap gratis dan langsung.
+- Tahap 2 (berjalan; Es Teh selesai, 33 lainnya belum): putar 4 arah asli untuk 34 bangunan (wahana tidak), gratis dan langsung, antrean ikut ke sisi muka. Jenis yang bisa diputar ada di `ROTATABLE`; gambarnya `src/assets/tier/<jenis>_d1..d3.png` dari set render `putar`. Arah 1 cermin arah 0 (penjual setengah badan dicerminkan), arah 2 dan 3 memakai sprite pejalan tampak punggung.
+
 ## Efek karyawan
 
 - Karyawan segar selalu memangkas layanan minimal 1 menit; Cekatan 12% per bintang, lainnya 6%.

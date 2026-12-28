@@ -172,7 +172,7 @@ export const hudMethods = {
     const couriers = [...loads.values()].map(l => ({ ...l, name: l.names.join(', ') })).sort((a, b) => a.left - b.left);
     const builds = [
       ...(s.balaiWork ? [{ name: 'Balai Pasar', left: s.balaiWork.work, max: s.balaiWork.total }] : []),
-      ...s.stalls.filter(st => st?.work).map(st => ({ name: `${st.next ? 'Tingkatkan' : 'Bangun'} ${GOODS[st.type].name}`, left: st.work, max: st.total })),
+      ...s.stalls.filter(st => st?.work).map(st => ({ name: `${st.next ? 'Tingkatkan' : st.pindah ? 'Pindahkan' : 'Bangun'} ${GOODS[st.type].name}`, left: st.work, max: st.total })),
     ].sort((a, b) => a.left - b.left);
     const all = [...couriers, ...builds];
     $('jobs').hidden = !all.length;

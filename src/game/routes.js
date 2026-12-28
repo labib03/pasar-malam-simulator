@@ -25,8 +25,9 @@ export function gatesOf(b) {
 
 // Titik antre ke-k di depan lapak (koordinat lokal blok): berjajar di depan meja, lalu baris kedua.
 function localSpot(st, k) {
-  const { c, r, n } = areaOf(st), perRow = 2 * n, at = Math.min(k, perRow * 2 - 1);
-  return [c + n - 0.25 - (at % perRow) * 0.48, r + n + 0.25 + Math.floor(at / perRow) * 0.4];
+  const { c, r, n, dir } = areaOf(st), perRow = 2 * n, at = Math.min(k, perRow * 2 - 1);
+  const along = (at % perRow) * 0.48, out = 0.25 + Math.floor(at / perRow) * 0.4;
+  return [[c + n - 0.25 - along, r + n + out], [c + n + out, r + n - 0.25 - along], [c + 0.25 + along, r - out], [c - out, r + 0.25 + along]][dir];
 }
 
 export function queueSpot(s, plot, k) {
@@ -43,10 +44,12 @@ const straighten = points => points.filter((p, n) => {
 // Rute masuk (dari jalan sampai depan lapak) dan keluar (dari depan lapak sampai jalan).
 export function routesFor(s, plot, slot = 0) {
   const b = blockOf(plot), at = BLOCK_AT[b], g = gatesOf(b), st = s.stalls[plot];
-  const [col, row] = localSpot(st, slot), front = areaOf(st).r + areaOf(st).n, cell = Math.floor(col);
+  const [col, row] = localSpot(st, slot), front = Math.floor(row), cell = Math.floor(col);
+  // Dari tengah ubin depan ke titik antre: muka atas/bawah turun dulu, muka samping menyamping dulu.
+  const step = areaOf(st).dir % 2 ? [cell + 0.5, row] : [col, front + 0.5];
   // Jalur antar-tengah ubin, lalu menyamping ke titik antre di baris depan lapak.
   const walk = exit => pathTo(s, b, cell, front, exit).map(([c, r]) => [c + 0.5, r + 0.5]);
-  const stitch = (gate, cells) => [[gate, g.edge], [gate, cells[0][1]], ...cells, [col, front + 0.5], [col, row]];
+  const stitch = (gate, cells) => [[gate, g.edge], [gate, cells[0][1]], ...cells, step, [col, row]];
   const world = points => straighten(points.filter((p, n) => !n || p[0] !== points[n - 1][0] || p[1] !== points[n - 1][1]))
     .map(([c, r]) => [at.c + c, at.r + r]);
   return {

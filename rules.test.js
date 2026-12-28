@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert';
 import * as rules from './src/rules/index.js';
@@ -680,6 +681,68 @@ test('pindah bangunan hanya siang hari ke tempat yang sah', () => {
   assert(!r.moveStall(s, 0, 14, 1));
   s.time = r.OPEN;
   assert(!r.moveStall(s, 0, 5, 1));
+});
+
+test('pindah komplek: bayar, pakai tukang, dan semua yang menunjuk petak ikut', () => {
+  const s = r.newState();
+  s.money = 1e6;
+  s.blocks[1] = true;
+  s.stalls[0] = { type: 'esteh', level: 2, price: 4500, kondisi: 80, c: 1, r: 1 };
+  s.stalls[1] = { type: 'sampah', level: 1, price: 0, c: 5, r: 1, job: { plot: 0, type: 'esteh', trip: 2, walk: 1, work: 3 } };
+  s.staff = [{ id: 'a', name: 'Sari', trait: 'cepat', skill: 1, xp: 0, wage: 12000, stamina: 100, plot: 0 }];
+  const to = r.BLOCK_SIZE, cost = r.moveCost(s.stalls[0]);
+  assert.equal(cost, r.GOODS.esteh.build * 2 * 0.1);
+  assert(!r.moveStall(s, 0, 1, 1, 2), 'komplek belum dibuka');
+  s.builders = 0;
+  assert(!r.moveStall(s, 0, 1, 1, 1), 'tanpa tukang');
+  s.builders = 2;
+  s.money = cost - 1;
+  assert(!r.moveStall(s, 0, 1, 1, 1), 'uang kurang');
+  assert.equal(s.stalls[0].c, 1);
+  s.money = 1e6;
+  assert(r.moveStall(s, 0, 1, 1, 1));
+  assert.equal(s.money, 1e6 - cost);
+  assert.equal(s.stalls[0], null);
+  assert.deepEqual([s.stalls[to].level, s.stalls[to].price, s.stalls[to].kondisi, s.stalls[to].work], [2, 4500, 80, r.MOVE_MINUTES]);
+  assert.equal(s.staff[0].plot, to);
+  assert(!s.stalls[1].job);
+  const saved = rules.load(JSON.stringify(s));
+  assert(saved.stalls[to].pindah);
+  assert.equal(saved.staff[0].plot, to);
+  const [done] = r.finishWork(s);
+  assert(done.moved && !done.upgraded);
+  assert.deepEqual([s.stalls[to].level, s.stalls[to].price, 'pindah' in s.stalls[to], 'work' in s.stalls[to]], [2, 4500, false, false]);
+});
+
+test('perbandingan pindah hanya memuat yang berubah', () => {
+  const s = r.newState();
+  s.blocks.fill(true);
+  s.stalls[0] = { type: 'esteh', level: 1, price: 4000, c: 1, r: 1 };
+  assert.deepEqual(r.moveEffects(s, 0, 0), []);
+  assert.deepEqual(r.moveEffects(s, 0, 4), [['Daya tarik pembeli', '115%', '100%']]);
+});
+
+test('putar: ruang antre ikut arah muka, gratis, dan tersimpan', () => {
+  const s = r.newState();
+  s.stalls[0] = { type: 'esteh', level: 1, price: 4000, kondisi: 100, c: 0, r: 1 };
+  assert(r.placeBlock(s, 0, 'esteh', 0, 1, 0, 3), 'muka kiri di tepi kiri komplek');
+  assert(r.placeBlock(s, 0, 'toilet', 5, 1, 0, 1), 'jenis yang belum punya gambar tidak bisa diputar');
+  const money = s.money;
+  assert(r.rotateStall(s, 0));
+  assert.equal(s.stalls[0].dir, 1);
+  assert.equal(s.money, money);
+  assert(r.placeBlock(s, 0, 'gulali', 2, 1), 'ubin di depan muka kanan harus kosong');
+  assert.equal(r.placeBlock(s, 0, 'gulali', 0, 3), '', 'ubin di bawah kini bebas');
+  assert.equal(rules.load(JSON.stringify(s)).stalls[0].dir, 1);
+  assert(r.rotateStall(s, 0) && r.rotateStall(s, 0), 'arah yang tidak muat dilewati');
+  assert(!('dir' in s.stalls[0]), 'kembali ke bawaan tidak meninggalkan field');
+  s.time = r.OPEN;
+  assert(!r.rotateStall(s, 0));
+});
+
+test('semua lapak yang bisa diputar punya gambar tiap arah', () => {
+  for (const type of r.ROTATABLE) for (const name of ['d1', 'd1_front', 'd2', 'd3']) assert(existsSync(`src/assets/tier/${type}_${name}.png`), `${type}_${name}`);
+  assert.deepEqual([...r.ROTATABLE].sort(), Object.keys(r.GOODS).filter(t => !r.GOODS[t].facility && r.GOODS[t].size < 4).sort(), 'semua lapak, tanpa wahana');
 });
 
 test('simpanan petak tetap: posisi bertahan dan uang petak kembali', () => {

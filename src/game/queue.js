@@ -11,6 +11,9 @@ const MAX_PEOPLE = 90;
 const toWorld = list => list.map(([c, r]) => iso(c, r));
 const GIVE_UP = { habis: 'habis', mahal: 'kemahalan', antre: 'antre lama' };
 
+// Arah layar dari pembeli ke meja, kebalikan arah muka lapak.
+const toStall = st => [[1, -1], [-1, -1], [-1, 1], [1, 1]][st?.dir ?? 0];
+
 export const queueMethods = {
   visit(event, speed) {
     const view = this.stallViews.find(v => v.i === event.plot);
@@ -58,7 +61,7 @@ export const queueMethods = {
   arrive_(entry) {
     const { person, event } = entry;
     if (!person.sprite.active) return;
-    this.face(person, 1, -1); // menghadap meja lapak
+    this.face(person, ...toStall(ui.state.stalls[entry.plot])); // menghadap meja lapak
     if (event.price) {
       entry.arrived = true;
       this.lineUp(entry.plot);
@@ -91,7 +94,7 @@ export const queueMethods = {
       if (!ui.state.stalls[plot]) return;
       const to = iso(...queueSpot(ui.state, plot, k));
       this.move(person, [{ x: person.sprite.x, y: person.sprite.y }, to], entry.pace, p => {
-        this.face(p, 1, -1);
+        this.face(p, ...toStall(ui.state.stalls[plot]));
         this.lineUp(plot);
       });
     });

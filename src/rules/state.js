@@ -1,6 +1,6 @@
 // State permainan: baru, pindah kota, dan muat simpanan.
 import { IZIN_DAYS, PARKIR } from './conditions.js';
-import { CLOSE, DELIVERY_MINUTES, GOODS, HISTORY_DAYS, HISTORY_KEYS, ITEMS, BRANCH_MAX, MAX_LEVEL, MORNING, clamp } from './constants.js';
+import { CLOSE, DELIVERY_MINUTES, GOODS, HISTORY_DAYS, HISTORY_KEYS, ITEMS, BRANCH_MAX, MAX_LEVEL, MORNING, ROTATABLE, clamp } from './constants.js';
 import { POLICIES, pay } from './economy.js';
 import { MAX_BUILDERS } from './balai.js';
 import { AWARDS, DECORATIONS, xpFor } from './progress.js';
@@ -100,7 +100,8 @@ function loadIncident(incident) {
 }
 
 function loadStall(st) {
-  const { tenant: t, nego, job, ...rest } = st;
+  const { tenant: t, nego, job, dir, ...rest } = st;
+  if (ROTATABLE.has(st.type) && [1, 2, 3].includes(dir)) rest.dir = dir;
   if (st.type === 'sampah' && okJob(job)) rest.job = job;
   if (st.type !== 'kiossewa') return rest;
   const num = v => Number.isFinite(v) && v >= 0;

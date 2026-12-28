@@ -1,10 +1,10 @@
 // Lapak: bangun, tingkatkan, bongkar, dan hitungannya.
-import { WORK_MINUTES, buildBlock, upgradeBlock } from './balai.js';
+import { WORK_MINUTES, buildBlock, freeBuilders, upgradeBlock } from './balai.js';
 import { ACTIVE_COST, ACTIVE_TIME, DELUXE_LEVEL, FAIR_BY_LEVEL, GOODS, OPEN, SPEED_BY_LEVEL, UPGRADE_FACTOR, isRide } from './constants.js';
 import { perk } from './perks.js';
 import { pay } from './economy.js';
 import { claim } from './missions.js';
-import { placeBlock, spotFor } from './land.js';
+import { freeSlot, placeBlock, spotFor } from './land.js';
 import { blockOf } from './places.js';
 
 // ---------- acara ----------
@@ -35,6 +35,7 @@ export const working = st => !!st && st.work > 0;
 export function complete(s, st) {
   delete st.work;
   delete st.total;
+  delete st.pindah;
   if (!st.next) return;
   const fair = GOODS[st.type].facility ? 0 : fairPrice(st);
   st.level = st.next;
@@ -56,9 +57,9 @@ export function advanceWork(s, minutes, events = []) {
     if (!working(st)) return;
     st.work -= minutes;
     if (st.work > 0) return;
-    const upgraded = !!st.next;
+    const upgraded = !!st.next, moved = !!st.pindah;
     complete(s, st);
-    events.push({ kind: 'built', plot, upgraded, mission: claim(s) });
+    events.push({ kind: 'built', plot, upgraded, moved, mission: claim(s) });
   });
   return events;
 }
@@ -86,10 +87,10 @@ export function build(s, i, type, at) {
   const b = blockOf(i);
   if (!s.blocks[b] || s.stalls[i] || buildBlock(s, type)) return false;
   const spot = at ?? spotFor(s, i, type);
-  if (!spot || placeBlock(s, b, type, spot.c, spot.r) || !pay(s, buildCost(s, type))) return false;
+  if (!spot || placeBlock(s, b, type, spot.c, spot.r, undefined, spot.dir) || !pay(s, buildCost(s, type))) return false;
   const level = GOODS[type].facility ? 1 : Math.min(s.balai, s.recipes[type] ?? 1);
   const work = buildTime(type);
-  s.stalls[i] = { type, level, price: GOODS[type].facility ? 0 : fairPrice({ type, level }), kondisi: 100, work, total: work, c: spot.c, r: spot.r };
+  s.stalls[i] = { type, level, price: GOODS[type].facility ? 0 : fairPrice({ type, level }), kondisi: 100, work, total: work, c: spot.c, r: spot.r, ...(spot.dir ? { dir: spot.dir } : {}) };
   return true;
 }
 
@@ -101,12 +102,52 @@ export function upgrade(s, i) {
   return true;
 }
 
-// Memindahkan bangunan gratis, hanya siang hari dan tidak sedang dikerjakan.
-export function moveStall(s, i, c, r) {
+// Pindah komplek dibayar dan butuh tukang; di komplek yang sama gratis dan langsung.
+export const MOVE_MINUTES = 120, MOVE_RATE = 0.1;
+export const moveCost = st => GOODS[st.type].build * st.level * MOVE_RATE;
+
+// Alasan tidak bisa pindah ke komplek b ('' = boleh, di luar soal posisi).
+export function moveBlock(s, i, b) {
+  if (b === blockOf(i)) return '';
+  if (!s.blocks[b]) return 'Komplek belum dibuka';
+  if (freeSlot(s, b) < 0) return 'Komplek ini sudah penuh';
+  if (freeBuilders(s) <= 0) return 'Semua tukang sedang sibuk';
+  return s.money < moveCost(s.stalls[i]) ? 'Uang tidak cukup' : '';
+}
+
+// Hanya siang hari dan tidak sedang dikerjakan.
+export function moveStall(s, i, c, r, b = blockOf(i), dir = s.stalls[i]?.dir ?? 0) {
   const st = s.stalls[i];
-  if (!st || st.work || s.time >= OPEN || placeBlock(s, blockOf(i), st.type, c, r, i)) return false;
-  Object.assign(st, { c, r });
+  if (!st || st.work || s.time >= OPEN || moveBlock(s, i, b) || placeBlock(s, b, st.type, c, r, i, dir)) return false;
+  if (b !== blockOf(i)) {
+    const to = freeSlot(s, b);
+    pay(s, moveCost(st));
+    relabel(s, i, to);
+    Object.assign(st, { work: MOVE_MINUTES, total: MOVE_MINUTES, pindah: true });
+  }
+  Object.assign(st, { c, r, dir });
+  if (!dir) delete st.dir;
   return true;
+}
+
+// Putar di tempat ke arah sah berikutnya (gratis); arah yang menutup jalan dilewati.
+export function rotateStall(s, i) {
+  const st = s.stalls[i];
+  return !!st && [1, 2, 3].some(k => moveStall(s, i, st.c, st.r, blockOf(i), ((st.dir ?? 0) + k) % 4));
+}
+
+// Nomor petak ikut komplek, jadi semua yang menunjuk petak lama diarahkan ke yang baru.
+function relabel(s, from, to) {
+  s.stalls[to] = s.stalls[from];
+  s.stalls[from] = null;
+  delete s.stalls[to].job;
+  s.stalls.forEach(st => { if (st?.job?.plot === from) delete st.job; });
+  s.staff.forEach(p => { if (p.plot === from) p.plot = to; });
+  if (s.night.stalls[from]) s.night.stalls[to] = s.night.stalls[from];
+  delete s.night.stalls[from];
+  if (s.night.hot === from) s.night.hot = to;
+  if (s.incident?.guard?.plot === from) s.incident.guard.plot = to;
+  delete s.lines[from];
 }
 
 export function demolish(s, i) {
