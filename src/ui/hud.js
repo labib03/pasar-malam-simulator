@@ -12,6 +12,7 @@ import { MISSIONS } from '../rules/missions.js';
 import { LEGACY, inLastCity } from '../rules/legacy.js';
 import { BURSA_RANK } from '../rules/stocks.js';
 import { applicants, tenantInfo } from '../rules/tenants.js';
+import { ORDER_COINS, acceptOrder, cancelOrder, orderOffer } from '../rules/pesanan.js';
 import { CITIES, WEATHER, blockOf, cityOf } from '../rules/places.js';
 import { span } from './career.js';
 import { $, clock, icon, neededItems, redraw, rp } from './dom.js';
@@ -140,7 +141,9 @@ export const hudMethods = {
     const expiring = s.stalls.some(Boolean) && permitDays(s) <= 2;
     const kios = s.stalls.map((st, plot) => ({ st, plot })).filter(({ st, plot }) => st?.type === 'kiossewa' && !st.work && (st.tenant ? st.tenant.tawar : applicants(s, plot).length));
     const exam = s.rank < 10 && atCap(s) && !s.exam;
-    const shown = JSON.stringify([empty, s.incident?.type, expiring && permitCost(s), kios.map(k => [k.plot, k.st.tenant?.id]), exam]);
+    const offer = !open && !s.libur && !s.pesanan ? orderOffer(s) : null, order = s.pesanan;
+    const have = order ? s.stock[GOODS[order.type].item] : 0;
+    const shown = JSON.stringify([empty, s.incident?.type, expiring && permitCost(s), kios.map(k => [k.plot, k.st.tenant?.id]), exam, offer, order, have, open]);
     if (shown === this.shownAlerts) return;
     this.shownAlerts = shown;
     $('alerts').replaceChildren();
@@ -165,6 +168,17 @@ export const hudMethods = {
     });
     kios.forEach(({ st, plot }) => this.button($('alerts'), st.tenant ? `Tawar ulang sewa ${tenantInfo(st.tenant.id).name}` : 'Kios Sewa kosong: pilih penyewa',
       () => { this.select({ kind: 'plot', id: plot }); this.world.focus(blockOf(plot)); }));
+    if (offer) this.button($('alerts'), `Pesanan khusus: ${offer.qty} ${GOODS[offer.type].name}, ${rp(offer.pay)}`, () => {
+      if (window.confirm(`Terima pesanan ${offer.qty} ${GOODS[offer.type].name} untuk malam ini? Porsinya diambil dari sisa gudang saat tutup, di luar pembeli biasa. Berhasil: ${rp(offer.pay)} dan ${ORDER_COINS} Koin Lentera. Gagal: bahan yang sudah disiapkan hangus.`))
+        this.act(acceptOrder(s), 'Pesanan diterima. Belanja lebih banyak.');
+    }, 'gold');
+    if (order) {
+      const text = `Pesanan ${order.qty} ${GOODS[order.type].name}: gudang ${have}`;
+      this.button($('alerts'), open ? text : `${text} (ketuk untuk batal)`, () => {
+        if (s.time >= OPEN) this.select({ kind: 'advice' });
+        else if (window.confirm('Batalkan pesanan? Belum ada bahan yang hangus.')) this.act(cancelOrder(s), 'Pesanan dibatalkan.');
+      });
+    }
     if (exam) this.button($('alerts'), 'Siap ikut Malam Ujian', () => this.select({ kind: 'player' }), 'primary');
   },
 

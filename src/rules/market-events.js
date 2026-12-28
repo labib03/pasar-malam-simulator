@@ -1,3 +1,5 @@
+import { TWIN } from './khas.js';
+
 // Event pasar: mengubah harga bahan, daya beli, atau keramaian selama 1–3 hari.
 // Ditentukan dari nomor hari (tanpa acak, tanpa disimpan), jadi bisa diumumkan sehari sebelumnya.
 export const MARKET_EVENTS = [
@@ -25,3 +27,29 @@ export function marketEventOn(day) {
 }
 
 export const marketFactor = (day, key) => marketEventOn(day)?.[key] ?? 1;
+
+// Selera pembeli harian. Pagi hanya diketahui dua golongan; malamnya satu laris dan satu lesu.
+export const TASTES = [
+  { id: 'manis', name: 'yang manis dan es', types: ['esteh', 'gulali'] },
+  { id: 'camilan', name: 'camilan bakar dan tusuk', types: ['cilok', 'jagung', 'sate'] },
+  { id: 'berat', name: 'makanan berat', types: ['nasgor', 'bakso', 'martabak'] },
+  { id: 'main', name: 'permainan dan wahana', types: ['mainan', 'pancing', 'gelang', 'komidi', 'bianglala', 'korakora', 'hantu'] },
+];
+const HOT = { weight: 2, willing: 1.2 }, COLD = { weight: 0.7, willing: 0.85 }, MAYBE = { weight: 1.35, willing: 1 }, PLAIN = { weight: 1, willing: 1 };
+
+export function tasteOf(day) {
+  if (day < 3) return null;
+  const h = Math.imul(day, 2246822519) >>> 8, n = TASTES.length;
+  const a = h % n, b = (a + 1 + (Math.floor(h / n) % (n - 1))) % n;
+  const pair = [TASTES[a].id, TASTES[b].id], flip = (h >> 12) & 1;
+  return { pair, hot: pair[flip], cold: pair[1 - flip] };
+}
+
+export const tasteIdOf = type => TASTES.find(t => t.types.includes(TWIN[type] ?? type))?.id;
+
+// known = jawaban sebenarnya (kunjungan pembeli). Ramalan dan saran hanya boleh memakai petunjuk.
+export function tasteEffect(day, type, known = false) {
+  const taste = tasteOf(day), id = tasteIdOf(type);
+  if (!taste || !taste.pair.includes(id)) return PLAIN;
+  return !known ? MAYBE : id === taste.hot ? HOT : COLD;
+}

@@ -3,7 +3,7 @@ import { MISSIONS } from '../rules/missions.js';
 import { morningNews } from '../rules/news.js';
 import { GOODS } from '../rules/constants.js';
 import { eventOn, upcoming } from '../rules/events.js';
-import { forecast, today } from '../rules/insights.js';
+import { forecast, today, tasteHint } from '../rules/insights.js';
 import { payday } from '../rules/conditions.js';
 import { $, clock, redraw, rp } from './dom.js';
 import { checklist } from './views/agenda.js';
@@ -28,6 +28,7 @@ function todayView(s) {
   const line = text => el('p', 'small', text);
   const row = (name, value) => el('p', 'between small', el('span', '', name), el('strong', '', value));
   return [
+    ...(tasteHint(s) ? [panel('Selera pembeli', line(tasteHint(s)))] : []),
     panel('Cuaca', line(`${t.weather.icon} ${t.weather.name}. ${t.weather.tip}`),
       ...(t.wanted.length ? [line(`Paling dicari: ${t.wanted.map(w => `${GOODS[w.type].name} (${w.value}×)`).join(', ')}.`)] : [])),
     panel('Kalender', line(pay === 'muda' ? 'Tanggal muda: dompet pembeli masih tebal.' : pay === 'tua' ? 'Tanggal tua: pembeli berhemat.' : 'Tanggal pertengahan: biasa saja.'),

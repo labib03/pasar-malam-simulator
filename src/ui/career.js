@@ -3,7 +3,7 @@ import { scenarioOf } from '../rules/scenario.js';
 import { BALAI_COST, BUILDER_COINS, MAX_BUILDERS, UNLOCK, WORK_MINUTES, balaiBlock, busyBuilders, hireBuilder, rush, rushCost, upgradeBalai } from '../rules/balai.js';
 import { GOODS, ITEMS, MAX_LEVEL } from '../rules/constants.js';
 import { buyMarket, deliveryCost, marketOpen, orderDelivery, wholesale } from '../rules/economy.js';
-import { applyCrowdPrices, applyPrices, browserTips, buildTips, cautions, demand, forecast, priceTips, shoppingList } from '../rules/insights.js';
+import { applyCrowdPrices, applyPrices, browserTips, buildTips, cautions, demand, forecast, priceTips, shoppingList, tasteHint } from '../rules/insights.js';
 import { marketEventOn } from '../rules/market-events.js';
 import { FULL_CROWD, LANDMARKS, LANDMARK_RANK, MINIATURE_COINS, MINIATURE_CROWD, buyFull, buyMiniature, canFull, canMiniature } from '../rules/landmarks.js';
 import { AWARDS, DECORATIONS, EXAMS, EXAM_FEE, RANKS, RANK_PERKS, atCap, buyDecor, dailyTarget, examBlock, levelOf, takeExam, xpFor } from '../rules/progress.js';
@@ -137,6 +137,9 @@ export const careerMethods = {
     const today = marketEventOn(s.day), tomorrow = marketEventOn(s.day + 1);
     if (today || tomorrow) this.section(box, 'Pasar bahan',
       ...[today && el('p', 'small', `Hari ini: ${today.name}. ${today.tip}`), tomorrow && tomorrow !== today && el('p', 'small', `Besok: ${tomorrow.name}. ${tomorrow.tip}`)].filter(Boolean));
+
+    const taste = tasteHint(s);
+    if (taste) this.section(box, 'Selera pembeli', el('p', 'small', taste));
 
     const warns = cautions(s);
     if (warns.length) this.section(box, 'Perlu perhatian', el('ul', 'tips', ...warns.map(t => el('li', '', t))));

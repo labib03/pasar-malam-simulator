@@ -6,7 +6,7 @@ import { queueInfo, serveMinutes, staffBenefit } from '../rules/staff.js';
 import { AWAY_HOURS } from '../rules/offline.js';
 import { GATE_PULL, NOISE_BY_BLOCK, PARKIR, care, careCost, moveEffects } from '../rules/conditions.js';
 import { DELIVERY_MARKUP, GOODS, ITEMS, MAX_LEVEL, OPEN, VENDORS } from '../rules/constants.js';
-import { blockNeeds, buyBlock, buyMarket, deliveryCost, deliveryFee, deliveryMinutes, marketOpen, marketPrice, orderDelivery, saleValue, wholesale } from '../rules/economy.js';
+import { blockNeeds, buyBlock, buyMarket, deliveryCost, deliveryFee, deliveryMinutes, marketOpen, marketPrice, orderDelivery, saleValue, wageIfSold, wholesale } from '../rules/economy.js';
 import { PLANS, planPrice, subscribe, subscriptionDays } from '../rules/offline.js';
 import { BH, BLOCKS, BLOCK_SIZE, BW, blockOf, cityOf } from '../rules/places.js';
 import { placeBlock, spotFor } from '../rules/land.js';
@@ -259,6 +259,12 @@ export const sheetsMethods = {
       title('Belanja: jasa antar');
       if (this.place === 'world') this.button(box, 'Pergi ke pasar induk (30 menit, tanpa ongkir)', () => this.travel(), 'gold wide');
       note(`Harga pasar +${Math.round((DELIVERY_MARKUP - 1) * 100)}% dan ongkir ${rp(deliveryFee(s))}${subscriptionDays(s) ? ' (potongan pelanggan 50%)' : ''}. Kurir butuh ${deliveryMinutes(s)} menit, lacak di kartu Sedang berjalan.`);
+      this.restockButton(box, Object.keys(ITEMS), (key, n) => deliveryCost(s, key, n), (key, n) => orderDelivery(s, key, n), 'Kurir berangkat membawa belanjaan.');
+      const used = neededItems(s);
+      if (!used.length) box.append(el('p', 'wide small', 'Belum ada bangunan yang butuh bahan. Bangun lapak dulu.'));
+      Object.entries(ITEMS).filter(([key]) => used.includes(key)).forEach(([key, item]) => this.shopRow(box, key, [20, 50], n => deliveryCost(s, key, n),
+        n => this.buyStock(key, n, deliveryCost(s, key, n),
+          () => this.act(orderDelivery(s, key, n), `Kurir berangkat membawa ${item.name}.`))));
       const days = subscriptionDays(s);
       box.append(Object.assign(document.createElement('p'), { className: 'wide agenda-title', textContent: days
         ? `Langganan aktif sampai hari ke-${s.antar} (${days} hari lagi).` : 'Langganan belum aktif.' }));
@@ -266,12 +272,6 @@ export const sheetsMethods = {
       PLANS.forEach(plan => this.button(box, `+${plan.name} ${rp(planPrice(s, plan))}`,
         () => this.ask(`Langganan ${plan.name}?`, planPrice(s, plan),
           () => this.act(subscribe(s, plan.id), `Langganan diperpanjang ${plan.name}.`))));
-      this.restockButton(box, Object.keys(ITEMS), (key, n) => deliveryCost(s, key, n), (key, n) => orderDelivery(s, key, n), 'Kurir berangkat membawa belanjaan.');
-      const used = neededItems(s);
-      if (!used.length) box.append(el('p', 'wide small', 'Belum ada bangunan yang butuh bahan. Bangun lapak dulu.'));
-      Object.entries(ITEMS).filter(([key]) => used.includes(key)).forEach(([key, item]) => this.shopRow(box, key, [20, 50], n => deliveryCost(s, key, n),
-        n => this.buyStock(key, n, deliveryCost(s, key, n),
-          () => this.act(orderDelivery(s, key, n), `Kurir berangkat membawa ${item.name}.`))));
       return;
     }
     if (sel.kind === 'parking') {
@@ -376,6 +376,7 @@ export const sheetsMethods = {
           ['Antrean sekarang', people ? `${people} orang, ${wait} mnt` : 'Kosong', wait > PATIENCE ? 'bad' : wait > PATIENCE / 2 ? 'warn' : ''],
           ['Layanan', `${now.each} mnt per orang`],
           ['Kapasitas', `${now.perHour} orang per jam`],
+          ['Upah penjual (kalau laku)', `${rp(wageIfSold(st))}${st.level < MAX_LEVEL ? `, Lv${st.level + 1}: ${rp(wageIfSold({ ...st, level: st.level + 1 }))}` : ''}`],
           ['Pergi karena antre', `${row?.queued ?? 0} malam ini`, row?.queued ? 'bad' : ''],
           [item.name, `${s.stock[g.item]} di gudang`, s.stock[g.item] < 10 ? 'bad' : ''],
           ...(g.food ? [['Kebersihan lapak', `${Math.round(st.kondisi)}/100`, st.kondisi < 45 ? 'bad' : '']] : []),

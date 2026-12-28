@@ -19,7 +19,7 @@ export const panelsMethods = {
   move() {
     const s = this.state, next = CITIES[s.city + 1];
     const lost = scenarioRunning(s) ? ` Skenario ${scenarioOf(s).name} akan hangus dan tidak bisa diulang.` : '';
-    if (!window.confirm(`Pindah ke ${next.name}?${lost} Lahan dan lapak mulai baru, modal yang dibawa ${rp(carryOver(s))}, resep terbawa, dan ${cityOf(s).name} dikelola manajer yang menyetor ${rp(branchIncome(s))} per hari.`)) return;
+    if (!window.confirm(`Pindah ke ${next.name}?${lost} Lahan dan lapak mulai baru, modal yang dibawa ${rp(carryOver(s))}, resep terbawa, dan ${cityOf(s).name} dikelola manajer yang menyetor sampai ${rp(branchIncome(s))} per malam (paling banyak 25% laba lapak di kota baru).`)) return;
     if (!moveCity(s)) return;
     this.save();
     location.reload(); // peta dibangun ulang dengan ukuran kota baru
@@ -144,15 +144,16 @@ export const panelsMethods = {
     s.branches.forEach((b, n) => {
       const row = document.createElement('p');
       row.className = 'wide between';
-      row.textContent = `Cabang ${CITIES[b.city].name}, level ${b.level}: ${rp(b.income)} per hari`;
+      row.textContent = `Cabang ${CITIES[b.city].name}, level ${b.level}: sampai ${rp(b.income)} per malam`;
       box.append(row);
       if (b.level < MAX_LEVEL && b.income) this.button(box, `Tingkatkan cabang ${CITIES[b.city].name} ${rp(branchUpgradeCost(b))}`,
         () => this.ask('Tingkatkan lapak cabang?', branchUpgradeCost(b),
-          () => this.act(upgradeBranch(s, n), 'Manajer meningkatkan lapak cabang.')), 'wide');
+          () => this.act(upgradeBranch(s, n), 'Manajer meningkatkan lapak cabang.'), 'Setoran semua cabang tetap paling banyak 25% laba lapak di sini.'), 'wide');
     });
+    if (s.branches.length) box.append(Object.assign(document.createElement('p'), { className: 'wide small', textContent: 'Setoran semua cabang paling banyak 25% laba lapak di kota ini. Tanpa jualan, tidak ada setoran.' }));
     const bank = document.createElement('p');
     bank.className = 'wide small';
-    bank.textContent = `Koperasi: pinjam Rp200.000, kembali Rp220.000. Dicicil 10% dari omzet. Sewa dan gaji malam ini ${rp(bills(s))}.`;
+    bank.textContent = `Koperasi: pinjam Rp200.000, kembali Rp220.000. Dicicil 10% dari omzet. Sewa dan gaji malam ini paling banyak ${rp(bills(s))}; upah tambahan lapak hanya dibayar kalau lapaknya laku.`;
     box.append(bank);
     if (s.debt) this.button(box, `Bayar utang ${rp(s.debt)}`, () => this.act(repay(s), 'Utang dibayar.'), 'wide');
     else this.button(box, 'Pinjam Rp200.000', () => this.act(borrow(s), 'Pinjaman cair.'), 'wide');

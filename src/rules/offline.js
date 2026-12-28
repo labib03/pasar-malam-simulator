@@ -34,6 +34,7 @@ export function stockTargets(s) {
     const want = seen ? Math.ceil((seen.sold + (seen.soldOut ?? 0)) * 1.2) + 5 : 30 * n;
     targets[GOODS[type].item] = (targets[GOODS[type].item] ?? 0) + want;
   });
+  if (s.pesanan) targets[GOODS[s.pesanan.type].item] = (targets[GOODS[s.pesanan.type].item] ?? 0) + s.pesanan.qty;
   return targets;
 }
 

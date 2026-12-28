@@ -1,6 +1,7 @@
 // Koran Pagi: seluruhnya diturunkan dari keadaan dan nomor hari, tidak ada yang disimpan.
 import { eventOn, upcoming } from './events.js';
 import { marketEventOn } from './market-events.js';
+import { tasteHint } from './insights.js';
 import { BURSA_RANK, STOCKS, change } from './stocks.js';
 import { chapter, leases, tenantInfo } from './tenants.js';
 
@@ -9,6 +10,8 @@ const percent = v => `${v >= 0 ? 'naik' : 'turun'} ${Math.abs(Math.round(v * 100
 export function morningNews(s) {
   const out = [];
   const today = marketEventOn(s.day), tomorrow = marketEventOn(s.day + 1);
+  const taste = tasteHint(s);
+  if (taste) out.push({ title: 'Selera pembeli', text: taste });
   if (today) out.push({ title: today.name, text: today.tip });
   if (tomorrow && tomorrow !== today) {
     const hit = STOCKS.filter(x => x.effects[tomorrow.id]).map(x => `${x.name} ${x.effects[tomorrow.id] > 0 ? 'diperkirakan naik' : 'diperkirakan turun'}`);

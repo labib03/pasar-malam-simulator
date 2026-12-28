@@ -5,7 +5,7 @@ import { need } from './events.js';
 import { wagesOf } from './staff.js';
 import { marketFactor } from './market-events.js';
 import { rankBonus } from './progress.js';
-import { facilityLevel, isStall, stallCount } from './stalls.js';
+import { facilityLevel, fairPrice, isStall, stallCount } from './stalls.js';
 
 export const POLICIES = {
   qris:  { name: 'Terima QRIS', effect: 'Transaksi 15% lebih cepat. Potongan 0,7% dari omzet.' },
@@ -28,10 +28,19 @@ export function policyCost(s, revenue = 0) {
     (s.policy.kas ? 20000 * (s.city + 1) : 0) + (s.policy.searah ? 15000 * (s.city + 1) : 0) + (s.policy.qris ? Math.round(revenue * 0.007) : 0);
 }
 
-export function bills(s) {
+// Upah tambahan per level, dalam porsi harga wajar. Disetel supaya bahan + biaya sekitar 45-50% omzet.
+export const UPKEEP_PORTIONS = [0, 0.4, 0.7, 1.1, 1.4, 1.8, 2.1, 2.5, 2.8, 3.2];
+export const upkeep = st => (GOODS[st.type].facility ? 0 : Math.round(fairPrice(st) * UPKEEP_PORTIONS[st.level - 1] / 500) * 500);
+
+export const wageIfSold = st => upkeep(st) + (st.level >= DELUXE_LEVEL ? 10000 : 0);
+
+// sales = night.stalls: upah tambahan hanya untuk lapak yang laku, supaya libur atau stok kosong tidak menumpuk utang.
+// Tanpa sales: perkiraan tertinggi untuk ditampilkan.
+export function bills(s, sales) {
+  const levelWages = s.stalls.reduce((sum, st, i) => sum + (st && (sales ? sales[i]?.sold : !st.work) ? upkeep(st) : 0), 0);
   const rent = s.stalls.reduce((sum, st) => sum + (st ? 1000 * GOODS[st.type].size * (cityOf(s).sewa ?? 1) : 0), 0);
   const wages = s.stalls.reduce((sum, st) => sum + (!st ? 0 : GOODS[st.type].facility ? FACILITY_WAGE : st.level >= DELUXE_LEVEL ? 10000 : 0), 0);
-  return rent + wages + policyCost(s) + wagesOf(s);
+  return rent + wages + levelWages + policyCost(s) + wagesOf(s);
 }
 
 export function borrow(s) {

@@ -118,3 +118,25 @@ Terinspirasi Age of Empires. Dikerjakan bertahap.
   - Jualan khas memakai harga yang sama per slot di semua kota.
   - Hiasan hadiah hanya ada di Teluk Biru; kota lain hadiahnya Koin Lentera (80 naik 20 per kota).
   - Lapak khas lima kota baru memakai satu pembangun model generik (`khasStall` di `art/clay/pack2.js`).
+
+## Tantangan, tahap 1: cabang dan biaya (29 Desember 2026)
+
+Keluhan pemilik: uang dan bangunan terlalu cepat terkumpul, permainan monoton.
+
+- Setoran semua cabang paling banyak 25% laba lapak malam itu di kota yang dimainkan. Batas ini berdiri sendiri, di luar batas pemasukan non-lapak (25%) dan sewa (40%). Pemilik menerima bahwa setoran pemain lama turun; uang yang sudah terkumpul tidak diambil. Malam tanpa jualan tidak menerima setoran.
+- Upah tambahan penjual mengikuti level: `UPKEEP_PORTIONS` porsi harga wajar (level 1 nol), hanya untuk lapak yang laku malam itu. Sasaran bahan + biaya sekitar 45–50% omzet pada level menengah (simulasi 41–55% untuk level 2–7).
+- Harga bangun dan upgrade sengaja belum diubah; dilihat lagi sesudah dicoba.
+- Tahap berikutnya: selera pembeli harian, lalu pesanan khusus opsional.
+
+## Tantangan, tahap 2: selera pembeli harian (29 Desember 2026)
+
+- Empat golongan: manis dan es, camilan bakar dan tusuk, makanan berat, permainan dan wahana. Mulai hari ke-3.
+- Pagi diberi dua golongan. Malamnya satu laris (bobot pilihan 2×, mau bayar 1,2×) dan satu lesu (0,7×, 0,85×). Ditentukan dari nomor hari, tidak disimpan.
+- Ramalan, daftar belanja, dan saran hanya memakai petunjuk (bobot 1,35× untuk keduanya). Jawabannya dibuka di laporan.
+- Jumlah pengunjung tidak berubah; yang berubah adalah lapak mana yang mereka pilih. Tahap berikutnya: pesanan khusus opsional.
+
+## Tantangan, tahap 3: pesanan khusus (29 Desember 2026)
+
+- Sekitar tiap tiga hari ada tawaran porsi satu jenis lapak makanan (80% penjualan jenis itu semalam, paling sedikit 15).
+- Bayaran 1,25× harga wajar per porsi dan 5 Koin Lentera. Sengaja sedang: keluhan awalnya uang terlalu cepat terkumpul.
+- Gagal hanya menghanguskan bahan yang ada di gudang untuk pesanan. Libur atau game ditutup tidak merugikan.

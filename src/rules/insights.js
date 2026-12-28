@@ -2,8 +2,8 @@
 import { KHAS, TWIN } from './khas.js';
 import { UNLOCK, buildBlock, upgradeBlock } from './balai.js';
 import { FAIR_BY_LEVEL, FACILITY_MIN_STALLS, GOODS, ITEMS, OPEN, PATIENCE } from './constants.js';
-import { buyChance, wholesale } from './economy.js';
-import { marketEventOn, marketFactor } from './market-events.js';
+import { buyChance, wholesale, wageIfSold } from './economy.js';
+import { TASTES, marketEventOn, marketFactor, tasteIdOf, tasteOf } from './market-events.js';
 import { HALL_GAIN, factors, restEase, staffBoost } from './conditions.js';
 import { deliveryFee, deliveryMinutes } from './economy.js';
 import { eventCrowd } from './events.js';
@@ -49,6 +49,17 @@ export function today(s) {
     peak: 17 + HOUR_WEIGHT.indexOf(Math.max(...HOUR_WEIGHT)) };
 }
 
+// Petunjuk selera malam ini; menyebut jualan milik pemain supaya bisa langsung disiapkan.
+export function tasteHint(s) {
+  const taste = tasteOf(s.day);
+  if (!taste) return '';
+  const [a, b] = taste.pair.map(id => {
+    const mine = [...new Set(s.stalls.filter(st => isStall(st) && tasteIdOf(st.type) === id).map(st => GOODS[st.type].name))];
+    return `${TASTES.find(t => t.id === id).name}${mine.length ? ` (${mine.join(', ')})` : ' (kamu belum punya)'}`;
+  });
+  return `Malam ini pembeli condong ke ${a} atau ${b}. Satu akan laris dan mau bayar lebih, satu lesu.`;
+}
+
 // Perkiraan peminat tiap bahan malam ini.
 export function demand(s) {
   const { expected } = forecast(s), open = s.stalls.map((st, i) => (isOpen(st) ? i : -1)).filter(i => i >= 0);
@@ -57,6 +68,7 @@ export function demand(s) {
     const item = GOODS[s.stalls[plot].type].item;
     need[item] = (need[item] ?? 0) + (expected * weights[n]) / total;
   });
+  if (s.pesanan) need[GOODS[s.pesanan.type].item] = (need[GOODS[s.pesanan.type].item] ?? 0) + s.pesanan.qty;
   return need;
 }
 
@@ -107,8 +119,9 @@ export function buildTips(s) {
   const tips = [];
   s.stalls.forEach((st, plot) => {
     if (!isStall(st) || upgradeBlock(s, st)) return;
-    const gain = (visitors / count) * 0.6 * GOODS[st.type].fair * (FAIR_BY_LEVEL[st.level] - FAIR_BY_LEVEL[st.level - 1] + 0.08);
-    tips.push({ kind: 'upgrade', plot, type: st.type, cost: upgradeCost(st), nights: Math.ceil(upgradeCost(st) / gain) });
+    const gain = (visitors / count) * 0.6 * GOODS[st.type].fair * (FAIR_BY_LEVEL[st.level] - FAIR_BY_LEVEL[st.level - 1] + 0.08) -
+      (wageIfSold({ ...st, level: st.level + 1 }) - wageIfSold(st));
+    if (gain > 0) tips.push({ kind: 'upgrade', plot, type: st.type, cost: upgradeCost(st), nights: Math.ceil(upgradeCost(st) / gain) });
   });
   const free = s.blocks.map((own, b) => (own ? freeSlot(s, b) : -1)).filter(i => i >= 0);
   Object.keys(UNLOCK).filter(type => !GOODS[type].facility && !buildBlock(s, type)).forEach(type => {

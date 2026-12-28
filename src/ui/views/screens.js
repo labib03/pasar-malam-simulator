@@ -47,6 +47,7 @@ export const GUIDE = [
   ['Izin, pungli, parkir', 'Pasar malam tanpa izin di Yogyakarta dipersoalkan, termasuk parkir di atas tarif.', 'Izin keramaian berlaku 10 malam. Preman bisa ditolak kalau ada pos keamanan dan izin. Parkir mahal dibenci warga.'],
   ['Warga sekitar', 'Akses jalan terpakai parkir dan sampah adalah keluhan yang umum.', 'Bising, sampah, dan parkir menurunkan hubungan warga. Kas RT memulihkannya.'],
   ['Kejadian malam', 'Riset menyarankan hasil yang tidak pasti dan akibat yang terlihat membuat keputusan terasa bermakna.', 'Tiap malam ada 1–3 kejadian: peluang (hijau) dan masalah (merah). Yang tidak dijawab memakai pilihan terakhir.'],
+  ['Selera pembeli', 'Studi permainan: hasil yang belum pasti lebih dinikmati daripada menang mudah.', 'Tiap pagi ada dua dugaan selera. Satu laris dan mau bayar lebih, satu lesu; jawabannya muncul di laporan.'],
   ['Mulut ke mulut', 'Studi pasar malam Shilin: kepuasan berhubungan dengan niat datang lagi.', 'Malam yang memuaskan menambah pengunjung besok; banyak yang kecewa menguranginya. Promo malam ini menambah ramai dengan harga dipotong.'],
   ['Tamu istimewa', 'Hadiah untuk pasar yang dirawat (rancangan game, bukan temuan riset).', 'Pasar bersih, reputasi baik, dan warga senang mendatangkan tamu yang memborong, membayar lebih, atau menarik pembeli lain.'],
   ['Fasilitas bertingkat', 'Rancangan game.', 'Pos Karyawan mempercepat penjual, Pangkalan Kurir mempercepat antaran. Tingkat lanjutnya menunggu Balai Pasar naik.'],

@@ -14,6 +14,8 @@ import { parkingExtra } from './parking.js';
 import { drinkRelief, drinkShare } from './officers.js';
 import { tickScenario } from './scenario.js';
 import { dividends } from './stocks.js';
+import { TASTES, tasteOf } from './market-events.js';
+import { settleOrder } from './pesanan.js';
 import { RENT_SHARE, ageLeases, collectRent } from './tenants.js';
 import { advanceWork, count, fairPrice, has, isStall, stallCount } from './stalls.js';
 
@@ -152,6 +154,7 @@ export function closeNight(s, random, events, away = false) {
     const unhappy = (night.soldOut + night.pricey + night.queued) / night.visitors;
     s.rep = Math.min(5, Math.max(1, s.rep + (unhappy <= 0.1 ? 0.5 : unhappy >= 0.35 ? -0.5 : 0)));
   }
+  const order = settleOrder(s, night, away);
   const spoiled = [];
   Object.entries(ITEMS).forEach(([k, item]) => {
     const lost = Math.floor(s.stock[k] * Math.min(1, (item.spoil ?? 0) * (cityOf(s).spoil ?? 1)) * (has(s, 'pendingin') ? 0.5 : 1) * Math.max(0, 1 - marketPerk(s, 'basi')));
@@ -159,7 +162,6 @@ export function closeNight(s, random, events, away = false) {
     if (lost) spoiled.push({ item: k, qty: lost, value: lost * marketPrice(k, s.day) });
   });
   const story = tickScenario(s, night);
-  if (story) notes.push(story);
   if (s.incident) resolve(s, INCIDENTS[s.incident.type].options(s).find(o => o.last).id);
   s.buzz = nextBuzz(s.buzz, night);
   const noCleaner = night.visitors > 20 && stallCount(s) >= FACILITY_MIN_STALLS && !has(s, 'sampah');
@@ -178,6 +180,13 @@ export function closeNight(s, random, events, away = false) {
     } else agenda = { name: event.name, won, reward: 0 };
   }
   const { notes, fine, rep, other } = settle(s, night, random, away);
+  if (story) notes.push(story);
+  if (order) notes.push(order);
+  const taste = night.visitors ? tasteOf(s.day) : null;
+  if (taste) {
+    const name = id => TASTES.find(t => t.id === id).name;
+    notes.push(`Selera malam ini ternyata ${name(taste.hot)}: laris. Yang lesu: ${name(taste.cold)}.`);
+  }
   s.rep = Math.min(5, Math.max(1, s.rep + rep));
   s.money += other;
   s.today.other += other;
@@ -196,7 +205,7 @@ export function closeNight(s, random, events, away = false) {
   const trained = night.visitors ? trainStaff(s) : [];
   if (trained.length) notes.push(`${trained.join(', ')} naik tingkat keahlian.`);
   // Sewa dan gaji; kekurangannya jadi utang koperasi.
-  const due = (s.libur ? bills(s) - policyCost(s) : bills(s) + policyCost(s, night.revenue) - policyCost(s)) + fine, paid = Math.min(s.money, due);
+  const due = (s.libur ? bills(s, night.stalls) - policyCost(s) : bills(s, night.stalls) + policyCost(s, night.revenue) - policyCost(s)) + fine, paid = Math.min(s.money, due);
   pay(s, paid, 'bills');
   s.debt += Math.round((due - paid) * 1.1);
   // Cicilan otomatis 10% dari omzet.
@@ -208,7 +217,10 @@ export function closeNight(s, random, events, away = false) {
     s.today.other += 50000;
     notes.push('Modalmu habis. Warga patungan Rp50.000 supaya lapak tetap jalan.');
   }
-  const branches = s.branches.reduce((sum, b) => sum + b.income, 0);
+  // Cabang ikut batas pemasukan non-lapak (dihitung sendiri): berjualan di kota ini tetap inti.
+  const owed = s.branches.reduce((sum, b) => sum + b.income, 0);
+  const branches = Math.min(owed, Math.round(Math.max(0, night.revenue - night.cost) * INCOME_SHARE));
+  if (branches < owed) notes.push(`Setoran cabang dibatasi 25% laba lapak: Rp${branches.toLocaleString('id-ID')}.`);
   s.money += branches;
   s.profits = [...s.profits, night.revenue - night.cost + other - due].slice(-7);
   // Baris per lapak dilengkapi harga saat tutup supaya saran bisa menyebut angkanya.

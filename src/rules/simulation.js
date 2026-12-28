@@ -2,7 +2,7 @@
 import { TWIN } from './khas.js';
 import { CROWD_WINDOW, PROMO, RAZIA_AT, crowded, factors, patience, permitDays, pull } from './conditions.js';
 import { CLOSE, DELUXE_LEVEL, GOODS, OPEN, clamp } from './constants.js';
-import { marketFactor } from './market-events.js';
+import { marketFactor, tasteEffect } from './market-events.js';
 import { marketPerk, perk } from './perks.js';
 import { tenantBonus } from './tenants.js';
 import { parkingCrowd } from './parking.js';
@@ -19,13 +19,14 @@ import { careFactor, serveMinutes, skillAt, staffCrowd } from './staff.js';
 import { advanceWork, fairPrice, has, isOpen, servers, stallCount } from './stalls.js';
 
 // Seberapa dicari tiap lapak yang buka; dipakai pembeli dan ramalan.
-export function stallWeights(s, open) {
+export function stallWeights(s, open, known = false) {
   const weather = WEATHER[s.weather];
   return open.map(i => {
     const o = s.stalls[i], queue = Math.min(...(s.lines[i] ?? [0])) - s.time;
     return (1 + 0.3 * (o.level - 1)) * (1 + perk(o, 'laris')) * (1 + promoBoost(s, i)) * (weather.demand[TWIN[o.type] ?? o.type] ?? 1) * (cityOf(s).demand[TWIN[o.type] ?? o.type] ?? 1) * pull(s, i) *
       (queue > 0 && queue <= patience(s) ? 1.1 : 1) * // antrean pendek terlihat laris
       (1 + 0.1 * skillAt(s, i, 'ramah')) * (crowded(s, blockOf(i)) ? 0.6 : 1) * // orang menghindari blok sesak
+      tasteEffect(s.day, o.type, known).weight *
       (GOODS[o.type].food && o.kondisi < 45 ? 0.6 : 1) * (s.night.hot === i ? 1.6 : 1);
   });
 }
@@ -42,7 +43,7 @@ export function crowdPerHour(s, hour) {
 
 export function visit(s, random) {
   const open = s.stalls.map((st, i) => (isOpen(st) ? i : -1)).filter(i => i >= 0);
-  const weights = stallWeights(s, open);
+  const weights = stallWeights(s, open, true);
   let pick = random() * weights.reduce((a, b) => a + b, 0), n = 0;
   while (n < open.length - 1 && pick >= weights[n]) pick -= weights[n++];
   const plot = open[n], st = s.stalls[plot], item = GOODS[st.type].item;
@@ -52,6 +53,7 @@ export function visit(s, random) {
   // Antrean: tiap pelayan menyimpan menit kapan ia kosong lagi.
   const line = (s.lines[plot] ??= []);
   while (line.length < servers(st)) line.push(0);
+  const willing = marketFactor(s.day, 'willing') * tasteEffect(s.day, st.type, true).willing;
   const next = line.indexOf(Math.min(...line)), wait = Math.max(0, line[next] - s.time);
   event.wait = wait;
   event.servers = servers(st);
@@ -64,7 +66,7 @@ export function visit(s, random) {
   s.night.hours[Math.min(5, Math.max(0, Math.floor((s.time - 1 - OPEN) / 60)))]++;
   if (!s.stock[item]) { count('soldOut'); event.reason = 'habis'; }
   else if (wait > patience(s) - (stuck ? 10 : 0)) { count('queued'); event.reason = 'antre'; }
-  else if (random() < buyChance(st.price, fairPrice(st) * marketFactor(s.day, 'willing'))) {
+  else if (random() < buyChance(st.price, fairPrice(st) * willing)) {
     event.serve = serveMinutes(s, plot);
     line[next] = Math.max(s.time, line[next]) + event.serve;
     count('waited', wait);
@@ -92,7 +94,7 @@ export function visit(s, random) {
     event.price = paid;
   } else {
     // Di harga wajar atau lebih murah, batal beli bukan salah harga: cuma lihat-lihat.
-    const pricey = st.price > fairPrice(st) * marketFactor(s.day, 'willing');
+    const pricey = st.price > fairPrice(st) * willing;
     count(pricey ? 'pricey' : 'browsing');
     event.reason = pricey ? 'mahal' : 'lihat';
   }

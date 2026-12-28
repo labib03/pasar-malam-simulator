@@ -41,7 +41,7 @@ export function moveCity(s) {
   Object.assign(s, {
     city: s.city + 1, money: carryOver(s), blocks: fresh.blocks, stalls: fresh.stalls,
     stock: fresh.stock, orders: [], night: fresh.night, lines: {}, traffic: {}, staff: [], help: null, profits: [], parking: false, motorLv: 1, mobilLv: 0, motorWork: null, mobilWork: null, won: false, incident: null, slow: null, rep: 3, time: MORNING, autoStock: false,
-    bersih: 100, warga: 70, lelah: 0, libur: false, izin: s.day + IZIN_DAYS - 1, promo: false, buzz: 0,
+    bersih: 100, warga: 70, lelah: 0, libur: false, pesanan: null, izin: s.day + IZIN_DAYS - 1, promo: false, buzz: 0,
   });
   s.skenario = newScenario(s.city);
   s.today = emptyDay(s.money);
@@ -65,7 +65,7 @@ export const newState = () => ({
   stalls: Array(PLOTS).fill(null), stock: Object.fromEntries(Object.keys(ITEMS).map(k => [k, 0])),
   orders: [], night: emptyNight(), queue: 0, group: 1, lines: {}, traffic: {}, staff: [], help: null, legacy: 0, festival: false, ending: null, autoStock: false,
   bersih: 100, warga: 70, lelah: 0, libur: false, promo: false, buzz: 0, izin: IZIN_DAYS, tarif: 'resmi', policy: Object.fromEntries(Object.keys(POLICIES).map(k => [k, false])),
-  xp: 0, rank: 1, coins: 0, balai: 1, balaiWork: null, builders: 2, exam: false, examAfter: 0, eventsWon: 0, targets: 0, awards: [], decor: [], ikon: [], megah: [], skenario: null, motorLv: 1, mobilLv: 0, motorWork: null, mobilWork: null,
+  xp: 0, rank: 1, coins: 0, balai: 1, balaiWork: null, builders: 2, exam: false, examAfter: 0, eventsWon: 0, targets: 0, awards: [], decor: [], ikon: [], megah: [], skenario: null, pesanan: null, motorLv: 1, mobilLv: 0, motorWork: null, mobilWork: null,
   city: 0, branches: [], saham: {}, recipes: {}, profits: [], debt: 0, incident: null, slow: null, history: [], today: emptyDay(250000), last: null,
 });
 
@@ -146,6 +146,11 @@ function tidy(stalls) {
   });
 }
 
+function loadOrder(o, num) {
+  if (!Object.hasOwn(GOODS, o?.type) || GOODS[o.type].facility || !num(o.day) || !num(o.pay) || !(Number.isInteger(o.qty) && o.qty > 0 && o.qty <= 999)) return null;
+  return { day: o.day, type: o.type, qty: o.qty, pay: o.pay };
+}
+
 // Simpanan yang sudah berada di kota berskenario sebelum fitur ini ada mendapat skenario baru.
 function loadScenario(s, city, num) {
   const p = s.skenario, fresh = newScenario(city);
@@ -202,6 +207,7 @@ export function load(json) {
       examAfter: whole(s.examAfter, 0), eventsWon: whole(s.eventsWon, 0), targets: whole(s.targets, 0),
       ...loadParking(s, num),
       skenario: loadScenario(s, city, num),
+      pesanan: loadOrder(s.pesanan, num),
       awards: ids(s.awards, AWARDS), decor: ids(s.decor, DECORATIONS), ikon: ids(s.ikon, LANDMARKS), megah: ids(s.megah, LANDMARKS),
       ...common, time: Math.floor(s.time), stalls, city, debt: num(s.debt) ? s.debt : 0,
       bersih: meter(s.bersih, 100), warga: meter(s.warga, 70), lelah: meter(s.lelah, 0), libur: s.libur === true,

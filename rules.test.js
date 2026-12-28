@@ -206,7 +206,8 @@ test('pindah kota: cabang tetap menyetor, resep terbawa, save lama diperluas', (
   assert.equal(s.branches[0].income, 75000);
   s.time = r.OPEN;
   const close = r.tick(s, 1000, () => 0).find(e => e.kind === 'close');
-  assert.equal(close.money.branches, 75000);
+  const cap = Math.round(Math.max(0, close.revenue - close.cost) * r.INCOME_SHARE);
+  assert.equal(close.money.branches, Math.min(75000, cap));
   assert.deepEqual(r.load(JSON.stringify(s)).branches, s.branches);
   const old = r.newState();
   old.stalls = old.stalls.slice(0, 24);
@@ -382,7 +383,7 @@ test('keseimbangan awal: tujuh malam es teh tidak memicu hukuman', () => {
   for (let day = 0; day < 7; day++) {
     s.stock.teh = 100;
     const close = night(s, next);
-    assert.deepEqual(close.notes, []);
+    assert.deepEqual(close.notes.filter(t => !t.startsWith('Selera')), []); // kabar selera bukan hukuman
   }
   assert(s.money > 250000 && s.warga >= 70 && s.rep >= 3);
 });
@@ -1451,4 +1452,101 @@ test('tiap kota setelah Sidomulyo punya 4 jualan khas, skenario, dan kejadian ya
       assert(r.resolve(s, r.INCIDENTS[id].options(s)[0].id), id);
     }
   }
+});
+
+test('skenario selesai saat tutup pasar tidak menjatuhkan closeNight', () => {
+  const s = r.newState();
+  Object.assign(s, { city: 1, time: r.OPEN, skenario: { ...r.newScenario(1), left: 1 } });
+  s.money = 1e6;
+  assert(r.build(s, 0, 'eskelapa'));
+  r.finishWork(s);
+  s.stock[r.GOODS.eskelapa.item] = 500;
+  const close = r.tick(s, 1000, () => 0.3).find(e => e.kind === 'close');
+  assert(close.notes.some(t => t.includes('belum berhasil')));
+});
+
+test('setoran cabang paling banyak 25% laba lapak di kota yang dimainkan', () => {
+  const night = stock => {
+    const s = r.newState();
+    Object.assign(s, { city: 1, money: 1e6, time: r.OPEN, branches: [{ city: 0, income: 5_000_000, level: 1 }] });
+    assert(r.build(s, 0, 'eskelapa'));
+    r.finishWork(s);
+    s.stock[r.GOODS.eskelapa.item] = stock;
+    return r.tick(s, 1000, () => 0.3).find(e => e.kind === 'close');
+  };
+  const busy = night(500);
+  assert(busy.revenue > 0);
+  assert.equal(busy.money.branches, Math.round((busy.revenue - busy.cost) * r.INCOME_SHARE));
+  assert(busy.notes.some(t => t.includes('cabang dibatasi')));
+  assert.equal(night(0).money.branches, 0, 'tanpa jualan tidak ada setoran');
+});
+
+test('upah penjual naik dengan level dan hanya dibayar kalau lapaknya laku', () => {
+  const s = r.newState();
+  s.money = 1e6;
+  assert(r.build(s, 0, 'esteh'));
+  r.finishWork(s);
+  const base = r.bills(s, {});
+  assert.equal(r.upkeep(s.stalls[0]), 0, 'level 1 tidak berubah');
+  s.stalls[0].level = 5;
+  const wage = r.upkeep(s.stalls[0]);
+  assert.equal(wage, 11500, 'ikut fitur unik yang menaikkan harga wajar');
+  assert.equal(r.bills(s, {}), base + 10000, 'tidak laku: hanya gaji lama');
+  assert.equal(r.bills(s, { 0: { sold: 3 } }), base + 10000 + wage);
+  assert.equal(r.bills(s), base + 10000 + wage, 'perkiraan sebelum tutup menghitung semua');
+});
+
+test('selera harian: petunjuk dua golongan, satu laris satu lesu, ramalan tidak tahu jawabannya', () => {
+  assert.equal(r.tasteOf(2), null, 'dua hari pertama tanpa selera');
+  for (let day = 3; day < 60; day++) {
+    const t = r.tasteOf(day);
+    assert(t.hot !== t.cold);
+    assert(t.pair.includes(t.hot) && t.pair.includes(t.cold));
+  }
+  const day = 10, { hot, cold, pair } = r.tasteOf(day);
+  const of = id => r.TASTES.find(x => x.id === id).types[0];
+  assert.deepEqual(r.tasteEffect(day, of(hot), true), { weight: 2, willing: 1.2 });
+  assert.deepEqual(r.tasteEffect(day, of(cold), true), { weight: 0.7, willing: 0.85 });
+  assert.deepEqual(r.tasteEffect(day, of(pair[0])), r.tasteEffect(day, of(pair[1])), 'sebelum pasar buka keduanya sama');
+  assert.equal(r.tasteEffect(day, 'eskelapa', true).weight, r.tasteEffect(day, 'esteh', true).weight, 'jualan khas ikut kembarannya');
+  const s = r.newState();
+  Object.assign(s, { day, money: 1e6, time: r.OPEN });
+  assert(r.build(s, 0, of(hot)));
+  r.finishWork(s);
+  s.stock[r.GOODS[of(hot)].item] = 500;
+  assert(r.tasteHint(s).includes(r.GOODS[of(hot)].name));
+  const close = r.tick(s, 1000, () => 0.3).find(e => e.kind === 'close');
+  assert(close.notes.some(t => t.startsWith('Selera malam ini')));
+});
+
+test('setiap jualan punya golongan selera', () => {
+  for (const [type, g] of Object.entries(r.GOODS)) if (!g.facility) assert(r.tasteIdOf(type), type);
+});
+
+test('pesanan khusus: opsional, diambil dari sisa gudang saat tutup, gagal hanya kehilangan bahan', () => {
+  const s = r.newState();
+  s.money = 1e7;
+  ['esteh', 'gulali'].forEach((t, i) => { assert(r.build(s, i, t)); r.finishWork(s); });
+  while (!r.orderOffer(s)) s.day++;
+  const offer = r.orderOffer(s), item = r.GOODS[offer.type].item;
+  assert.equal(offer.qty, 15);
+  assert.equal(r.acceptOrder({ ...s, time: r.OPEN }), false, 'harus sebelum pasar dibuka');
+  assert(r.acceptOrder(s));
+  assert.equal(r.acceptOrder(s), false, 'sekali saja');
+  assert.deepEqual(r.load(JSON.stringify(s)).pesanan, offer);
+  const end = (stock, visitors, away = false) => {
+    const t = structuredClone(s);
+    t.stock[item] = stock;
+    const money = t.money, note = r.settleOrder(t, { visitors }, away);
+    return { stock: t.stock[item], paid: t.money - money, note, order: t.pesanan };
+  };
+  assert.deepEqual([end(20, 30).stock, end(20, 30).paid, end(20, 30).order], [5, offer.pay, null]);
+  assert.deepEqual([end(9, 30).stock, end(9, 30).paid], [0, 0]);
+  assert.deepEqual([end(9, 0).stock, end(9, 30, true).stock], [9, 9], 'libur atau game ditutup tidak merugikan');
+  assert.equal(r.stockTargets(s)[item] >= offer.qty, true);
+  s.stock[item] = 500;
+  s.time = r.OPEN;
+  const close = r.tick(s, 1000, () => 0.3).find(e => e.kind === 'close');
+  assert(close.notes.some(t => t.includes('terpenuhi')));
+  assert.equal(s.pesanan, null);
 });
