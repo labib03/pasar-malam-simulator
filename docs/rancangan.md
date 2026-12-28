@@ -25,7 +25,7 @@ Disepakati 28 Desember 2026. Dikerjakan bertahap; tiap tahap dicoba dulu sebelum
 
 ## Penyewa, Bursa, Koran Pagi, dan HUD (28 Desember 2026)
 
-- **HUD:** tumpukan "Perlu tindakan" di kiri; lonceng berisi kabar, Koran Pagi, agenda, dan riwayat; kartu "Sedang berjalan" untuk kurir dan pembangunan; menu bawah Belanja, Kelola (+Saran), Juragan (+Kota), Bursa, Buka pasar.
+- **HUD:** tumpukan "Perlu tindakan" di kiri; lonceng berisi kabar, Koran Pagi, agenda, dan riwayat; kartu "Sedang berjalan" untuk kurir dan pembangunan; menu bawah Belanja, Kelola (+Saran), Juragan (+Kota), Bursa, Buka pasar. Sejak 29 Desember 2026: Misi yang aktif tampil di tumpukan kiri, dan tombol Bursa baru muncul di pangkat 4.
 - **Penyewa:** Kios Sewa terbuka di Balai Lv3 (Rp1,5 juta). Tiga pelamar per hari, sewa tetap atau bagi hasil (15% lebih tinggi tetapi naik-turun dengan pengunjung), tawar naik 10% paling banyak 3 kali, kontrak 7 hari. Kios tanpa penyewa menghasilkan seperti dulu.
 - **Bursa:** 5 saham fiktif, pangkat 4, biaya 2% tiap transaksi, dividen tiap 7 hari, modal tertanam Rp1 juta (Balai Lv1) berlipat dua tiap level.
 - **Akibat yang diterima pemilik:** total pemasukan non-lapak bisa mencapai 65% laba lapak (25% + 40%), belum termasuk saham.

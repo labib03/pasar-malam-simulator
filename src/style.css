@@ -86,6 +86,9 @@ button:has(> small) { flex-direction: column; gap: 1px; }
 button.panel-side { display: block; text-align: left; }
 .panel-side h2 { font-size: .84rem; margin-bottom: 5px; }
 .panel-side strong { display: block; color: var(--muted); font-size: .78rem; }
+#mission { margin: 0; font-size: .84rem; }
+/* Kejadian berbatas waktu didahulukan; Misi kembali sesudah dijawab. */
+#side:has(.incident) #mission { display: none; }
 #stock { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
 #stock button { min-height: 34px; gap: 3px; padding: 0 2px; font-size: .84rem; }
 #stock button.low { background: #ffe0da; border-color: var(--red); box-shadow: 0 3px 0 var(--red); color: #8f1d17; }
@@ -342,6 +345,7 @@ td.bad { color: #a52a22; font-weight: 800; }
   .speeds button { min-width: 32px; padding: 2px 5px; }
   #side { right: 66px; width: auto; bottom: auto; max-height: calc(100dvh - var(--top) - 160px); }
   #side h2 { display: none; }
+  #mission strong { display: inline; margin-right: 6px; }
   #dock button .art { width: 30px; height: 30px; }
   #stock { display: flex; overflow-x: auto; padding-bottom: 4px; }
   #stock button { flex: none; padding: 0 8px; }
@@ -410,6 +414,8 @@ td.bad { color: #a52a22; font-weight: 800; }
 }
 @media (max-width: 900px) {
   #banner { top: var(--top); }
+  /* Di HP spanduk menutupi tumpukan: tunggu sampai yang darurat dibereskan. */
+  body:has(#alerts > :is(.incident, .gold)) #banner { display: none; }
   body:has(#sheet:not([hidden])) #banner { display: none; }
 }
 
