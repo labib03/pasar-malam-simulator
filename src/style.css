@@ -336,6 +336,8 @@ td.bad { color: #a52a22; font-weight: 800; }
   #vitals { gap: 3px; }
   #vitals button { padding: 0 4px 0 1px; gap: 1px; font-size: .72rem; }
   #vitals .art { width: 19px; height: 19px; }
+  /* lima angka harus tetap sebaris dengan bintang dan lonceng */
+  @media (max-width: 420px) { #vitals { gap: 2px; } #vitals button { padding: 0 1px 0 0; gap: 0; font-size: .66rem; } #vitals .art { width: 15px; height: 15px; } }
   #timeline, #day span, #goal-text, #tonight { display: none; }
   .speeds button { min-width: 32px; padding: 2px 5px; }
   #side { right: 66px; width: auto; bottom: auto; max-height: calc(100dvh - var(--top) - 160px); }

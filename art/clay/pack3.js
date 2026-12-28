@@ -323,3 +323,29 @@ export const ARMADA = {
   ...armada('kurir3', '#2f8fd8', '#1f5f9a', { size: 1.3, color: '#ffd23f', trim: '#c4302b' }),
   ...armada('kurir5', '#c4302b', '#ffc83d', { size: 1.55, color: '#ffc83d', trim: '#8a1f4a' }),
 };
+
+// Variasi motor lalu lintas dan parkiran; tiap jenis punya bunyinya sendiri (lihat engine di src/audio.js).
+const jenis = {
+  bebek: ['#2f6fd8', { shirt: '#f4f6fb', pants: '#3f4470', hair: '#3b2a2f', helmet: '#e4483f' }, g => { // keranjang depan
+    box(g, 0.42, 0.34, 0.5, '#d9a566', 1.12, 1.02, 0, 0.08); box(g, 0.46, 0.06, 0.54, '#a9714a', 1.12, 1.21, 0, 0.02);
+  }],
+  duatak: ['#3f9e58', { shirt: '#3a3450', pants: '#5a4a3a', hair: '#2f2230', helmet: '#ffd23f' }, g => { // knalpot panjang dan spakbor tinggi
+    limb(g, [[-0.2, 0.42, 0.36], [-1.25, 0.72, 0.36]], 0.09, '#d4d8e8'); box(g, 0.55, 0.09, 0.34, '#3f9e58', 0.98, 0.92, 0, 0.04);
+  }],
+  sport: ['#d8382f', { shirt: '#22304f', pants: '#22304f', hair: '#2f2230', helmet: '#d8382f' }, g => { // fairing dan kaca depan
+    box(g, 0.6, 0.62, 0.68, '#d8382f', 0.72, 0.84, 0, 0.24); box(g, 0.08, 0.36, 0.48, '#9fd6ef', 0.86, 1.34, 0, 0.03).rotation.z = 0.5;
+    box(g, 0.5, 0.2, 0.46, '#fff6e6', -0.95, 1.02, 0, 0.08);
+  }],
+  matic: ['#ff86ad', { shirt: '#ffd23f', pants: '#35557a', hair: '#7a4630', helmet: '#fff1d0' }, g => { // berboncengan
+    const seat = at(g, -0.82, 0.74, 0, Math.PI / 2);
+    seat.scale.setScalar(0.7);
+    const child = character(seat, { shirt: '#6fc3ff', pants: '#3f4470', hair: '#2f2230', noLegs: true });
+    add(child, new THREE.SphereGeometry(0.62, 32, 20, 0, Math.PI * 2, 0, Math.PI * 0.46), mat('#3fc4b0', 0.25), 0, 1.55, -0.02).rotation.x = -0.18;
+  }],
+};
+const hias = (body, opts, extra) => () => { const g = scooter(body, opts); extra(g); return g; };
+export const MOTORS = Object.fromEntries(Object.entries(jenis).flatMap(([name, [body, rider, extra]]) => [
+  [name, turned(hias(body, { rider }, extra))],
+  [`${name}_up`, turned(hias(body, { rider }, extra), true)],
+  [`${name}bike`, turned(hias(body, {}, name === 'matic' ? () => {} : extra))],
+]));

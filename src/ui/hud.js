@@ -1,4 +1,5 @@
 // Panel atas: angka, peringatan, dan pelacak kiriman.
+import { freeBuilders } from '../rules/balai.js';
 import { workNote } from './sheets.js';
 import { permitCost, permitDays, powerCap, powerUse, renewPermit } from '../rules/conditions.js';
 import { CLOSE, GOODS, ITEMS, MORNING, OPEN } from '../rules/constants.js';
@@ -76,7 +77,7 @@ export const hudMethods = {
     if (night) this.shownForecast = null;
   },
 
-  // Empat angka kondisi; warnanya berubah sebelum jadi masalah, ketuk untuk mengelola.
+  // Angka kondisi dan tukang; warnanya berubah sebelum jadi masalah, ketuk untuk mengelola.
   vitals() {
     const s = this.state, box = $('vitals'), days = permitDays(s), use = powerUse(s), cap = powerCap(s);
     const items = [
@@ -84,11 +85,12 @@ export const hudMethods = {
       ['people', 'Hubungan warga', Math.round(s.warga), s.warga < 30 ? 'bad' : s.warga < 50 ? 'warn' : ''],
       ['bolt', 'Listrik terpakai', `${use}/${cap}`, use > cap ? 'bad' : use > cap * 0.85 ? 'warn' : ''],
       ['permit', 'Izin keramaian', days > 0 ? `${days} mlm` : 'habis', days <= 0 ? 'bad' : days <= 2 ? 'warn' : ''],
+      ['hammer', 'Tukang menganggur', `${Math.max(0, freeBuilders(s))}/${s.builders}`, ''],
     ];
-    if (!box.children.length) items.forEach(([name]) => {
+    if (!box.children.length) items.forEach(([name], n) => {
       const b = document.createElement('button');
       b.append(art(name, 28), document.createElement('span'));
-      b.onclick = () => this.select({ kind: 'manage' });
+      b.onclick = () => this.select({ kind: n === 4 ? 'player' : 'manage' }); // tukang diurus di lembar Juragan
       box.append(b);
     });
     items.forEach(([, label, value, level], n) => {

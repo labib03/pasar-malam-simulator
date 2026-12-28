@@ -37,6 +37,92 @@ export function sfx(name) {
   zzfx(level * volume.sfx / 50, ...rest);
 }
 
+// Sumber suara buatan yang lewat saringan, ikut tombol dan geser volume efek.
+function burst(type, freq, { at = 0, length, level, filter = 900, attack = 0.02, glide = freq }) {
+  const osc = audio.createOscillator(), band = audio.createBiquadFilter(), gain = audio.createGain(), t = audio.currentTime + at;
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, t);
+  osc.frequency.linearRampToValueAtTime(glide, t + length);
+  band.frequency.value = filter;
+  gain.gain.setValueAtTime(0, t);
+  gain.gain.linearRampToValueAtTime(level * volume.sfx / 50, t + attack);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
+  osc.connect(band).connect(gain).connect(audio.destination);
+  osc.start(t);
+  osc.stop(t + length);
+}
+const audible = () => !muted && audio.state === 'running' && volume.sfx > 0 && !document.hidden;
+
+// Mesin dibuat sebagai deretan letupan: tiap letupan getaran knalpot yang cepat mati ditambah desis,
+// dari kiri ke kanan (dir -1 sebaliknya). Contoh suaranya dipilih pemilik.
+function motor({ length, rpm, body, ring, decay, hiss, jitter, cut, level }, dir, out) {
+  const rate = audio.sampleRate, buf = audio.createBuffer(2, rate * length, rate), mono = new Float32Array(buf.length);
+  let next = 0, peak = 0;
+  while (next < buf.length) {
+    const f = rpm(next / buf.length) * (1 + (Math.random() - 0.5) * jitter), amp = 0.8 + Math.random() * 0.4;
+    for (let i = 0; i < rate * decay * 5 && next + i < buf.length; i++) {
+      const s = i / rate, env = Math.exp(-s / decay) * Math.min(1, s / 0.0015);
+      mono[next + i] += amp * env * (Math.sin(2 * Math.PI * body * s) + 0.5 * Math.sin(2 * Math.PI * ring * s) + hiss * (Math.random() * 2 - 1));
+    }
+    next += Math.round(rate / f);
+  }
+  for (const v of mono) peak = Math.max(peak, Math.abs(v));
+  const [near, far] = dir < 0 ? [buf.getChannelData(1), buf.getChannelData(0)] : [buf.getChannelData(0), buf.getChannelData(1)];
+  for (let i = 0; i < mono.length; i++) {
+    const u = i / mono.length, v = (mono[i] / peak) * Math.sin(Math.PI * u) ** 2.2;
+    near[i] = v * Math.cos(u * Math.PI / 2);
+    far[i] = v * Math.sin(u * Math.PI / 2);
+  }
+  const src = audio.createBufferSource(), gain = audio.createGain(), low = audio.createBiquadFilter();
+  src.buffer = buf;
+  low.type = 'lowpass';
+  low.frequency.value = cut;
+  gain.gain.value = level * out;
+  src.connect(low).connect(gain).connect(audio.destination);
+  src.start();
+}
+// Nada turun setelah lewat.
+const passing = (from, to) => u => (u < 0.45 ? from : u > 0.6 ? to : from + (to - from) * (u - 0.45) / 0.15);
+
+const MOTORS = {
+  bebek: { length: 3.4, rpm: passing(27, 22), body: 92, ring: 210, decay: 0.022, hiss: 0.35, jitter: 0.08, cut: 1400, level: 0.55 },
+  duatak: { length: 3, rpm: passing(72, 60), body: 180, ring: 520, decay: 0.008, hiss: 0.5, jitter: 0.12, cut: 2600, level: 0.3 },
+  sport: { length: 3.6, rpm: u => (u < 0.35 ? 24 + u * 90 : u < 0.42 ? 36 : 38 + (u - 0.42) * 30), body: 105, ring: 260, decay: 0.018, hiss: 0.4, jitter: 0.06, cut: 1800, level: 0.45 },
+  matic: { length: 3, rpm: passing(34, 29), body: 100, ring: 230, decay: 0.018, hiss: 0.25, jitter: 0.06, cut: 1100, level: 0.3 },
+};
+const QUIET = 0.35; // contoh dinilai sendirian; di game harus di bawah musik dan efek
+
+function horn() {
+  for (const at of [0.9, 1.15]) {
+    for (const freq of [415, 523]) burst('square', freq, { at, length: 0.16, level: 0.025, filter: 1500, attack: 0.01 });
+  }
+}
+
+let lastEngine = 0;
+export function engine(kind, dir = 1) {
+  if (!audible() || audio.currentTime - lastEngine < 2.5) return;
+  lastEngine = audio.currentTime;
+  const out = QUIET * volume.sfx / 50;
+  if (kind === 'mobil') {
+    for (const freq of [58, 60]) burst('sawtooth', freq, { length: 2.6, level: 0.05, filter: 260, attack: 1.1, glide: freq * 0.82 });
+    return;
+  }
+  motor(MOTORS[kind] ?? MOTORS.bebek, dir, out); // kurir dan motor lama berbunyi seperti bebek
+  if (kind === 'matic') horn();
+}
+
+// Celoteh beberapa suku kata; pitch membedakan orangnya.
+let lastVoice = 0;
+export function voice(pitch = 1) {
+  if (!audible() || audio.currentTime - lastVoice < 0.6) return;
+  lastVoice = audio.currentTime;
+  const syllables = 3 + Math.floor(Math.random() * 4);
+  for (let n = 0; n < syllables; n++) {
+    const freq = 210 * pitch * (0.85 + Math.random() * 0.4);
+    burst('triangle', freq, { at: n * 0.11, length: 0.1, level: 0.05, filter: 700 + Math.random() * 900, glide: freq * (0.9 + Math.random() * 0.25) });
+  }
+}
+
 export const isMuted = () => muted;
 export function toggleMute() {
   localStorage.setItem(MUSIC, musicOff ? '1' : '0'); // supaya mematikan efek tidak ikut mengubah musik

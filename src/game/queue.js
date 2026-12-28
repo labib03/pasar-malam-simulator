@@ -65,6 +65,7 @@ export const queueMethods = {
     this.face(person, ...toStall(ui.state.stalls[entry.plot])); // menghadap meja lapak
     if (event.price) {
       entry.arrived = true;
+      if (Math.random() < 0.3) this.speak(person.sprite, 'order', ui.state.stalls[entry.plot].type, 1.25 + (person.id % 5) * 0.12);
       this.lineUp(entry.plot);
       return;
     }
@@ -123,6 +124,11 @@ export const queueMethods = {
     const { person, event } = entry;
     this.pop(person.sprite.x, person.sprite.y - 52, `+${event.price / 1000}rb`, '#ffe9a8');
     if (view?.seller?.active) this.handOver(view.seller);
+    // Bergantian: penjual menjawab, atau pembelinya yang senang.
+    if (Math.random() < 0.25) {
+      if (view?.seller?.active && Math.random() < 0.6) this.speak(view.seller, 'reply', view.type, 1 + (view.i % 4) * 0.18);
+      else this.speak(person.sprite, 'happy', view?.type, 1.25 + (person.id % 5) * 0.12);
+    }
     if (!this.board(entry, view)) this.goHome(entry, entry.place);
   },
 

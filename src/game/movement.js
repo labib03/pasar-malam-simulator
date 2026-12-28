@@ -15,17 +15,20 @@ const courierLook = () => {
   return { name, parked: name === 'courier' ? 'courierbike' : `${name}bike` };
 };
 
+// Jenis motor (lihat MOTORS di art/clay/pack3.js).
+export const MOTOR_KINDS = ['bebek', 'duatak', 'sport', 'matic'];
+
 export const movementMethods = {
   vehicle(name, from, to, duration, onComplete) {
     const bike = this.art(from.x, from.y, to.y < from.y ? `${name}_up` : name, 0.85).setFlipX(to.x < from.x);
     this.headlight(bike);
-    this.tweens.add({ targets: bike, x: to.x, y: to.y, duration, onUpdate: () => bike.setDepth(bike.y), onComplete: () => { bike.destroy(); onComplete?.(); } });
+    this.tweens.add({ targets: bike, x: to.x, y: to.y, duration, onUpdate: () => { bike.setDepth(bike.y); this.hearVehicle(bike, name, Math.sign(to.x - from.x)); }, onComplete: () => { bike.destroy(); onComplete?.(); } });
   },
 
   traffic() {
     if (Math.random() < 0.4) return;
     const east = Math.random() < 0.5, lane = ROAD[east ? 1 : 0] + 0.5;
-    this.vehicle('rider', iso(east ? -8 : 44, lane), iso(east ? 44 : -8, lane), 11000);
+    this.vehicle(Phaser.Utils.Array.GetRandom(MOTOR_KINDS), iso(east ? -8 : 44, lane), iso(east ? 44 : -8, lane), 11000);
   },
 
   passerby() {

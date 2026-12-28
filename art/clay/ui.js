@@ -18,6 +18,7 @@ const wheel = (g, x) => { disc(g, 0.19, 0.16, '#3a3450', x, 0.2, 0.3); disc(g, 0
 
 export const UI_ICONS = {
   ui_coin: make(g => { disc(g, 0.62, 0.2, gold, 0, 0.66, 0); torus(g, 0.44, 0.055, '#e8a01c', 0, 0.66, 0.11); star(g, 0.26, 0.06, '#fff1b0', 0.66).position.z = 0.1; }),
+  ui_hammer: make(g => { const tool = group(0, 0, 1, 0, g); tool.rotation.z = -0.6; tool.position.set(-0.3, 0.12, 0); cyl(tool, 0.11, 0.13, 1.1, '#c98a54', 0, 0.45, 0); box(tool, 0.9, 0.4, 0.4, '#8d93a8', 0, 1.1, 0, 0.1); }),
   ui_star: make(g => { star(g, 0.68, 0.2, gold, 0.68); }),
   ui_people: make(g => {
     for (const [x, z, s, c] of [[-0.3, -0.15, 0.85, '#3fc4b0'], [0.24, 0.12, 1, '#ff7a66']]) {

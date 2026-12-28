@@ -1,7 +1,7 @@
 // Parkiran motor dan mobil: lantai, kendaraan terparkir, dan pengunjung yang datang lalu pulang.
 // Hanya tampilan; pengunjung tambahan dan uang parkir dihitung di src/rules/parking.js.
 import * as Phaser from 'phaser';
-import { pose } from './base.js';
+import { MOTOR_KINDS } from './movement.js';
 import { center, corners, iso, still } from './iso.js';
 import { BH, BLOCK_AT, LOTS, ROAD } from './layout.js';
 import { CAR_FRAME } from './tier-frames.js';
@@ -45,7 +45,7 @@ export const lotMethods = {
       const parked = open ? Math.ceil(slots / 2) : kind === 'motor' ? 2 : 1;
       for (let n = 0; n < parked; n++) {
         const p = iso(...SLOTS[kind][n]);
-        add(kind === 'motor' ? this.art(p.x, p.y, 'motor', 0.7).setDepth(p.y) : this.plate(p.x, p.y, `${carName(n)}_up`, CAR_FRAME).setDepth(p.y));
+        add(kind === 'motor' ? this.art(p.x, p.y, `${MOTOR_KINDS[n % 4]}bike`, 0.7).setDepth(p.y) : this.plate(p.x, p.y, `${carName(n)}_up`, CAR_FRAME).setDepth(p.y));
         this.lotTaken[kind].add(n);
       }
       if (level < 3) return;
@@ -64,13 +64,13 @@ export const lotMethods = {
   // Mengendarai menyusuri titik ubin; gambar mengikuti arah seperti vehicle() di movement.js.
   driveLot(sprite, kind, name, tiles, done) {
     const points = tiles.map(([c, r]) => iso(c, r)), pace = Math.sqrt(ui.speed || 1);
+    sprite.heard = false; // terdengar lagi saat pulang
     const tweens = points.slice(1).map((p, n) => ({
       x: p.x, y: p.y, duration: Math.max(1, Phaser.Math.Distance.Between(points[n].x, points[n].y, p.x, p.y) * 7 / pace),
       onUpdate: () => {
-        const frame = p.y < points[n].y ? `${name}_up` : name;
-        if (kind === 'motor') pose(sprite, frame);
-        else sprite.setTexture(frame);
+        sprite.setTexture(p.y < points[n].y ? `${name}_up` : name);
         sprite.setFlipX(p.x < points[n].x).setDepth(sprite.y);
+        this.hearVehicle(sprite, kind === 'mobil' ? kind : name, Math.sign(p.x - points[n].x));
       },
     }));
     this.tweens.chain({ targets: sprite, tweens, onComplete: done });
@@ -91,7 +91,7 @@ export const lotMethods = {
     const gateC = at.c + gate.in;
     const foot = [[c, r], [c, aisle], [door, aisle], [door, walk], [gateC, walk],
       ...(gate.north ? [[gateC, ROAD[0] - 0.5], [gateC, BH - 1.5]] : [[gateC, at.r + 1.5]])].map(([x, y]) => iso(x, y));
-    const name = kind === 'motor' ? 'rider' : carName(Math.floor(Math.random() * 3)), start = iso(WEST, lane);
+    const name = kind === 'motor' ? Phaser.Utils.Array.GetRandom(MOTOR_KINDS) : carName(Math.floor(Math.random() * 3)), start = iso(WEST, lane);
     const sprite = kind === 'motor' ? this.art(start.x, start.y, name, 0.75) : this.plate(start.x, start.y, name, CAR_FRAME);
     const trip = { kind, slot, sprite, person: null, timer: null };
     this.commuters.add(trip);
@@ -106,12 +106,12 @@ export const lotMethods = {
     const goHome = () => {
       trip.person = this.walker([...foot].reverse(), Math.sqrt(ui.speed || 1), person => {
         this.leave(person);
-        if (kind === 'motor') pose(sprite, 'rider');
+        if (kind === 'motor') sprite.setTexture(name);
         this.driveLot(sprite, kind, name, [...tiles].reverse(), drop);
       });
     };
     this.driveLot(sprite, kind, name, tiles, () => {
-      if (kind === 'motor') pose(sprite, 'motor'); // pengendaranya turun
+      if (kind === 'motor') sprite.setTexture(`${name}bike`); // pengendaranya turun
       trip.person = this.walker(foot, Math.sqrt(ui.speed || 1), person => {
         this.leave(person);
         trip.timer = this.time.delayedCall(12000 / (ui.speed || 1), goHome);

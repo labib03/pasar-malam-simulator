@@ -2,7 +2,7 @@
 // Render: python art/clay/render.py 64 income  lalu pindahkan ke src/assets/tier/.
 import * as THREE from 'three';
 import { add, box, ball, cyl, torus, gold, glass, glow, group, canopy, sign, limb } from './kit.js';
-import { ARMADA } from './pack3.js';
+import { ARMADA, MOTORS } from './pack3.js';
 import { INCOME_FRAME } from '../../src/game/tier-frames.js';
 
 const FRONT = Math.PI / 4; // bidang depan menghadap kamera
@@ -107,5 +107,6 @@ const VEHICLE_FRAME = [120, 144, 60, 106];
 export const EXTRA_SETS = {
   income: Object.entries(BUILDINGS).map(([name, make]) => ({ name, make, frame: INCOME_FRAME })),
   warga: Object.entries(WARGA).map(([name, make]) => ({ name, make, frame: INCOME_FRAME })),
+  motor: Object.entries(MOTORS).map(([name, make]) => ({ name, make, frame: VEHICLE_FRAME, shadow: [30, 11] })),
   armada: Object.entries(ARMADA).map(([name, make]) => ({ name, make, frame: VEHICLE_FRAME, shadow: [30, 11] })),
 };
