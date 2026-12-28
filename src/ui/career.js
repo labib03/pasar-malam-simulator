@@ -104,6 +104,7 @@ export const careerMethods = {
 
     if (s.rank >= LANDMARK_RANK) {
       this.section(box, 'Ikon Dunia', el('p', 'small', `Satu ikon tiap kota. Miniatur +${MINIATURE_CROWD * 100}% pengunjung di semua kota; bangunan besar +${FULL_CROWD * 100}% di kotanya.`));
+      this.button(box, 'Lihat Komplek Ikon Dunia', () => { this.selected = null; this.render(); this.world.focusIcons(); }, 'wide').disabled = this.place !== 'world';
       LANDMARKS.filter(m => m.city <= s.city).forEach(m => {
         if (canMiniature(s, m.id)) return this.coinButton(box, `Beli miniatur ${m.name}?`, MINIATURE_COINS, () => this.act(buyMiniature(s, m.id), `Miniatur ${m.name} dipajang.`, 'Koin tidak cukup.'), `Miniatur ${m.name}`);
         if (canFull(s, m.id)) return this.button(box, `Bangun ${m.name} ${rp(m.price)}`, () => this.ask(`Bangun ${m.name}?`, m.price, () => this.act(buyFull(s, m.id), `${m.name} berdiri!`)), 'wide', `ikon_${m.id}_mini`);

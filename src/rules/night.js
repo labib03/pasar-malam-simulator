@@ -9,6 +9,7 @@ import { INCIDENTS, resolve } from './incidents.js';
 import { grade } from './legacy.js';
 import { claim } from './missions.js';
 import { TIRED, careFactor, skillAt } from './staff.js';
+import { parkingExtra } from './parking.js';
 import { dividends } from './stocks.js';
 import { RENT_SHARE, ageLeases, collectRent } from './tenants.js';
 import { advanceWork, count, fairPrice, has, isStall, stallCount } from './stalls.js';
@@ -44,7 +45,7 @@ export function settle(s, night, random, away = false) {
 
   if (open && s.parking) other += Math.round(night.visitors * 0.4) * PARKIR[s.tarif];
   if (open && has(s, 'banksampah')) other += night.sold * 150 * count(s, 'banksampah');
-  if (open) other += Math.min(marketPerk(s, 'untung') + incomeOf(s, night.visitors), Math.round(Math.max(0, night.revenue - night.cost) * INCOME_SHARE));
+  if (open) other += Math.min(marketPerk(s, 'untung') + incomeOf(s, night.visitors) + parkingExtra(s, night.visitors), Math.round(Math.max(0, night.revenue - night.cost) * INCOME_SHARE));
   if (open) {
     const rent = collectRent(s, night.visitors, random);
     const got = Math.min(rent.total, Math.round(Math.max(0, night.revenue - night.cost) * RENT_SHARE));

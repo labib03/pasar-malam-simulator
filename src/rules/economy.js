@@ -1,5 +1,5 @@
 // Uang: tagihan, koperasi, belanja, pengiriman, dan kebijakan.
-import { DELIVERY_FEE, DELIVERY_MARKUP, DELIVERY_MINUTES, EXPRESS_FEE, EXPRESS_MARKUP, EXPRESS_MINUTES, FACILITY_WAGE, FAIR_BY_LEVEL, GOODS, ITEMS, LOAN, MARKET_CLOSE, MARKET_OPEN, DELUXE_LEVEL, PARKING_PRICE } from './constants.js';
+import { DELIVERY_FEE, DELIVERY_MARKUP, DELIVERY_MINUTES, EXPRESS_FEE, EXPRESS_MARKUP, EXPRESS_MINUTES, FACILITY_WAGE, FAIR_BY_LEVEL, GOODS, ITEMS, LOAN, MARKET_CLOSE, MARKET_OPEN, DELUXE_LEVEL } from './constants.js';
 import { BLOCKS, BLOCK_SIZE, cityOf } from './places.js';
 import { need } from './events.js';
 import { wagesOf } from './staff.js';
@@ -67,7 +67,6 @@ export function blockNeeds(s, b) {
 
 export const buyBlock = (s, b) => b < cityOf(s).blocks && !s.blocks[b] && !!s.blocks[b - 1] && blockNeeds(s, b).every(n => n.ok) && pay(s, BLOCKS[b].price) && (s.blocks[b] = true);
 
-export const buyParking = s => !s.parking && pay(s, PARKING_PRICE) && (s.parking = true);
 
 // Harga grosir naik-turun tiap hari (80%..120%), sama sepanjang hari itu.
 export function marketPrice(item, day) {

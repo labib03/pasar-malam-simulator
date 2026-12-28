@@ -2,7 +2,7 @@
 // Digambar sekali ke satu tekstur (lihat paintGround).
 import * as Phaser from 'phaser';
 import { corners, inRect, iso } from './iso.js';
-import { BLOCK_AT, PARK, RIVER, ROAD, blockRect } from './layout.js';
+import { BLOCK_AT, ICON_PARK, LOTS, RIVER, ROAD, blockRect } from './layout.js';
 import { ui } from '../ui/core.js';
 
 const ASPHALT = 0xb58c84, PAVING = 0xf4e7dc, SLAB = 8;
@@ -12,14 +12,13 @@ const mix = (a, b, k) => [16, 8, 0].reduce((out, s) => out | (Math.round(((a >> 
 
 export const groundMethods = {
   drawMap() {
-    const west = -10, east = this.edge + 14, south = 36;
+    const west = -32, east = this.edge + 14, south = RIVER + 6;
     this.cameras.main.setBackgroundColor(this.look.grass[0]); // di luar lantai tetap sewarna rumput kota
     this.paintGround('ground', this.bounds, [west, east, -8, south], (c, r) => {
       if (ROAD.includes(r)) return ASPHALT;
       if (r === ROAD[0] - 1 || r === ROAD[1] + 1) return PAVING;
       // Sungai makin dalam makin pekat.
       if (r >= RIVER) return r === RIVER ? this.look.shore : mix(this.look.water, 0x2f6f9e, Math.min(0.45, (r - RIVER - 1) * 0.08));
-      if (inRect({ c, r }, PARK)) return 0xdcc0d0;
       if (BLOCK_AT.slice(0, this.blocks).some((b, n) => inRect({ c, r }, blockRect(n)))) return mix(this.look.lot[0], 0xffffff, 0.3);
       if (ui.state.city < 2 && r <= -3) return (c + 999) % 5 ? (r % 2 ? 0xc3e27c : 0xbcde76) : 0xcfa686; // sawah berpematang
       return this.look.grass[0];
@@ -39,7 +38,7 @@ export const groundMethods = {
     const rnd = new Phaser.Math.RandomDataGenerator(['tanah']);
     const grass = this.look.grass[0], lot = mix(this.look.lot[0], 0xffffff, 0.3);
     const blocks = BLOCK_AT.slice(0, this.blocks).map((b, n) => blockRect(n));
-    const paved = t => inRect(t, PARK) || (t.r >= ROAD[0] - 1 && t.r < ROAD[1] + 2) || blocks.some(b => inRect(t, b));
+    const paved = t => inRect(t, ICON_PARK) || Object.values(LOTS).some(area => inRect(t, area)) || (t.r >= ROAD[0] - 1 && t.r < ROAD[1] + 2) || blocks.some(b => inRect(t, b));
     const line = (a, z, width, color, alpha = 1, drop = 0) => g.lineStyle(width, color, alpha).lineBetween(a.x, a.y + drop, z.x, z.y + drop);
     const row = (r, width, color, alpha, drop) => line(iso(west, r), iso(east, r), width, color, alpha, drop);
 

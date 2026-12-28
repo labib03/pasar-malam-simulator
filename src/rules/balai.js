@@ -25,7 +25,7 @@ export const MAX_BUILDERS = 5, BUILDER_COINS = { 2: 50, 3: 150, 4: 400 };
 
 export const buildLimit = s => 2 + Math.floor(s.balai / 2);
 
-export const busyBuilders = s => s.stalls.filter(working).length + (s.balaiWork ? 1 : 0);
+export const busyBuilders = s => s.stalls.filter(working).length + [s.balaiWork, s.motorWork, s.mobilWork].filter(Boolean).length;
 
 export const freeBuilders = s => s.builders - busyBuilders(s);
 
@@ -68,9 +68,9 @@ export function hireBuilder(s) {
 
 export const rushCost = minutes => Math.max(1, Math.ceil(minutes / 240));
 
-// Selesaikan sekarang dengan koin. target: nomor petak atau 'balai'.
+// Selesaikan sekarang dengan koin. target: nomor petak, 'balai', 'motor', atau 'mobil'.
 export function rush(s, target) {
-  const job = target === 'balai' ? s.balaiWork : s.stalls[target];
+  const job = { balai: s.balaiWork, motor: s.motorWork, mobil: s.mobilWork }[target] ?? s.stalls[target];
   if (!job?.work) return false;
   const price = rushCost(job.work);
   if (s.coins < price) return false;
@@ -78,6 +78,9 @@ export function rush(s, target) {
   if (target === 'balai') {
     s.balaiWork = null;
     s.balai++;
+  } else if (target === 'motor' || target === 'mobil') {
+    s[`${target}Work`] = null;
+    s[`${target}Lv`]++;
   } else complete(s, job);
   return true;
 }

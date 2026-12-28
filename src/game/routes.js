@@ -5,10 +5,11 @@ import { BH, BW, blockOf, gatesAt } from '../rules/places.js';
 export { BH, BW };
 
 // Denah: dua blok di utara jalan, dua di selatan, dan seterusnya ke timur.
-export const ROAD = [13, 14];
-export const BLOCK_AT = [{ c: 1, r: 0 }, { c: 18, r: 0 }, { c: 1, r: 17 }, { c: 18, r: 17 },
-  { c: 35, r: 0 }, { c: 35, r: 17 }, { c: 52, r: 0 }, { c: 52, r: 17 },
-  { c: 69, r: 0 }, { c: 69, r: 17 }, { c: 86, r: 0 }, { c: 86, r: 17 }];
+export const ROAD = [BH + 2, BH + 3];
+// GAP = jarak antar komplek ke arah timur; komplek selatan mulai tiga ubin sesudah jalan.
+const GAP = 4;
+const at = (col, south) => ({ c: 1 + col * (BW + GAP), r: south ? ROAD[1] + 3 : 0 });
+export const BLOCK_AT = [at(0), at(1), at(0, true), at(1, true), ...[2, 3, 4, 5].flatMap(col => [at(col), at(col, true)])];
 
 export const plotRect = (i, st) => {
   const b = BLOCK_AT[blockOf(i)], { c, r, n } = areaOf(st);

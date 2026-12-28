@@ -1,11 +1,12 @@
 // Lembar bawah: lapak, petak, kios, dan jasa antar.
+import { PARKING, buildParking, parkingBlock, parkingCrowd, parkingLevel } from '../rules/parking.js';
 import { facilityBenefit } from '../rules/insights.js';
 import { PATIENCE, ROTATABLE, maxLevel } from '../rules/constants.js';
 import { queueInfo, serveMinutes, staffBenefit } from '../rules/staff.js';
 import { AWAY_HOURS } from '../rules/offline.js';
 import { GATE_PULL, NOISE_BY_BLOCK, PARKIR, care, careCost, moveEffects } from '../rules/conditions.js';
 import { DELIVERY_MARKUP, GOODS, ITEMS, MAX_LEVEL, OPEN, VENDORS } from '../rules/constants.js';
-import { blockNeeds, buyBlock, buyMarket, buyParking, deliveryCost, deliveryFee, deliveryMinutes, marketOpen, marketPrice, orderDelivery, saleValue, wholesale } from '../rules/economy.js';
+import { blockNeeds, buyBlock, buyMarket, deliveryCost, deliveryFee, deliveryMinutes, marketOpen, marketPrice, orderDelivery, saleValue, wholesale } from '../rules/economy.js';
 import { PLANS, planPrice, subscribe, subscriptionDays } from '../rules/offline.js';
 import { BH, BLOCKS, BLOCK_SIZE, BW, blockOf, cityOf } from '../rules/places.js';
 import { placeBlock, spotFor } from '../rules/land.js';
@@ -274,10 +275,24 @@ export const sheetsMethods = {
       return;
     }
     if (sel.kind === 'parking') {
-      title('Parkiran motor');
-      note(s.parking ? 'Sudah dibangun: pengunjung bertambah 25%.' : 'Pengunjung bertambah 25% tiap malam.');
-      if (!s.parking) this.button(box, `Bangun ${rp(400000)}`, () => this.ask('Bangun parkiran?', 400000, () => this.act(buyParking(s), 'Parkiran dibuka!')), 'primary');
-      else Object.entries(PARKIR).forEach(([key, fee]) => this.button(box, `Tarif ${key} ${rp(fee)}`,
+      title('Parkiran');
+      note(parkingCrowd(s) ? `Pengunjung bertambah ${Math.round(parkingCrowd(s) * 100)}% tiap malam.` : 'Parkiran menambah pengunjung dan memberi uang parkir.');
+      Object.entries(PARKING).forEach(([kind, p]) => {
+        const level = parkingLevel(s, kind), next = p.levels[level], job = s[`${kind}Work`], block = parkingBlock(s, kind);
+        this.section(box, `${p.name}${level ? ` Lv${level}` : ''}`, el('p', 'small', level
+          ? `${p.levels[level - 1].slots} slot, pengunjung +${Math.round(p.levels[level - 1].crowd * 100)}%, tarif ${rp(PARKIR[s.tarif] * p.fee)}.` : 'Belum dibangun.'));
+        if (job) {
+          box.append(el('p', 'wide small', `Sedang dinaikkan: ${span(job.work)} lagi.`));
+          return this.rushButton(box, kind, job.work);
+        }
+        if (!next) return;
+        const verb = level ? `Naikkan ke Lv${level + 1}` : 'Bangun';
+        const b = this.button(box, `${verb} ${rp(next.price)}`, () => this.ask(`${verb} ${p.name.toLowerCase()}?`, next.price,
+          () => this.act(buildParking(s, kind), level ? 'Tukang mulai mengerjakan parkiran.' : `${p.name} dibuka!`)), 'primary wide');
+        b.disabled = !!block;
+        b.append(el('small', '', block || `${next.slots} slot, pengunjung +${Math.round(next.crowd * 100)}%`));
+      });
+      if (s.parking) Object.entries(PARKIR).forEach(([key, fee]) => this.button(box, `Tarif ${key} ${rp(fee)}`,
         () => { s.tarif = key; this.act(true, `Tarif parkir ${key}.`); }).setAttribute('aria-pressed', s.tarif === key));
       return;
     }

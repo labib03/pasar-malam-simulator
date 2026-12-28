@@ -2,7 +2,7 @@
 import * as Phaser from 'phaser';
 import { sfx } from '../audio.js';
 import { iso, still } from './iso.js';
-import { BLOCK_AT, COURIER_FROM, COURIER_STOP, ROAD, plotRect } from './layout.js';
+import { BH, BLOCK_AT, COURIER_FROM, COURIER_STOP, GATE, ROAD, plotRect } from './layout.js';
 import { ITEMS } from '../rules/constants.js';
 import { facilityLevel } from '../rules/stalls.js';
 import { MS_PER_MINUTE } from '../rules/offline.js';
@@ -78,9 +78,9 @@ export const movementMethods = {
   arrive(value) {
     // Kurir yang datang berbarengan berhenti berjajar.
     const slot = this.people.filter(p => p.courier).length;
-    const lane = ROAD[1] + 0.5, stop = iso(COURIER_STOP - slot * 2, lane), gate = iso(16.5 - slot * 0.8, 11.6);
+    const lane = ROAD[1] + 0.5, stop = iso(COURIER_STOP - slot * 2, lane), gate = iso(GATE.c - 0.5 - slot * 0.8, BH + 0.6);
     const look = courierLook(), bike = this.art(stop.x, stop.y, look.parked, 0.85).setDepth(stop.y);
-    const path = [stop, iso(16.5 - slot * 0.8, lane), gate];
+    const path = [stop, iso(GATE.c - 0.5 - slot * 0.8, lane), gate];
     const porter = this.walk('porter_', path, still ? 8 : 1.6, person => {
       this.pop(gate.x, gate.y - 90, value, '#b9ffb0');
       sfx('coin');

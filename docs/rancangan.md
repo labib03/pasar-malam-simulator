@@ -93,3 +93,11 @@ Rancangan lengkap: `docs/superpowers/specs/2026-12-28-petugas-keliling-design.md
 - Bangunan besar seharga target kota, butuh miniaturnya, hanya bisa dibangun dan tampil di kotanya (+3% di sana).
 - Gedung komersial modern memakai nama umum; Merlion dan Sydney Opera House sengaja tidak dipakai (dilindungi).
 - Akibat yang diketahui: pemain yang pindah tanpa membangunnya tidak bisa lagi membangun bangunan besar kota itu.
+
+## Peta diperluas dan parkiran bertingkat (28 Desember 2026)
+
+- Komplek 15×11 menjadi 20×14 ubin; jarak antar komplek 1 menjadi 4. Komplek hanya diperbesar, jadi posisi bangunan lama tetap sah tanpa migrasi.
+- Parkiran pindah ke barat daya, seberang jalan dari Balai: motor (dulu satu-satunya) dan mobil, masing-masing 3 tingkat (angka di `src/rules/parking.js`). Tingkat 1 langsung jadi, tingkat berikutnya dikerjakan tukang dan parkiran tetap buka.
+- Parkiran motor tingkat 1 sama persis dengan yang lama. Uang parkir tambahan (tingkat 2–3 dan mobil) ikut batas 25% pemasukan non-lapak.
+- Pengunjung datang berkendara, parkir, berjalan ke komplek, lalu pulang. Hanya tontonan; dimatikan bila pemain meminta gerak dikurangi.
+- Semua Ikon Dunia berada di komplek tersendiri di barat Balai Pasar (`ICON_PARK`), tidak lagi tersebar di utara peta.

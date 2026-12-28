@@ -27,6 +27,7 @@ export const queueMethods = {
     if (stand < 0 || place + looking >= spots) return;
     const route = routesFor(ui.state, event.plot, stand), enter = toWorld(route.enter);
     this.extraVisit();
+    if (Math.random() < 0.25) this.commute();
     const [gate, lane] = route.enter[0];
     enter.unshift(iso(gate + (Math.random() < 0.5 ? -6 : 5), lane)); // datang dari arah mana saja di trotoar
     const pace = Math.sqrt(speed);
@@ -139,6 +140,7 @@ export const queueMethods = {
 
   clearPeople() {
     this.queues.clear();
+    this.clearCommuters();
     this.badges.forEach(badge => badge.destroy());
     this.badges.clear();
     this.people.filter(p => !p.courier).forEach(p => this.leave(p));

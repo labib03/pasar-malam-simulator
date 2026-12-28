@@ -11,7 +11,8 @@ import { UI_ICONS } from './ui.js';
 import { TIER_SETS } from './tiers.js';
 import { EXTRA_SETS } from './extras.js';
 import { LANDMARK_SETS } from './landmarks.js';
-Object.assign(TIER_SETS, EXTRA_SETS, LANDMARK_SETS);
+import { PARKING_SETS } from './parking.js';
+Object.assign(TIER_SETS, EXTRA_SETS, LANDMARK_SETS, PARKING_SETS);
 
 const query = new URLSearchParams(location.search);
 const SET = query.get('set'), SAMPLES = Number(query.get('samples'));

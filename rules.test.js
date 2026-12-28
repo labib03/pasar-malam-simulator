@@ -665,12 +665,12 @@ test('lahan bebas: tidak menimpa, tidak menutup depan, pintu, atau jalan', () =>
   assert.equal(block(8, 3), '');
   assert.match(block(2, 2), /Menimpa/);
   assert.match(block(1, 3), /depan/, 'menutup antrean esteh');
-  assert.match(block(5, 9), /Keluar/);
+  assert.match(block(5, r.BH - 2), /Keluar/);
   assert.match(r.placeBlock(s, 2, 'gulali', 3, 0), /pintu/);
-  assert.match(block(14, 1), /Keluar/);
+  assert.match(block(r.BW - 1, 1), /Keluar/);
   // Dinding penuh selebar komplek menutup jalan ke bangunan di atasnya.
-  [0, 3, 6, 9, 12].forEach((c, n) => { if (n < 4) s.stalls[n + 1] = { type: 'nasgor', level: 1, price: 18000, c, r: 4 }; });
-  assert.match(r.placeBlock(s, 0, 'nasgor', 12, 4), /jalan|depan/);
+  [0, 3, 6, 9, 12, 15].forEach((c, n) => { s.stalls[n + 1] = { type: 'nasgor', level: 1, price: 18000, c, r: 4 }; });
+  assert.match(r.placeBlock(s, 0, 'gulali', r.BW - 2, 4), /jalan|depan/);
   assert(!r.build(s, 9, 'gulali', { c: 1, r: 1 }), 'build menolak posisi buruk');
 });
 
@@ -678,7 +678,7 @@ test('pindah bangunan hanya siang hari ke tempat yang sah', () => {
   const s = r.newState();
   s.stalls[0] = { type: 'esteh', level: 1, price: 4000, c: 1, r: 1 };
   assert(r.moveStall(s, 0, 2, 1), 'boleh menimpa posisinya sendiri');
-  assert(!r.moveStall(s, 0, 14, 1));
+  assert(!r.moveStall(s, 0, r.BW - 1, 1));
   s.time = r.OPEN;
   assert(!r.moveStall(s, 0, 5, 1));
 });
@@ -1330,4 +1330,40 @@ test('ikon dunia: miniatur pakai koin, bangunan besar pakai uang di kotanya, ter
   const lama = JSON.parse(JSON.stringify(r.newState()));
   delete lama.ikon; delete lama.megah;
   assert.deepEqual(r.load(JSON.stringify(lama)).ikon, []);
+});
+
+test('parkiran: motor lama tidak berubah, naik tingkat lewat tukang, mobil menyusul, tersimpan', () => {
+  const s = r.newState();
+  s.money = 1e9; s.balai = 7;
+  assert(!r.buildParking(s, 'mobil'), 'motor dulu');
+  assert(r.buildParking(s, 'motor'));
+  assert.equal(r.parkingCrowd(s), 0.25);
+  assert.equal(r.parkingExtra(s, 100), 0, 'tingkat 1 motor sama seperti dulu');
+  const busy = r.busyBuilders(s);
+  assert(r.buildParking(s, 'motor'));
+  assert.equal(r.busyBuilders(s), busy + 1);
+  assert(!r.buildParking(s, 'motor'), 'sedang dikerjakan');
+  assert.equal(r.parkingCrowd(s), 0.25, 'tetap tingkat lama selama dikerjakan');
+  assert.deepEqual(r.load(JSON.stringify(s)).motorWork, s.motorWork);
+  assert.deepEqual(r.finishWork(s).filter(e => e.kind === 'parking'), [{ kind: 'parking', lot: 'motor', level: 2 }]);
+  assert(r.buildParking(s, 'mobil'));
+  assert.equal(s.mobilWork, null, 'tingkat 1 langsung jadi');
+  assert.equal(r.parkingExtra(s, 100), 5 * 2000 + 10 * 4000);
+  assert(Math.abs(r.parkingCrowd(s) - 0.32) < 1e-9);
+  assert(r.buildParking(s, 'mobil'));
+  s.coins = 100;
+  assert(r.rush(s, 'mobil'));
+  assert.equal(r.load(JSON.stringify(s)).mobilLv, 2);
+  const lama = { ...r.newState(), parking: true };
+  delete lama.motorLv; delete lama.mobilLv;
+  assert.equal(r.load(JSON.stringify(lama)).motorLv, 1);
+  assert.equal(r.load(JSON.stringify(lama)).mobilLv, 0);
+});
+
+test('komplek diperbesar: bangunan lama tetap di tempatnya dan pintu tetap bisa dicapai', () => {
+  const s = r.newState();
+  s.stalls[0] = { type: 'esteh', level: 1, price: 4000, c: 13, r: 7 }; // ujung timur denah lama 15x11
+  const lama = r.load(JSON.stringify(s));
+  assert.deepEqual([lama.stalls[0].c, lama.stalls[0].r], [13, 7]);
+  assert(r.build(s, 1, 'gulali', { c: 17, r: 2 }), 'ruang baru bisa dipakai');
 });

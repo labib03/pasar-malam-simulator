@@ -5,10 +5,14 @@ import { BH, BLOCK_AT, BW, ROAD, plotRect } from './routes.js';
 
 export { BH, BLOCK_AT, BW, ROAD, plotRect };
 
-export const COURIER_FROM = -7, COURIER_STOP = 10;
+export const COURIER_FROM = -7, COURIER_STOP = BW - 1;
 // Gapura jalan di celah antara blok pertama dan kedua; tiangnya di kedua trotoar.
-export const GATE = { c: 17, r: 14, half: 1.7 };
-export const RIVER = 30, PARK = { c: 35, r: 4, w: 6, h: 6 };
+export const GATE = { c: BW + 3, r: ROAD[1], half: 1.7 }; // tengah celah blok pertama dan kedua
+export const RIVER = ROAD[1] + BH + 8;
+// Komplek Ikon Dunia di barat Balai.
+export const ICON_PARK = { c: -29, r: -1, w: 18, h: 13 };
+// Parkiran di barat daya, seberang jalan dari Balai.
+export const LOTS = { motor: { c: -13, r: ROAD[1] + 3, w: 11, h: 6 }, mobil: { c: -13, r: ROAD[1] + 11, w: 11, h: 7 } };
 
 // Warna tanah dan hiasan tiap kota.
 export const LOOK = [

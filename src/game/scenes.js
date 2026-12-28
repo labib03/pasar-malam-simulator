@@ -1,7 +1,7 @@
 // Adegan dengan pelaku: penjual datang saat pasar dibuka, kejadian malam, dan petugas yang menanggapinya.
 // Hanya tampilan; hasil dan uangnya tetap dihitung di src/rules/.
 import { iso, still } from './iso.js';
-import { ROAD } from './layout.js';
+import { BH, ROAD } from './layout.js';
 import { routesFor } from './routes.js';
 import { GOODS, isRide } from '../rules/constants.js';
 import { INCIDENTS } from '../rules/incidents.js';
@@ -12,7 +12,7 @@ export const CAST = ['jual0', 'jual1', 'jual2', 'jual3', 'pengamen', 'kreator', 
 export const CAST_FRAME = [64, 100, 32, 94];
 
 // Di lorong depan blok pertama, tidak tertutup gapura; dan jalur masuknya dari trotoar.
-export const SPOT = [9, 10.5], ENTRY = [[14, ROAD[0] - 0.4], [11, ROAD[0] - 0.4], [11, 10.5]];
+export const SPOT = [9, BH - 0.5], ENTRY = [[14, ROAD[0] - 0.4], [11, ROAD[0] - 0.4], [11, BH - 0.5]];
 const at = ([c, r]) => iso(c, r);
 const shift = (p, dx, dy) => ({ x: p.x + dx, y: p.y + dy });
 
@@ -232,7 +232,7 @@ export const sceneMethods = {
       o.destroy();
     });
     props.length = 0;
-    const exit = [...ENTRY].reverse().map(at).concat([iso(19, ROAD[0] - 0.4)]);
+    const exit = [...ENTRY].reverse().map(at).concat([iso(BH + 10, ROAD[0] - 0.4)]);
     people.splice(0).forEach(p => {
       if (!p.sprite.active) return;
       this.tweens.killTweensOf(p.sprite);

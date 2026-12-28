@@ -53,6 +53,14 @@ export function advanceWork(s, minutes, events = []) {
     s.balai++;
     events.push({ kind: 'balai', level: s.balai });
   }
+  for (const kind of ['motor', 'mobil']) {
+    const job = s[`${kind}Work`];
+    if (job && (job.work -= minutes) <= 0) {
+      s[`${kind}Work`] = null;
+      s[`${kind}Lv`]++;
+      events.push({ kind: 'parking', lot: kind, level: s[`${kind}Lv`] });
+    }
+  }
   s.stalls.forEach((st, plot) => {
     if (!working(st)) return;
     st.work -= minutes;

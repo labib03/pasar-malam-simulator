@@ -104,7 +104,7 @@ export class Base extends Phaser.Scene {
       g.generateTexture(key, Math.ceil(w / 2), Math.ceil(h / 2));
       g.destroy();
     }
-    this.add.image(x0, y0, key).setOrigin(0).setScale(2).setDepth(-100);
+    this.add.image(x0, y0, key).setOrigin(0).setScale(2).setDepth(-100000);
   }
 
   // Orang berjalan menyusuri titik-titik, kakinya bergantian.

@@ -36,7 +36,7 @@ export const BLOCKS = [
 export const LAYOUT = [[1, 1, 2], [5, 1, 3], [11, 1, 2], [1, 6, 4], [7, 7, 2], [11, 6, 3]];
 
 // Tiap komplek berukuran BW x BH ubin dan punya paling banyak BLOCK_SIZE bangunan; petak = komplek * BLOCK_SIZE + urutan.
-export const BW = 15, BH = 11;
+export const BW = 20, BH = 14;
 
 export const BLOCK_SIZE = 24, PLOTS = BLOCKS.length * BLOCK_SIZE;
 

@@ -4,7 +4,7 @@ import { Base } from './base.js';
 import { effectsMethods } from './effects.js';
 import { groundMethods } from './ground.js';
 import { TH, TW, center, corners, inRect, iso, still, tileAt } from './iso.js';
-import { BH, GATE, BLOCK_AT, BW, LOOK, PARK, RIVER, ROAD, blockRect, plotRect } from './layout.js';
+import { BH, GATE, BLOCK_AT, BW, ICON_PARK, LOOK, LOTS, RIVER, ROAD, blockRect, plotRect } from './layout.js';
 import { GATE_HALF, gatesOf } from './routes.js';
 import { lightMethods } from './lights.js';
 import { crewMethods } from './crew.js';
@@ -12,13 +12,14 @@ import { movementMethods } from './movement.js';
 import { patrolMethods } from './patrol.js';
 import { sceneMethods } from './scenes.js';
 import { queueMethods } from './queue.js';
+import { lotMethods } from './lot.js';
+import { landmarkMethods } from './landmark-park.js';
 import { stallViewsMethods } from './stall-views.js';
 import { crowded } from '../rules/conditions.js';
 import { GOODS } from '../rules/constants.js';
 import { LEGACY, inLastCity } from '../rules/legacy.js';
 import { DECORATIONS } from '../rules/progress.js';
-import { LANDMARKS } from '../rules/landmarks.js';
-import { INCOME_FRAME, LANDMARK_FRAME } from './tier-frames.js';
+import { LANDMARK_RANK } from '../rules/landmarks.js';
 import { BALAI_FRAME } from './tier-frames.js';
 import { frontCells, placeBlock } from '../rules/land.js';
 import { FRAMES } from '../assets/frames.js';
@@ -49,10 +50,9 @@ export class World extends Base {
     this.blocks = cityOf(ui.state).blocks;
     this.look = LOOK[ui.state.city];
     this.edge = BLOCK_AT[this.blocks - 1].c + BW; // kolom paling timur
-    PARK.c = this.edge + 2;
     // Utara dilebihkan supaya puncak Ikon Dunia bisa digeser keluar dari balik HUD; HUD di HP lebih tinggi.
-    const north = this.scale.width <= 900 ? 940 : 560;
-    this.bounds = [-1500, -north, (this.edge + 14 + 8) * TW + 1500, (this.edge + 14 + 36) * TH + north];
+    const north = this.scale.width <= 900 ? 1400 : 900;
+    this.bounds = [-2200, -north, (this.edge + 14 + 8) * TW + 1500, (this.edge + 14 + 45) * TH + north];
     this.cameras.main.setBounds(...this.bounds);
     this.setupLights();
     this.drawMap();
@@ -77,10 +77,10 @@ export class World extends Base {
   decorate() {
     // Acak tetap (bukan Math.random) supaya peta selalu sama.
     const rnd = new Phaser.Math.RandomDataGenerator(['lentera']);
-    const busy = (c, r) => (inLastCity(ui.state) && c >= 2 && c <= 34 && r >= -9 && r <= -2) || (c >= -1 && c <= this.edge + 9 && r >= -2 && r <= 29) || (r >= 11 && r <= 17) || r >= RIVER - 1 ||
-      (c >= -8 && c <= -1 && r >= 0 && r <= 9) || // halaman Balai Pasar
-      (c >= -4 && c <= 21 && r >= -9 && r <= -2); // pelataran Ikon Dunia
-    for (let r = -7; r < 30; r += 2) {
+    const busy = (c, r) => (inLastCity(ui.state) && c >= 2 && c <= 34 && r >= -11 && r <= -2) || (c >= -1 && c <= this.edge + 9 && r >= -2 && r <= RIVER - 1) || (r >= ROAD[0] - 2 && r <= ROAD[1] + 3) || r >= RIVER - 1 || (c <= -1 && r >= ROAD[1] + 2) ||
+      (c >= -10 && c <= -1 && r >= 1 && r <= 12) || // halaman Balai Pasar
+      inRect({ c, r }, { c: ICON_PARK.c - 2, r: ICON_PARK.r - 3, w: ICON_PARK.w + 3, h: ICON_PARK.h + 4 }); // Komplek Ikon Dunia
+    for (let r = -7; r < RIVER; r += 2) {
       for (let c = -8; c < this.edge + 14; c += 2) {
         if (busy(c, r) || rnd.frac() > 0.5) continue;
         const p = iso(c + rnd.frac(), r + rnd.frac());
@@ -94,9 +94,9 @@ export class World extends Base {
       }
     }
     for (let n = 0; n < 420; n++) {
-      const c = rnd.realInRange(-8, this.edge + 12), r = rnd.realInRange(-6, 29);
-      const paved = (r > 11 && r < 17) || inRect({ c, r }, PARK) || BLOCK_AT.slice(0, this.blocks).some((b, i) => inRect({ c, r }, blockRect(i)));
-      if (!paved) { const p = iso(c, r); this.art(p.x, p.y, rnd.pick(['tuft', 'tuft', 'tuft', 'flower', 'rock'])).setDepth(-50); }
+      const c = rnd.realInRange(-8, this.edge + 12), r = rnd.realInRange(-6, RIVER - 1);
+      const paved = (r > ROAD[0] - 2 && r < ROAD[1] + 3) || [...Object.values(LOTS), ICON_PARK].some(area => inRect({ c, r }, area)) || BLOCK_AT.slice(0, this.blocks).some((b, i) => inRect({ c, r }, blockRect(i)));
+      if (!paved) { const p = iso(c, r); this.art(p.x, p.y, rnd.pick(['tuft', 'tuft', 'tuft', 'flower', 'rock'])).setDepth(-90000); }
     }
     // Dua lapis dengan kedalaman tiang masing-masing, supaya yang lewat ada di antara keduanya.
     const arch = iso(GATE.c, GATE.r);
@@ -178,7 +178,7 @@ export class World extends Base {
     if (open && this.wasOpen === false && !still) this.callSellers(s);
     this.wasOpen = open;
     const packed = s.blocks.map((own, b) => own && crowded(s, b));
-    const signature = JSON.stringify([s.legacy, s.balai, !!s.balaiWork, s.decor, s.ikon, s.megah, s.festival, s.blocks, ui.placing, s.parking, selected, open, s.day, litter, packed, s.staff.map(p => p.plot),
+    const signature = JSON.stringify([s.legacy, s.balai, !!s.balaiWork, s.decor, s.ikon, s.megah, s.rank >= LANDMARK_RANK, s.festival, s.blocks, ui.placing, s.parking, s.motorLv, s.mobilLv, selected, open, s.day, litter, packed, s.staff.map(p => p.plot),
       s.stalls.map(st => st && [st.c, st.r, st.dir, st.type, st.level, !!st.work, !!s.stock[GOODS[st.type].item], st.kondisi < 45, st.kondisi <= 0])]);
     if (signature !== this.signature) {
       this.signature = signature;
@@ -241,30 +241,19 @@ export class World extends Base {
 
     this.eventDecor(s, add);
     // Balai Pasar di utara lapangan; diketuk untuk membuka lembar Juragan.
-    const hall = iso(-3.5, 4), stage = s.balai >= 10 ? 4 : s.balai >= 7 ? 3 : s.balai >= 4 ? 2 : 1;
+    const hall = iso(-5, 6), stage = s.balai >= 10 ? 4 : s.balai >= 7 ? 3 : s.balai >= 4 ? 2 : 1;
     const balai = add(this.plate(hall.x, hall.y, `balai${stage}`, BALAI_FRAME).setDepth(hall.y).setInteractive({ useHandCursor: true }));
     this.pool(this.stallLights, hall.x, hall.y - 30, 170, 115, 0xffc872, 0.85);
     this.halo(hall.x, hall.y - 50, 150, 0xffb050, 0.2, add);
     // Ketukannya ditangani di tap(): pendengar sendiri akan langsung ditimpa oleh ketukan peta.
     this.hall = [balai, add(this.label(hall.x, hall.y + 30, `Balai Pasar Lv${s.balai}${s.balaiWork ? ' · dikerjakan' : ''}`, '#3a2a10', '#ffd35c', 13))];
     DECORATIONS.filter(d => s.decor.includes(d.id)).forEach((d, n) => {
-      const spot = iso(5 + n * 1.6, -1);
+      const spot = iso(4 + n * 2.4, -2);
       add(this.art(spot.x, spot.y, d.frame).setDepth(spot.y));
     });
-    // Ikon Dunia: miniatur berderet di utara dekorasi, bangunan besar hanya milik kota ini.
-    LANDMARKS.filter(m => s.ikon.includes(m.id)).forEach((m, n) => {
-      const p = iso(5 + n * 2.2, -7.5);
-      add(this.plate(p.x, p.y, `ikon_${m.id}_mini`, INCOME_FRAME).setDepth(p.y));
-      this.halo(p.x, p.y - 25, 45, 0xffb050, 0.25, add);
-    });
-    const icon = LANDMARKS[s.city];
-    if (s.megah.includes(icon.id)) {
-      const p = iso(0, -5);
-      add(this.plate(p.x, p.y, `ikon_${icon.id}`, LANDMARK_FRAME).setDepth(p.y), this.label(p.x, p.y + 45, icon.name, '#3a2a10', '#ffd35c', 13));
-      this.halo(p.x, p.y - 110, 170, 0xffb050, 0.22, add);
-    }
+    this.drawLandmarks(s, add);
     LEGACY.slice(0, s.legacy).forEach((stage, n) => {
-      const p = iso(8 + n * 9, -4);
+      const p = iso(8 + n * 11, -5.5);
       add(this.art(p.x, p.y, stage.id).setDepth(p.y), this.label(p.x, p.y + 26, stage.name, '#3a2a10', '#ffd35c', 13));
     });
 
@@ -306,20 +295,14 @@ export class World extends Base {
       this.stain(grime, spots, t.x, t.y, 30);
     }
 
-    const p = center(PARK);
-    if (s.parking) {
-      for (let n = 0; n < 8; n++) {
-        const m = iso(PARK.c + 1 + (n % 4) * 1.3, PARK.r + 1.5 + Math.floor(n / 4) * 2.5);
-        add(this.art(m.x, m.y, 'motor', 0.7).setDepth(m.y));
-      }
-    } else sign(p.x, p.y, `Parkiran\n${rp(400000)}`);
+    this.drawLots(s, add, sign, open);
 
     this.marker.clear();
     const mark = (area, color, line) => this.marker.fillStyle(color, 0.3).fillPoints(corners(area), true).lineStyle(5, line).strokePoints(corners(area), true);
     const st = selected?.kind === 'plot' && s.stalls[selected.id];
     if (st) mark(plotRect(selected.id, st), 0xfff1a8, 0xffd35c);
     else if (selected?.kind === 'block') mark(blockRect(selected.id), 0xfff1a8, 0xffd35c);
-    else if (selected?.kind === 'parking') mark(PARK, 0xfff1a8, 0xffd35c);
+    else if (selected?.kind === 'parking') Object.values(LOTS).forEach(area => mark(area, 0xfff1a8, 0xffd35c));
     else if (selected?.kind === 'tile') mark({ c: BLOCK_AT[selected.id].c + selected.c, r: BLOCK_AT[selected.id].r + selected.r, w: 1, h: 1 }, 0xfff1a8, 0xffd35c);
     if (ui.placing) this.ghost(s, ui.placing, mark, add);
   }
@@ -351,6 +334,13 @@ export class World extends Base {
       cam.setZoom(Phaser.Math.Clamp(Math.min(this.scale.width / 900, this.scale.height / 640), 0.45, 1.3));
       cam.centerOn(p.x, p.y + 20);
     } else cam.pan(p.x, p.y + 20, still ? 0 : 450, 'Sine.easeInOut');
+  }
+
+  focusIcons() {
+    // Diperkecil sampai seluruh pelataran muat, dan digeser turun supaya puncaknya tidak di balik HUD.
+    const p = center(ICON_PARK), cam = this.cameras.main, narrow = this.scale.width <= 900;
+    cam.setZoom(Phaser.Math.Clamp(this.scale.width / (narrow ? 1020 : 1300), 0.36, 1.1));
+    cam.pan(p.x, p.y - (narrow ? 420 : 90), still ? 0 : 450, 'Sine.easeInOut');
   }
 
   // Kamera ke bayangan bangunan; di layar sempit digeser ke atas karena panel menutupi bagian bawah.
@@ -396,6 +386,7 @@ export class World extends Base {
       const n = GOODS[ui.placing.type].size, at = BLOCK_AT[block];
       return ui.movePlacing(block, Math.round(t.c - at.c - n / 2), Math.round(t.r - at.r - n / 2));
     }
+    if (ui.state.rank >= LANDMARK_RANK && inRect(t, ICON_PARK)) return ui.select({ kind: 'player' });
     if (this.hall?.some(o => o.getBounds().contains(x, y))) return ui.select({ kind: 'player' });
     // Atap menjorok ke belakang, jadi gambar lapak diperiksa dulu (yang terdepan menang).
     const hit = [...this.stallViews].sort((a, b) => b.p.y - a.p.y)
@@ -405,8 +396,8 @@ export class World extends Base {
     if (under >= 0) return ui.select({ kind: 'plot', id: under });
     if (block >= 0 && !own) return ui.select({ kind: 'block', id: block });
     if (own) return ui.select({ kind: 'tile', id: block, c: Math.floor(t.c - BLOCK_AT[block].c), r: Math.floor(t.r - BLOCK_AT[block].r) });
-    ui.select(inRect(t, PARK) ? { kind: 'parking' } : null);
+    ui.select(Object.values(LOTS).some(area => inRect(t, area)) ? { kind: 'parking' } : null);
   }
 }
 
-Object.assign(World.prototype, crewMethods, patrolMethods, sceneMethods, groundMethods, lightMethods, movementMethods, effectsMethods, stallViewsMethods, queueMethods);
+Object.assign(World.prototype, crewMethods, patrolMethods, sceneMethods, groundMethods, lightMethods, movementMethods, effectsMethods, stallViewsMethods, queueMethods, lotMethods, landmarkMethods);

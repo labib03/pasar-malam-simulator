@@ -85,6 +85,10 @@ export const ui = {
           this.world.celebrate(e.plot, e.upgraded ? 'Naik level!' : 'Selesai!');
         }
         if (this.selected?.kind === 'plot' && this.selected.id === e.plot) this.sheet();
+      } else if (e.kind === 'parking') {
+        this.notify(`Parkiran ${e.lot} naik ke level ${e.level}!`);
+        sfx('built');
+        if (this.selected) this.sheet();
       } else if (e.kind === 'balai') {
         this.notify(`Balai Pasar naik ke level ${e.level}!`);
         sfx('fanfare');

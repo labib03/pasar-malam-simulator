@@ -39,7 +39,7 @@ export function moveCity(s) {
   const fresh = newState();
   Object.assign(s, {
     city: s.city + 1, money: carryOver(s), blocks: fresh.blocks, stalls: fresh.stalls,
-    stock: fresh.stock, orders: [], night: fresh.night, lines: {}, traffic: {}, staff: [], help: null, profits: [], parking: false, won: false, incident: null, slow: null, rep: 3, time: MORNING, autoStock: false,
+    stock: fresh.stock, orders: [], night: fresh.night, lines: {}, traffic: {}, staff: [], help: null, profits: [], parking: false, motorLv: 1, mobilLv: 0, motorWork: null, mobilWork: null, won: false, incident: null, slow: null, rep: 3, time: MORNING, autoStock: false,
     bersih: 100, warga: 70, lelah: 0, libur: false, izin: s.day + IZIN_DAYS - 1, promo: false, buzz: 0,
   });
   s.today = emptyDay(s.money);
@@ -63,7 +63,7 @@ export const newState = () => ({
   stalls: Array(PLOTS).fill(null), stock: Object.fromEntries(Object.keys(ITEMS).map(k => [k, 0])),
   orders: [], night: emptyNight(), queue: 0, group: 1, lines: {}, traffic: {}, staff: [], help: null, legacy: 0, festival: false, ending: null, autoStock: false,
   bersih: 100, warga: 70, lelah: 0, libur: false, promo: false, buzz: 0, izin: IZIN_DAYS, tarif: 'resmi', policy: Object.fromEntries(Object.keys(POLICIES).map(k => [k, false])),
-  xp: 0, rank: 1, coins: 0, balai: 1, balaiWork: null, builders: 2, exam: false, examAfter: 0, eventsWon: 0, targets: 0, awards: [], decor: [], ikon: [], megah: [],
+  xp: 0, rank: 1, coins: 0, balai: 1, balaiWork: null, builders: 2, exam: false, examAfter: 0, eventsWon: 0, targets: 0, awards: [], decor: [], ikon: [], megah: [], motorLv: 1, mobilLv: 0, motorWork: null, mobilWork: null,
   city: 0, branches: [], saham: {}, recipes: {}, profits: [], debt: 0, incident: null, slow: null, history: [], today: emptyDay(250000), last: null,
 });
 
@@ -144,6 +144,13 @@ function tidy(stalls) {
   });
 }
 
+function loadParking(s, num) {
+  const owned = s.parking === true;
+  const motorLv = owned && [2, 3].includes(s.motorLv) ? s.motorLv : 1, mobilLv = owned && [1, 2, 3].includes(s.mobilLv) ? s.mobilLv : 0;
+  const job = (w, open) => (open && num(w?.work) && num(w.total) ? { work: w.work, total: w.total } : null);
+  return { motorLv, mobilLv, motorWork: job(s.motorWork, owned && motorLv < 3), mobilWork: job(s.mobilWork, mobilLv > 0 && mobilLv < 3) };
+}
+
 // Save dari localStorage bisa rusak atau diedit; kalau tidak valid, mulai baru.
 export function load(json) {
   const fresh = newState();
@@ -184,6 +191,7 @@ export function load(json) {
       balaiWork: balai < MAX_LEVEL && num(s.balaiWork?.work) && num(s.balaiWork.total) ? { work: s.balaiWork.work, total: s.balaiWork.total } : null,
       coins: whole(s.coins, 0), builders: Math.min(MAX_BUILDERS, Math.max(2, whole(s.builders, 2))), exam: s.exam === true,
       examAfter: whole(s.examAfter, 0), eventsWon: whole(s.eventsWon, 0), targets: whole(s.targets, 0),
+      ...loadParking(s, num),
       awards: ids(s.awards, AWARDS), decor: ids(s.decor, DECORATIONS), ikon: ids(s.ikon, LANDMARKS), megah: ids(s.megah, LANDMARKS),
       ...common, time: Math.floor(s.time), stalls, city, debt: num(s.debt) ? s.debt : 0,
       bersih: meter(s.bersih, 100), warga: meter(s.warga, 70), lelah: meter(s.lelah, 0), libur: s.libur === true,
