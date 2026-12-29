@@ -167,10 +167,10 @@ function loadParking(s, num) {
 }
 
 // Save dari localStorage bisa rusak atau diedit; kalau tidak valid, mulai baru.
-export function load(json) {
+export function load(json) { // teks JSON, atau objek yang sudah diurai (Worker: hemat CPU)
   const fresh = newState();
   try {
-    let s = JSON.parse(json);
+    let s = typeof json === 'string' ? JSON.parse(json) : json;
     const num = n => Number.isFinite(n) && n >= 0;
     if (!num(s.money) || !num(s.day) || !Array.isArray(s.stalls)) return fresh;
     const common = {

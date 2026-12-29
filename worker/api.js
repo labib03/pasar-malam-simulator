@@ -45,24 +45,25 @@ export function validate(text) {
   let data;
   try { data = JSON.parse(text); } catch { return null; }
   if (!data || typeof data !== 'object' || data.v !== 2 || !Array.isArray(data.stalls)) return null;
-  const clean = rules.load(text);
+  const clean = rules.load(data);
   const same = ['day', 'money', 'run', 'savedAt'].every(k => clean[k] === data[k]);
   return same && clean.run > 0 && clean.savedAt > 0 ? clean : null;
 }
 
 async function store(db, owner, s, base) {
+  const json = JSON.stringify(s); // sekali saja: CPU paket gratis hanya 10 ms per permintaan
   // Satu pernyataan, jadi dua perangkat tidak bisa saling menyalip: ditolak kalau ada simpanan yang belum dilihat pengirim.
   const { meta } = await db.prepare(`INSERT INTO saves (owner, run, day, saved_at, data) SELECT ?1, ?2, ?3, ?4, ?5
       WHERE NOT EXISTS (SELECT 1 FROM saves WHERE owner = ?1 AND saved_at > ?6)
       ON CONFLICT (owner, run, day) DO UPDATE SET saved_at = excluded.saved_at, data = excluded.data`)
-    .bind(owner, s.run, s.day, s.savedAt, JSON.stringify(s), base).run();
+    .bind(owner, s.run, s.day, s.savedAt, json, base).run();
   if (!meta.changes) return false;
   await db.batch([
     db.prepare('DELETE FROM saves WHERE owner = ?1 AND rowid NOT IN (SELECT rowid FROM saves WHERE owner = ?1 ORDER BY saved_at DESC LIMIT ?2)')
       .bind(owner, KEEP_BACKUPS),
     // Catatan malam tidak pernah dihapus, walau save hanya menyimpan 90 terakhir.
     db.prepare(`INSERT OR IGNORE INTO nights (owner, run, day, data)
-        SELECT ?1, ?2, json_extract(value, '$.day'), value FROM json_each(?3)`).bind(owner, s.run, JSON.stringify(s.history)),
+        SELECT ?1, ?2, json_extract(value, '$.day'), value FROM json_each(?3, '$.history')`).bind(owner, s.run, json),
   ]);
   return true;
 }
