@@ -29,3 +29,6 @@ export * from './landmarks.js';
 export * from './parking.js';
 export * from './scenario.js';
 export * from './pesanan.js';
+export * from './ponsel.js';
+export * from './grup.js';
+export * from './pasar.js';

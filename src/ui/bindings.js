@@ -11,6 +11,7 @@ $('manage-btn').onclick = () => ui.select({ kind: 'manage' });
 $('player-btn').onclick = () => ui.select({ kind: 'player' });
 $('bursa-btn').onclick = () => ui.select({ kind: 'bursa' });
 $('bell').onclick = () => ui.bell();
+$('phone-back').onclick = $('phone-home').onclick = () => ui.select({ kind: 'ponsel' });
 $('day').onclick = () => ui.select({ kind: 'agenda' });
 $('weather').onclick = () => ui.select({ kind: 'hari' });
 const current = () => (ui.place === 'world' ? ui.world : ui.market);

@@ -154,6 +154,7 @@ function relabel(s, from, to) {
   if (s.night.stalls[from]) s.night.stalls[to] = s.night.stalls[from];
   delete s.night.stalls[from];
   if (s.night.hot === from) s.night.hot = to;
+  if (s.unggah?.plot === from) s.unggah.plot = to;
   if (s.incident?.guard?.plot === from) s.incident.guard.plot = to;
   delete s.lines[from];
 }

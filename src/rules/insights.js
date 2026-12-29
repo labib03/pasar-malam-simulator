@@ -1,4 +1,5 @@
 // Ramalan pembeli dan saran: belanja, harga, dan bangunan berikutnya.
+import { rivalWilling } from './pasar.js';
 import { KHAS, TWIN } from './khas.js';
 import { UNLOCK, buildBlock, upgradeBlock } from './balai.js';
 import { FAIR_BY_LEVEL, FACILITY_MIN_STALLS, GOODS, ITEMS, OPEN, PATIENCE } from './constants.js';
@@ -81,10 +82,10 @@ export function shoppingList(s) {
 }
 
 // Harga yang disarankan: harga wajar hari ini, dibulatkan ke bawah 500.
-export const bestPrice = (s, st) => Math.max(500, Math.floor((fairPrice(st) * marketFactor(s.day, 'willing')) / 500) * 500);
+export const bestPrice = (s, st) => Math.max(500, Math.floor((fairPrice(st) * marketFactor(s.day, 'willing') * rivalWilling(s.day, st.type)) / 500) * 500);
 
 // Harga "ramai": sekitar 80% harga wajar, supaya kira-kira 8 dari 10 yang mampir membeli.
-export const crowdPrice = (s, st) => Math.max(500, Math.floor((fairPrice(st) * marketFactor(s.day, 'willing') * 0.8) / 500) * 500);
+export const crowdPrice = (s, st) => Math.max(500, Math.floor((fairPrice(st) * marketFactor(s.day, 'willing') * rivalWilling(s.day, st.type) * 0.8) / 500) * 500);
 
 // Yang perlu diubah hanya harga kemahalan atau jauh terlalu murah; di antara ramai dan wajar itu pilihan pemain.
 export const priceTips = s => s.stalls.map((st, plot) => (isStall(st) && (st.price > bestPrice(s, st) || st.price < crowdPrice(s, st)) ? { plot, type: st.type, from: st.price, to: bestPrice(s, st) } : null)).filter(Boolean);
@@ -92,7 +93,7 @@ export const priceTips = s => s.stalls.map((st, plot) => (isStall(st) && (st.pri
 // Dari 100 yang mampir: berapa membeli dan untungnya, di harga sekarang dan di harga ramai.
 export function browserTips(s) {
   const at = (st, price) => {
-    const buyers = Math.round(100 * buyChance(price, fairPrice(st) * marketFactor(s.day, 'willing')));
+    const buyers = Math.round(100 * buyChance(price, fairPrice(st) * marketFactor(s.day, 'willing') * rivalWilling(s.day, st.type)));
     return { price, buyers, profit: buyers * (price - wholesale(s, GOODS[st.type].item)) };
   };
   return s.stalls.map((st, plot) => {

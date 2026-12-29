@@ -3,7 +3,8 @@ import { cityOf } from './places.js';
 import { PARKIR, WARGA, overload, permitDays, powerCap, powerUse, restEase, wargaChange } from './conditions.js';
 import { CLOSE, FACILITY_MIN_STALLS, GOODS, HISTORY_DAYS, ITEMS, MORNING, clamp, isRide } from './constants.js';
 import { marketPerk, perk } from './perks.js';
-import { claimAwards, gainXp, gradeExam, nightXp, reviews, settleTarget, trainStaff } from './progress.js';
+import { addReviews, judgePost, judgePromises } from './ponsel.js';
+import { claimAwards, gainXp, gradeExam, nightXp, settleTarget, trainStaff } from './progress.js';
 import { INCOME_SHARE, bills, branchCap, clockOf, deliver, incomeOf, marketPrice, pay, policyCost } from './economy.js';
 import { EVENT_REWARD, eventOn, ready } from './events.js';
 import { INCIDENTS, resolve } from './incidents.js';
@@ -164,6 +165,8 @@ export function closeNight(s, random, events, away = false) {
   const story = tickScenario(s, night);
   if (s.incident) resolve(s, INCIDENTS[s.incident.type].options(s).find(o => o.last).id);
   s.buzz = nextBuzz(s.buzz, night);
+  const promised = judgePromises(s, night, away);
+  const posted = judgePost(s, night, away);
   const noCleaner = night.visitors > 20 && stallCount(s) >= FACILITY_MIN_STALLS && !has(s, 'sampah');
   if (noCleaner || s.bersih < 35) s.rep = Math.max(1, s.rep - 0.5);
   const event = eventOn(s.day);
@@ -182,6 +185,9 @@ export function closeNight(s, random, events, away = false) {
   const { notes, fine, rep, other } = settle(s, night, random, away);
   if (story) notes.push(story);
   if (order) notes.push(order);
+  if (posted?.gagal) notes.push('Lapak yang kamu unggah kewalahan: warganet kecewa. Siapkan stok dan layanan lebih.');
+  if (posted?.mahal) notes.push('Warganet mengeluhkan harga lapak yang kamu unggah.');
+  if (promised) notes.push(promised > 0 ? 'Janjimu di ulasan ditepati: kabar baik menyebar.' : 'Janjimu di ulasan belum ditepati: pembeli kecewa.');
   const taste = night.visitors ? tasteOf(s.day) : null;
   if (taste) {
     const name = id => TASTES.find(t => t.id === id).name;
@@ -201,7 +207,7 @@ export function closeNight(s, random, events, away = false) {
   const levels = gainXp(s, xp);
   const exam = away ? null : gradeExam(s, night); // ujian menunggu pemain hadir
   const target = settleTarget(s, night);
-  const opinions = reviews(s, night);
+  const opinions = addReviews(s, night);
   const trained = night.visitors ? trainStaff(s) : [];
   if (trained.length) notes.push(`${trained.join(', ')} naik tingkat keahlian.`);
   // Sewa dan gaji; kekurangannya jadi utang koperasi.

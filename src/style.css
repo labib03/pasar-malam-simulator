@@ -71,6 +71,8 @@ button:has(> small) { flex-direction: column; gap: 1px; }
 #bell { position: relative; width: 40px; min-height: 34px; padding: 0; }
 @media (hover: hover) and (pointer: fine) { #bell:hover:not(:disabled) { background: var(--wood-lo); } }
 #bell.dot::after { content: ''; position: absolute; top: -4px; right: -4px; width: 12px; height: 12px; border-radius: 50%; background: var(--red); border: 2px solid var(--cream); }
+#bell.dot[data-count]:not([data-count=''])::after { content: attr(data-count); width: 18px; height: 18px; font-size: .68rem; line-height: 14px; color: var(--cream); }
+.replies { display: flex; flex-wrap: wrap; gap: 6px; }
 #stars .art.half { -webkit-mask: linear-gradient(90deg, #000 50%, rgb(0 0 0 / .28) 50%); mask: linear-gradient(90deg, #000 50%, rgb(0 0 0 / .28) 50%); }
 #stars .art.none { filter: grayscale(1); opacity: .35; }
 #vitals { display: flex; gap: 5px; }
@@ -424,3 +426,72 @@ td.bad { color: #a52a22; font-weight: 800; }
   :root { --top: 236px; }
   #day { display: none; }
 }
+
+/* ---------- ponsel juragan ---------- */
+#phone-status, #phone-back, #phone-home { display: none; }
+#sheet.phone { display: flex; flex-direction: column; width: min(340px, calc(100% - 80px)); height: min(640px, calc(100dvh - var(--top) - 114px)); max-height: none; overflow: hidden; padding: 0; background: var(--paper); border: 9px solid #221a1c; border-radius: 38px; box-shadow: 0 0 0 2px #6a5a5e, 0 18px 44px rgb(30 14 30 / .45); }
+#sheet.phone[hidden] { display: none; }
+#phone-status { flex: none; align-items: center; justify-content: space-between; padding: 5px 18px 3px; font-size: .74rem; color: var(--cream); background: var(--app, #3b2320); }
+#phone-status i { width: 66px; height: 17px; border-radius: 99px; background: #221a1c; }
+#phone-status b, #phone-status span { flex: 1; }
+#phone-status span { text-align: right; }
+.phone #phone-status { display: flex; }
+.phone .sheet-head { position: static; flex: none; justify-content: flex-start; margin: 0; padding: 4px 8px 8px; color: #fff; background: var(--app, #3b2320); }
+.phone .sheet-head::before, .phone .sheet-tail { display: none; }
+.phone #title { flex: 1; font-size: 1.05rem; }
+.phone .sheet-head button { flex: none; width: 34px; min-height: 34px; padding: 0; color: #fff; background: rgb(255 255 255 / .18); border: 0; box-shadow: none; border-radius: 50%; }
+.phone #phone-back { display: block; }
+.phone #note { flex: none; margin: 8px 12px 0; }
+.phone #note:empty { display: none; }
+.phone #actions { flex: 1; min-height: 0; overflow-y: auto; align-content: start; margin: 0; padding: 10px; scrollbar-width: none; overscroll-behavior: contain; }
+.phone #phone-home { display: block; flex: none; min-height: 24px; padding: 0; background: var(--paper); border: 0; border-radius: 0; box-shadow: none; }
+.phone #phone-home::after { content: ''; display: block; width: 110px; height: 5px; margin: auto; border-radius: 99px; background: #221a1c; }
+.phone :is(.panel, .calendar) { border: 0; box-shadow: 0 1px 4px rgb(59 35 32 / .18); border-radius: 16px; }
+.phone .calendar { box-shadow: none; }
+
+/* layar utama: wallpaper senja dan kisi aplikasi */
+#sheet.phone[data-app="ponsel"] { --app: #2b2350; background: linear-gradient(180deg, #2b2350, #8a3f63 62%, #e8884e); }
+.phone[data-app="ponsel"] .sheet-head { background: none; justify-content: center; }
+.phone[data-app="ponsel"] :is(#phone-back) { display: none; }
+.phone[data-app="ponsel"] #title { text-align: center; }
+.phone[data-app="ponsel"] #phone-status { background: none; }
+.phone[data-app="ponsel"] #phone-home { background: none; }
+.phone[data-app="ponsel"] #phone-home::after { background: #fff; }
+.apps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 6px; padding-top: 8px; }
+#actions .apps button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px; min-height: 84px; padding: 0; font-size: .74rem; color: #fff; text-shadow: 0 1px 3px rgb(0 0 0 / .5); background: none; border: 0; box-shadow: none; }
+.app-icon { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 17px; background: linear-gradient(160deg, #fff8, #fff0 55%), var(--app); box-shadow: 0 4px 10px rgb(0 0 0 / .3); }
+.apps button[data-count]::after { content: attr(data-count); position: absolute; top: -6px; left: calc(50% + 20px); min-width: 20px; border-radius: 99px; background: var(--red); color: #fff; font-size: .7rem; line-height: 20px; text-shadow: none; }
+[data-app="inbox"] { --app: #16745f; }
+[data-app="hari"] { --app: #2f6db5; }
+[data-app="koran"] { --app: #5b3424; }
+[data-app="agenda"] { --app: #c93a31; }
+[data-app="ulasan"] { --app: #c98511; }
+[data-app="jual"] { --app: #5a3f9e; }
+
+/* rasa tiap aplikasi */
+.phone[data-app="koran"] .panel h3 { font-family: Georgia, serif; border-bottom: 2px solid var(--ink); }
+.phone[data-app="hari"] .panel:first-child { color: #fff; background: linear-gradient(160deg, #4c93d9, #2f5f9e); }
+.who { display: flex; align-items: center; gap: 8px; }
+.who h3 { flex: 1; margin: 0; }
+.who small { color: var(--muted); }
+.avatar { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: #fff; font-weight: 800; background: var(--mint); }
+.rating { margin: 4px 0 0; color: var(--gold-lo); letter-spacing: 2px; }
+.bubble { margin-left: 34px; padding: 6px 10px; border-radius: 14px 4px 14px 14px; background: #e4f2e4; }
+
+@media (max-width: 900px) {
+  /* di HP ponsel memenuhi layar, seperti ponsel sungguhan */
+  #sheet.phone { top: 6px; right: 6px; left: 6px; bottom: 6px; z-index: 8; width: auto; height: auto; max-height: none; }
+  body:has(#sheet.phone:not([hidden])) #notices { top: auto; bottom: 40px; }
+}
+[data-app="linimasa"] { --app: #b0306a; }
+.post-choice { display: flex; flex-direction: column; align-items: flex-start; width: 100%; margin-top: 7px; padding: 4px 10px; text-align: left; }
+.post-choice small { color: var(--muted); font-weight: 500; }
+.post-choice[aria-pressed="true"] small { color: inherit; }
+[data-app="grup"] { --app: #1f8a5b; }
+.phone[data-app="grup"] #actions { background: #e9ddc7; }
+.chat { display: flex; gap: 6px; align-items: flex-start; }
+.chat .avatar { flex: none; }
+.msg { display: grid; justify-items: start; gap: 4px; max-width: 85%; padding: 6px 10px 8px; border-radius: 4px 14px 14px 14px; background: var(--card); box-shadow: 0 1px 3px rgb(59 35 32 / .18); }
+.msg p { margin: 0; }
+.msg strong { color: var(--mint); font-size: .78rem; }
+[data-app="grosir"] { --app: #7a6a1f; }

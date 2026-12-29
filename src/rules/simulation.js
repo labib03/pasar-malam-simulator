@@ -1,5 +1,7 @@
 // Jalannya waktu dan kunjungan pembeli. Waktu dihitung dalam menit sejak 00.00.
 import { TWIN } from './khas.js';
+import { POST, featured } from './ponsel.js';
+import { rivalWilling } from './pasar.js';
 import { CROWD_WINDOW, PROMO, RAZIA_AT, crowded, factors, patience, permitDays, pull } from './conditions.js';
 import { CLOSE, DELUXE_LEVEL, GOODS, OPEN, clamp } from './constants.js';
 import { marketFactor, tasteEffect } from './market-events.js';
@@ -20,14 +22,14 @@ import { advanceWork, fairPrice, has, isOpen, servers, stallCount } from './stal
 
 // Seberapa dicari tiap lapak yang buka; dipakai pembeli dan ramalan.
 export function stallWeights(s, open, known = false) {
-  const weather = WEATHER[s.weather];
+  const weather = WEATHER[s.weather], posted = featured(s);
   return open.map(i => {
     const o = s.stalls[i], queue = Math.min(...(s.lines[i] ?? [0])) - s.time;
     return (1 + 0.3 * (o.level - 1)) * (1 + perk(o, 'laris')) * (1 + promoBoost(s, i)) * (weather.demand[TWIN[o.type] ?? o.type] ?? 1) * (cityOf(s).demand[TWIN[o.type] ?? o.type] ?? 1) * pull(s, i) *
       (queue > 0 && queue <= patience(s) ? 1.1 : 1) * // antrean pendek terlihat laris
       (1 + 0.1 * skillAt(s, i, 'ramah')) * (crowded(s, blockOf(i)) ? 0.6 : 1) * // orang menghindari blok sesak
       tasteEffect(s.day, o.type, known).weight *
-      (GOODS[o.type].food && o.kondisi < 45 ? 0.6 : 1) * (s.night.hot === i ? 1.6 : 1);
+      (GOODS[o.type].food && o.kondisi < 45 ? 0.6 : 1) * (s.night.hot === i ? 1.6 : 1) * (posted === i ? POST.weight : 1);
   });
 }
 
@@ -53,7 +55,7 @@ export function visit(s, random) {
   // Antrean: tiap pelayan menyimpan menit kapan ia kosong lagi.
   const line = (s.lines[plot] ??= []);
   while (line.length < servers(st)) line.push(0);
-  const willing = marketFactor(s.day, 'willing') * tasteEffect(s.day, st.type, true).willing;
+  const willing = marketFactor(s.day, 'willing') * rivalWilling(s.day, st.type) * tasteEffect(s.day, st.type, true).willing;
   const next = line.indexOf(Math.min(...line)), wait = Math.max(0, line[next] - s.time);
   event.wait = wait;
   event.servers = servers(st);

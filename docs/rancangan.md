@@ -30,6 +30,14 @@ Disepakati 28 Desember 2026. Dikerjakan bertahap; tiap tahap dicoba dulu sebelum
 - **Bursa:** 5 saham fiktif, pangkat 4, biaya 2% tiap transaksi, dividen tiap 7 hari, modal tertanam Rp1 juta (Balai Lv1) berlipat dua tiap level.
 - **Akibat yang diterima pemilik:** total pemasukan non-lapak bisa mencapai 65% laba lapak (25% + 40%), belum termasuk saham.
 
+## Ponsel Juragan (29 Desember 2026)
+
+- Lonceng menjadi ponsel berisi aplikasi. Atas permintaan pemilik, ponsel tampil seperti HP asli (bingkai, bar status, ikon aplikasi); pengecualian dari gaya papan kayu, ikonnya tetap clay. Tahap 1: ulasan yang bisa dibalas. Tahap berikutnya (Linimasa, Grup Lapak, Grosir dan pasar sebelah): `docs/superpowers/specs/2026-12-29-ponsel-juragan-design.md`.
+- Balasan hanya untuk ulasan semalam, sebelum buka. Kabar +0,03 (balas), +0,10 (voucher Rp10.000 × kota), janji +0,15 bila ditepati, -0,10 bila tidak. Tidak dibalas tidak berakibat.
+- Linimasa (pangkat 3): satu lapak per hari, pengunjung +8% dan bobot lapak ×1,3. Lebih dari 10% pembelinya pergi karena habis atau antre: kabar -0,15; harga di atas wajar: -0,05.
+- Grup Lapak (setelah punya karyawan): keluhan diturunkan dari keadaan. Traktir sekali sehari sebelum buka, Rp5.000 per karyawan × kota, tenaga +15.
+- Grosir (hari ke-4, ±3 hari sekali): satu bahan 25% di bawah harga pasar induk, maksimal 50 porsi, sebelum buka. Pasar sebelah (±5 hari sekali): kerelaan bayar satu golongan ×0,9.
+
 ## Kejadian malam dan penambah pembeli
 
 - 1–3 kejadian per malam mulai hari ke-3 (minimal 2 lapak); dua atau lebih selalu memuat satu peluang. Pilihan terakhir selalu gratis dan berlaku bila tidak dijawab dalam 60 menit game.

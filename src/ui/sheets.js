@@ -13,7 +13,7 @@ import { placeBlock, spotFor } from '../rules/land.js';
 import { TRAITS, assign } from '../rules/staff.js';
 import { build, buildCost, buildTime, demolish, fairPrice, moveBlock, moveCost, moveStall, rotateStall, MOVE_MINUTES, setPrice, stallName, upgrade, upgradeCost, upgradeTime } from '../rules/stalls.js';
 import { $, CATEGORIES, categoryOf, goodFrame, icon, neededItems, rp } from './dom.js';
-import { INBOX_TABS } from './inbox.js';
+import { isPhone } from './inbox.js';
 import { UNLOCK, buildBlock, rushCost, sold, upgradeBlock } from '../rules/balai.js';
 import { shoppingList } from '../rules/insights.js';
 import { PERKS, PERK_LEVELS, PERK_TEXT } from '../rules/perks.js';
@@ -225,13 +225,15 @@ export const sheetsMethods = {
   sheet() {
     const sheet = $('sheet'), box = $('actions'), sel = this.selected, s = this.state;
     sheet.hidden = !sel;
+    sheet.classList.toggle('phone', isPhone(sel?.kind));
+    sheet.dataset.app = sel?.kind ?? '';
     $('note').classList.remove('bad');
     box.replaceChildren();
     if (!sel) return;
     const title = text => { $('title').textContent = text; };
     const note = text => { $('note').textContent = text; };
 
-    if (INBOX_TABS.some(([kind]) => kind === sel.kind)) return this.inboxSheet(box, title, note, sel.kind);
+    if (isPhone(sel.kind)) return this.inboxSheet(box, title, note, sel.kind);
     if (sel.kind === 'player' || sel.kind === 'city') {
       this.tabs(box, [['player', 'Juragan'], ['city', 'Kota']]);
       return sel.kind === 'city' ? this.citySheet(box, note) : this.playerSheet(box, title, note);

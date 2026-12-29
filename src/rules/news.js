@@ -2,6 +2,7 @@
 import { eventOn, upcoming } from './events.js';
 import { marketEventOn } from './market-events.js';
 import { tasteHint } from './insights.js';
+import { RIVAL_WILLING, rivalOn } from './pasar.js';
 import { BURSA_RANK, STOCKS, change } from './stocks.js';
 import { chapter, leases, tenantInfo } from './tenants.js';
 
@@ -13,6 +14,8 @@ export function morningNews(s) {
   const taste = tasteHint(s);
   if (taste) out.push({ title: 'Selera pembeli', text: taste });
   if (today) out.push({ title: today.name, text: today.tip });
+  const rival = rivalOn(s.day);
+  if (rival) out.push({ title: 'Pasar sebelah diskon', text: `Malam ini pasar sebelah membanting harga ${rival.name}. Pembeli hanya rela membayar ${Math.round((1 - RIVAL_WILLING) * 100)}% lebih murah untuk golongan itu.` });
   if (tomorrow && tomorrow !== today) {
     const hit = STOCKS.filter(x => x.effects[tomorrow.id]).map(x => `${x.name} ${x.effects[tomorrow.id] > 0 ? 'diperkirakan naik' : 'diperkirakan turun'}`);
     out.push({ title: `Besok: ${tomorrow.name}`, text: `${tomorrow.tip}${s.rank >= BURSA_RANK && hit.length ? ` Di bursa: ${hit.join(', ')}.` : ''}` });

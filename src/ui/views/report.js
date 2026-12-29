@@ -111,7 +111,7 @@ export function reportView(e) {
     ...e.guests.map(id => el('p', 'badge', `Tamu istimewa: ${GUESTS[id].name} mampir.`)),
   ].filter(Boolean);
   if (bonus.length) right.prepend(panel('Kabar juragan', ...bonus));
-  if (e.reviews.length) right.append(panel('Kata pembeli', el('ul', 'tips', ...e.reviews.map(r => el('li', '', `${'★'.repeat(r.stars)}${'☆'.repeat(5 - r.stars)} ${r.text}`)))));
+  if (e.reviews.length) right.append(panel('Kata pembeli', el('ul', 'tips', ...e.reviews.map(r => el('li', '', `${'★'.repeat(r.stars)}${'☆'.repeat(5 - r.stars)} ${r.text}`))), el('p', 'small', 'Balas di Ponsel, aplikasi Ulasan.')));
   left.append(progress);
   return el('div', 'report', tiles, el('div', 'columns', left, right));
 }

@@ -211,22 +211,6 @@ export function buyDecor(s, id) {
   return true;
 }
 
-// ---------- ulasan pembeli (pangkat 3) ----------
-export function reviews(s, night) {
-  if (s.rank < 3 || !night.visitors) return [];
-  const out = [], rows = Object.values(night.stalls);
-  const top = [...rows].sort((a, b) => b.sold - a.sold)[0];
-  const empty = rows.find(r => r.soldOut), slow = rows.find(r => r.queued), dear = rows.find(r => r.pricey);
-  if (top?.sold) out.push([5, `${GOODS[top.type].name}-nya juara, besok ke sini lagi!`]);
-  if (empty) out.push([2, `Sudah antre, ${GOODS[empty.type].name} malah habis.`]);
-  if (slow) out.push([2, `Antrean ${GOODS[slow.type].name} panjang sekali.`]);
-  if (dear) out.push([3, `${GOODS[dear.type].name} enak, tapi mahal.`]);
-  if (s.bersih < 60) out.push([2, 'Sampahnya berserakan.']);
-  else if (s.bersih >= 90) out.push([5, 'Pasarnya bersih, anak-anak betah.']);
-  if (out.length < 2) out.push([4, 'Suasananya hangat, lampunya cantik.']);
-  return out.slice(0, 3).map(([stars, text]) => ({ stars, text }));
-}
-
 // ---------- level karyawan (pangkat 4) ----------
 export function trainStaff(s) {
   if (s.rank < 4) return [];

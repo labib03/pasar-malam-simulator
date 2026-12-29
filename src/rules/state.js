@@ -6,6 +6,7 @@ import { MAX_BUILDERS } from './balai.js';
 import { AWARDS, DECORATIONS, xpFor } from './progress.js';
 import { need } from './events.js';
 import { INCIDENTS } from './incidents.js';
+import { loadPost, loadReviews } from './ponsel.js';
 import { LANDMARKS } from './landmarks.js';
 import { newScenario } from './scenario.js';
 import { DISPATCH } from './officers.js';
@@ -41,7 +42,7 @@ export function moveCity(s) {
   Object.assign(s, {
     city: s.city + 1, money: carryOver(s), blocks: fresh.blocks, stalls: fresh.stalls,
     stock: fresh.stock, orders: [], night: fresh.night, lines: {}, traffic: {}, staff: [], help: null, profits: [], parking: false, motorLv: 1, mobilLv: 0, motorWork: null, mobilWork: null, won: false, incident: null, slow: null, rep: 3, time: MORNING, autoStock: false,
-    bersih: 100, warga: 70, lelah: 0, libur: false, pesanan: null, izin: s.day + IZIN_DAYS - 1, promo: false, buzz: 0,
+    bersih: 100, warga: 70, lelah: 0, libur: false, pesanan: null, ulasan: [], unggah: null, traktir: 0, grosir: fresh.grosir, izin: s.day + IZIN_DAYS - 1, promo: false, buzz: 0,
   });
   s.skenario = newScenario(s.city);
   s.today = emptyDay(s.money);
@@ -66,7 +67,7 @@ export const newState = () => ({
   orders: [], night: emptyNight(), queue: 0, group: 1, lines: {}, traffic: {}, staff: [], help: null, legacy: 0, festival: false, ending: null, autoStock: false,
   bersih: 100, warga: 70, lelah: 0, libur: false, promo: false, buzz: 0, izin: IZIN_DAYS, tarif: 'resmi', policy: Object.fromEntries(Object.keys(POLICIES).map(k => [k, false])),
   xp: 0, rank: 1, coins: 0, balai: 1, balaiWork: null, builders: 2, exam: false, examAfter: 0, eventsWon: 0, targets: 0, awards: [], decor: [], ikon: [], megah: [], skenario: null, pesanan: null, motorLv: 1, mobilLv: 0, motorWork: null, mobilWork: null,
-  city: 0, branches: [], saham: {}, recipes: {}, profits: [], debt: 0, incident: null, slow: null, history: [], today: emptyDay(250000), last: null,
+  city: 0, branches: [], saham: {}, recipes: {}, profits: [], ulasan: [], unggah: null, traktir: 0, grosir: { day: 0, qty: 0 }, debt: 0, incident: null, slow: null, history: [], today: emptyDay(250000), last: null,
 });
 
 export function loadNight(n) {
@@ -208,6 +209,10 @@ export function load(json) {
       ...loadParking(s, num),
       skenario: loadScenario(s, city, num),
       pesanan: loadOrder(s.pesanan, num),
+      ulasan: loadReviews(s.ulasan),
+      unggah: loadPost(s.unggah),
+      traktir: num(s.traktir) ? s.traktir : 0,
+      grosir: num(s.grosir?.day) && num(s.grosir.qty) ? { day: s.grosir.day, qty: s.grosir.qty } : fresh.grosir,
       awards: ids(s.awards, AWARDS), decor: ids(s.decor, DECORATIONS), ikon: ids(s.ikon, LANDMARKS), megah: ids(s.megah, LANDMARKS),
       ...common, time: Math.floor(s.time), stalls, city, debt: num(s.debt) ? s.debt : 0,
       bersih: meter(s.bersih, 100), warga: meter(s.warga, 70), lelah: meter(s.lelah, 0), libur: s.libur === true,

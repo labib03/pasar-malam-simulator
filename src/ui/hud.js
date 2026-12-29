@@ -1,4 +1,5 @@
 // Panel atas: angka, peringatan, dan pelacak kiriman.
+import { pendingReviews } from '../rules/ponsel.js';
 import { freeBuilders } from '../rules/balai.js';
 import { workNote } from './sheets.js';
 import { permitCost, permitDays, powerCap, powerUse, renewPermit } from '../rules/conditions.js';
@@ -58,7 +59,11 @@ export const hudMethods = {
     $('skip').hidden = this.place !== 'world' || s.time >= 990;
     $('open-now').hidden = this.place !== 'world' || s.time >= OPEN;
     $('player-btn').lastChild.textContent = `Juragan Lv${levelOf(s)}`;
-    $('bell').classList.toggle('dot', this.unread);
+    $('phone-clock').textContent = clock(s.time);
+    $('phone-date').textContent = `Hari ${s.day}`;
+    const waiting = pendingReviews(s);
+    $('bell').classList.toggle('dot', this.unread || waiting > 0);
+    $('bell').dataset.count = waiting || '';
     this.tracker();
     this.alerts();
     if (this.live?.stats.isConnected) this.live.fill();
@@ -74,7 +79,7 @@ export const hudMethods = {
       const here = [...(this.world?.queues?.values() ?? [])].reduce((sum, q) => sum + q.length, 0);
       $('buyers-text').textContent = `${s.night.sold} terlayani dari ${s.night.visitors} datang · antre ${here}`;
     } else {
-      const key = JSON.stringify([s.day, s.libur, s.rep, s.parking, s.weather, s.stalls.map(st => st && [st.type, st.level, !!st.work])]);
+      const key = JSON.stringify([s.day, s.libur, s.rep, s.buzz, s.promo, s.unggah, s.parking, s.weather, s.stalls.map(st => st && [st.type, st.level, !!st.work])]);
       if (key !== this.shownForecast) {
         this.shownForecast = key;
         this.forecastText = forecast(s);

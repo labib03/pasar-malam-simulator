@@ -1560,3 +1560,112 @@ test('cabang dianggap mentok menurut laba lapak malam terakhir di kota ini', () 
   s.history.push({ city: 1, revenue: 300000, cost: 100000 });
   assert(r.branchesCapped(s));
 });
+
+test('ulasan: balasan mengubah kabar, sekali saja, hanya ulasan semalam', () => {
+  const s = r.newState();
+  Object.assign(s, { rank: 3, day: 5, money: 100000 });
+  const night = { visitors: 10, stalls: { 0: { type: 'esteh', sold: 5, soldOut: 3, queued: 0, pricey: 0 } } };
+  const out = r.addReviews(s, night);
+  const bad = out.find(u => u.tag === 'habis'), good = out.find(u => !u.tag);
+  assert.equal(r.replyReview(s, bad.id, 'voucher'), false, 'belum berganti hari');
+  s.day++;
+  assert.equal(r.replyReview(s, good.id, 'voucher'), false, 'pujian tidak perlu voucher');
+  assert.ok(r.replyReview(s, good.id, 'terima'));
+  assert.ok(r.replyReview(s, bad.id, 'voucher'));
+  assert.equal(r.replyReview(s, bad.id, 'terima'), false);
+  assert.equal(s.money, 100000 - r.voucherCost(s));
+  assert.equal(s.buzz, 0.13);
+  assert.deepEqual(r.load(JSON.stringify(s)).ulasan, s.ulasan);
+  s.day++;
+  assert.equal(r.pendingReviews(s), 0);
+});
+
+test('ulasan: janji dinilai saat pemain hadir dan lapaknya didatangi', () => {
+  const night = soldOut => ({ visitors: 10, stalls: { 0: { type: 'esteh', sold: 5, soldOut, queued: 0, pricey: 0 } } });
+  for (const [soldOut, delta] of [[0, 0.15], [2, -0.1]]) {
+    const s = r.newState();
+    Object.assign(s, { rank: 3, day: 5 });
+    const bad = r.addReviews(s, night(3)).find(u => u.tag === 'habis');
+    s.day++;
+    assert.ok(r.replyReview(s, bad.id, 'janji'));
+    assert.equal(r.judgePromises(s, night(soldOut), true), 0, 'offline tidak dinilai');
+    assert.equal(r.judgePromises(s, { visitors: 4, stalls: {} }), 0, 'lapak tidak didatangi');
+    assert.equal(r.judgePromises(s, night(soldOut)), delta);
+    assert.equal(r.judgePromises(s, night(soldOut)), 0, 'sekali saja');
+  }
+});
+
+test('linimasa: satu lapak ditonjolkan, kewalahan dan kemahalan menurunkan kabar', () => {
+  const s = r.newState();
+  Object.assign(s, { rank: 3, day: 5, money: 1e7 });
+  assert.ok(r.build(s, 0, 'esteh'));
+  assert.equal(r.post(s, 0), false, 'masih dibangun');
+  delete s.stalls[0].work;
+  const before = r.stallWeights(s, [0])[0], crowd = r.crowdPerHour(s, 2);
+  assert.ok(r.post(s, 0));
+  assert.equal(r.featured(s), 0);
+  assert.equal(+(r.stallWeights(s, [0])[0] / before).toFixed(2), r.POST.weight);
+  assert.equal(+(r.crowdPerHour(s, 2) / crowd).toFixed(2), r.POST.crowd);
+  assert.deepEqual(r.load(JSON.stringify(s)).unggah, s.unggah);
+  const night = (soldOut, queued) => ({ stalls: { 0: { visitors: 20, soldOut, queued } } });
+  assert.equal(r.judgePost(s, night(9, 0), true), null, 'offline tidak dinilai');
+  assert.deepEqual(r.judgePost(s, night(1, 1)), { gagal: false, mahal: false });
+  assert.equal(s.buzz, 0);
+  s.stalls[0].price = r.fairPrice(s.stalls[0]) + 1000;
+  assert.deepEqual(r.judgePost(s, night(2, 1)), { gagal: true, mahal: true });
+  assert.equal(s.buzz, -0.2);
+  assert.ok(r.post(s, 0));
+  assert.equal(s.unggah, null, 'ketuk lagi menghapus');
+  r.post(s, 0);
+  s.day++;
+  assert.equal(r.featured(s), -1, 'hanya berlaku sehari');
+});
+
+test('grup lapak: pesan mengikuti keadaan, traktir sekali sehari', () => {
+  const s = r.newState();
+  Object.assign(s, { day: 5, money: 1e7 });
+  assert.deepEqual(r.groupChat(s), []);
+  assert.ok(r.build(s, 0, 'esteh'));
+  delete s.stalls[0].work;
+  s.stalls[0].kondisi = 40;
+  s.staff = [{ id: 'a', name: 'Sari', trait: 'rapi', skill: 1, xp: 0, wage: 12000, stamina: 40, plot: 0 }];
+  s.stock.teh = 0;
+  const chat = r.groupChat(s);
+  assert.deepEqual(chat.map(m => m.go ?? m.care), ['staff', 0, 'delivery']);
+  assert.ok(chat.every(m => m.who === 'Sari'));
+  const money = s.money;
+  assert.ok(r.treat(s));
+  assert.equal(s.money, money - r.treatCost(s));
+  assert.equal(s.staff[0].stamina, 55);
+  assert.equal(r.treat(s), false, 'sekali sehari');
+  assert.equal(r.load(JSON.stringify(s)).traktir, 5);
+  s.day++;
+  s.time = 18 * 60;
+  assert.equal(r.treat(s), false, 'setelah buka');
+});
+
+test('grosir: diskon terbatas; pasar sebelah menekan kerelaan bayar dan saran harga', () => {
+  const s = r.newState();
+  s.money = 1e7;
+  assert.ok(r.build(s, 0, 'esteh'));
+  delete s.stalls[0].work;
+  const days = Array.from({ length: 200 }, (_, n) => n + 1);
+  assert.equal(r.grosirOffer(s), null, 'belum hari ke-4');
+  s.day = days.find(day => r.grosirOffer({ ...s, day }));
+  const offer = r.grosirOffer(s);
+  assert.ok(offer.price < r.wholesale(s, offer.item));
+  assert.equal(r.buyGrosir(s, r.GROSIR.max + 1), false);
+  assert.ok(r.buyGrosir(s, 30));
+  assert.equal(s.stock[offer.item], 30);
+  assert.equal(r.grosirOffer(s).left, r.GROSIR.max - 30);
+  assert.equal(r.buyGrosir(s, 30), false);
+  assert.deepEqual(r.load(JSON.stringify(s)).grosir, s.grosir);
+  s.time = 18 * 60;
+  assert.equal(r.buyGrosir(s, 1), false, 'setelah buka');
+
+  const day = days.find(d => r.rivalOn(d)?.id === 'manis' && !r.marketEventOn(d));
+  assert.equal(r.rivalWilling(day, 'esteh'), r.RIVAL_WILLING);
+  assert.equal(r.rivalWilling(day, 'nasgor'), 1);
+  const calm = days.find(d => !r.rivalOn(d) && !r.marketEventOn(d));
+  assert.ok(r.bestPrice({ ...s, day }, s.stalls[0]) < r.bestPrice({ ...s, day: calm }, s.stalls[0]));
+});

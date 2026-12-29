@@ -1,5 +1,6 @@
 // Kondisi pasar: listrik, izin, perawatan, kepadatan, bising, dan pengaruh ke pengunjung.
 import { promoCrowd } from './officers.js';
+import { POST, featured } from './ponsel.js';
 import { FACILITY_MIN_STALLS, GOODS, OPEN, PATIENCE, clamp, isRide } from './constants.js';
 import { pay } from './economy.js';
 import { eventCrowd } from './events.js';
@@ -65,6 +66,7 @@ export function factors(s, hour = 2) {
   add('Acara', eventCrowd(s));
   if (s.festival) add('Festival Akbar', 2);
   if (s.promo) add('Promo malam ini', PROMO.crowd);
+  if (featured(s) >= 0) add('Unggahan Linimasa', POST.crowd);
   if (s.buzz) add('Kabar mulut ke mulut', 1 + BUZZ_CROWD * s.buzz);
   if (has(s, 'panggung')) add('Panggung hiburan', 1.1);
   if (hour >= 3 && missing('toilet')) add('Tidak ada toilet', 0.75);

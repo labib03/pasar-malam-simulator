@@ -97,7 +97,7 @@
     <div class="tb-state">
       <div class="tb-row">
         <p id="stars" class="board" role="img"></p>
-        <button id="bell" class="board" data-icon="bell" aria-label="Kabar pasar"></button>
+        <button id="bell" class="board" data-icon="phone" aria-label="Ponsel Juragan"></button>
       </div>
       <div id="vitals" role="group" aria-label="Kondisi pasar"></div>
     </div>
@@ -132,10 +132,12 @@
   <section id="banner" aria-label="Pengumuman acara" hidden></section>
 
   <section id="sheet" hidden>
-    <div class="sheet-head"><h2 id="title"></h2><button id="close" aria-label="Tutup" data-icon="close"></button></div>
+    <div id="phone-status" aria-hidden="true"><b id="phone-clock"></b><i></i><span id="phone-date"></span></div>
+    <div class="sheet-head"><button id="phone-back" aria-label="Kembali ke layar utama" data-icon="left"></button><h2 id="title"></h2><button id="close" aria-label="Tutup" data-icon="close"></button></div>
     <p id="note" class="small"></p>
     <div id="actions"></div>
     <div class="sheet-tail" aria-hidden="true"></div>
+    <button id="phone-home" aria-label="Layar utama"></button>
   </section>
 
   <nav id="dock" class="board" aria-label="Menu utama">
