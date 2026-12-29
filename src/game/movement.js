@@ -1,7 +1,8 @@
 // Kendaraan, kurir, dan pejalan.
 import * as Phaser from 'phaser';
 import { sfx } from '../audio.js';
-import { iso, still } from './iso.js';
+import { mustWait } from './crowd.js';
+import { iso, still, tileAt } from './iso.js';
 import { BH, BLOCK_AT, COURIER_FROM, COURIER_STOP, GATE, ROAD, plotRect } from './layout.js';
 import { ITEMS } from '../rules/constants.js';
 import { facilityLevel } from '../rules/stalls.js';
@@ -24,6 +25,23 @@ export const movementMethods = {
     this.headlight(bike);
     this.tweens.add({ targets: bike, x: to.x, y: to.y, duration, onUpdate: () => { bike.setDepth(bike.y); this.hearVehicle(bike, name, Math.sign(to.x - from.x)); }, onComplete: () => { bike.destroy(); onComplete?.(); } });
   },
+
+  // Letak dan laju tiap kendaraan (didaftarkan di headlight), dibaca penyeberang jalan.
+  trackVehicles(delta) {
+    this.vehicles?.forEach((o, sprite) => {
+      const { c, r } = tileAt(sprite.x, sprite.y);
+      Object.assign(o, { v: o.c === undefined || !delta ? 0 : (c - o.c) / delta, c, r });
+    });
+  },
+
+  // Pejalan di titik (x, y) yang melangkah ke arah (dx, dy) harus menunggu kendaraan lewat?
+  trafficAhead(x, y, dx, dy, pace, reach, lane) {
+    if (!this.vehicles?.size) return false;
+    const step = tileAt(dx, dy);
+    return mustWait({ ...tileAt(x, y), dr: step.r / (Math.hypot(step.c, step.r) || 1), pace, reach, lane }, [...this.vehicles.values()]);
+  },
+
+  onRoad: (x, y) => ROAD.includes(Math.floor(tileAt(x, y).r)),
 
   traffic() {
     if (Math.random() < 0.4) return;

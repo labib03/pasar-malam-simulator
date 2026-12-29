@@ -93,6 +93,7 @@ export const sceneMethods = {
       kebakaran: find(st => GOODS[st.type].fire), palsu: find(st => GOODS[st.type].food) }[type];
     const path = this.way(plot), end = path.at(-1);
     scene.end = end;
+    scene.way = path;
     this.watch(end);
     const add = (frames, dx = 0, dy = 0, speed, done, wait = 0) => {
       const go = () => this.cast === scene && scene.people.push(this.actor(frames, [...path.slice(0, -1), shift(end, dx, dy)], speed, done));
@@ -211,7 +212,7 @@ export const sceneMethods = {
     // Hiburan yang diterima tetap tampil sebentar.
     if (type === 'pengamen' && id !== 'tolak') return void this.time.delayedCall(7000, () => this.clearScene(scene));
     if (!who || still) return this.clearScene(scene);
-    const path = ENTRY.map(at).concat([shift(scene.end, 30, 14)]);
+    const path = scene.way.slice(0, -1).concat([shift(scene.end, 30, 14)]);
     const helper = this.actor(who === 'parent' ? 'walker1_' : `cast_${who}_`, path, 1.9, p => this.time.delayedCall(1400, () => {
       scene.people.push(p);
       this.clearScene(scene);
@@ -227,7 +228,7 @@ export const sceneMethods = {
   },
 
   // Pelaku berjalan pergi, bukan menghilang.
-  clearScene({ people, props }) {
+  clearScene({ people, props, way }) {
     if (!this.cast) {
       if (this.zoomBefore) this.cameras.main.zoomTo(this.zoomBefore, still ? 0 : 600);
       this.zoomBefore = undefined;
@@ -239,7 +240,9 @@ export const sceneMethods = {
       o.destroy();
     });
     props.length = 0;
-    const exit = [...ENTRY].reverse().map(at).concat([iso(BH + 10, ROAD[0] - 0.4)]);
+    if (!people.length) return;
+    const exit = way.slice(0, -1).reverse(), edge = iso(8, 0); // pulang lewat jalan datangnya, lalu menyusuri trotoar
+    exit.push(shift(exit.at(-1), edge.x, edge.y));
     people.splice(0).forEach(p => {
       if (!p.sprite.active) return;
       this.tweens.killTweensOf(p.sprite);

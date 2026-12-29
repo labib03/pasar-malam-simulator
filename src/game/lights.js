@@ -113,10 +113,11 @@ export const lightMethods = {
 
   // Lampu depan kendaraan, ikut bergerak.
   headlight(bike) {
+    (this.vehicles ??= new Map()).set(bike, {});
     const lamp = this.add.image(bike.x, bike.y, 'glow').setDisplaySize(70, 40).setTint(0xfff0c0).setBlendMode('ADD').setDepth(9001);
     const follow = () => lamp.setPosition(bike.x + (bike.flipX ? -26 : 26), bike.y - 14).setAlpha(0.6 * (this.lit ?? 0)).setVisible(bike.visible);
     this.events.on('postupdate', follow);
-    bike.once('destroy', () => { this.events.off('postupdate', follow); lamp.destroy(); });
+    bike.once('destroy', () => { this.vehicles.delete(bike); this.events.off('postupdate', follow); lamp.destroy(); });
     follow();
   },
 };
