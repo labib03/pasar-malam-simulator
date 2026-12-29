@@ -59,7 +59,7 @@ Siang: belanja bahan, bangun, atur harga. 17.00–23.00: pasar buka, pembeli dat
 | Adegan: penjual datang saat buka, pelaku kejadian, petugas | tidak memengaruhi aturan | `src/game/scenes.js`; gambar di `src/assets/cast.png` (urutan baris di `src/game/cast.js`, sama dengan `CAST` di `art/clay/scene.js`, digabung `art/clay/cast-pack.py`) | setiap kejadian baru di `incidents.js` perlu label dan adegan; petugas dipetakan dari id pilihan (`RESPONDER`) |
 | Layar muat dan transisi masuk | tidak punya aturan | markup dan CSS di `index.html`, `src/ui/loader.js`; gambar `src/assets/loader.png` (potongan `cast.png`) | jam, sapaan, dan dialog "Selama kamu pergi" menunggu `revealed`; HUD masuk lewat kelas `entering` |
 | Penjual dan karyawan di lapak (gerak) | tidak memengaruhi aturan | `src/game/crew.js`; pose di `src/assets/penjual.png` (`art/clay/scene.js`, set `penjual`) | antrean (bekerja saat melayani), penjual datang saat buka (`join` di `scenes.js`: lapak kosong sampai sampai), pasar induk |
-| NPC: jalan, antrean, pakaian, kurir | tidak memengaruhi aturan | `src/game/base.js`, `src/game/crowd.js`, `src/game/movement.js`, `queue.js` | rute, cuaca, acara |
+| NPC: jalan, antrean, pakaian, kurir, menunggu kendaraan sebelum menyeberang (`mustWait`) | tidak memengaruhi aturan | `src/game/base.js`, `src/game/crowd.js`, `src/game/movement.js`, `queue.js`, petugas di `patrol.js` | rute, cuaca, acara; kendaraan baru terbaca penyeberang kalau memanggil `headlight` (`lights.js`) |
 
 ## Berkas pendukung
 

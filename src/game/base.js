@@ -138,16 +138,22 @@ export class Base extends Phaser.Scene {
   move(person, points, speed, done) {
     const { sprite } = person;
     person.moving = true;
+    person.pace = speed;
+    person.lane = this.onRoad?.(points[0].x, points[0].y);
     points = keepRight(points);
+    const head = (a, b) => {
+      const [hx, hy] = ground(b.x - a.x, b.y - a.y), length = Math.hypot(hx, hy) || 1;
+      person.hx = hx / length;
+      person.hy = hy / length;
+    };
+    head(points[0], points[1]);
     const tweens = points.slice(1).map((p, n) => ({
       x: p.x, y: p.y,
       duration: Math.max(60, Phaser.Math.Distance.Between(points[n].x, points[n].y, p.x, p.y) * 11 / speed),
       // Arah dihitung tiap pembaruan: onStart pada rangkaian tween tidak selalu terpanggil.
       onUpdate: () => {
         this.face(person, p.x - points[n].x, p.y - points[n].y);
-        const [hx, hy] = ground(p.x - points[n].x, p.y - points[n].y), length = Math.hypot(hx, hy) || 1;
-        person.hx = hx / length;
-        person.hy = hy / length;
+        head(points[n], p);
         sprite.setDepth(sprite.y);
       },
     }));
@@ -197,7 +203,7 @@ export class Base extends Phaser.Scene {
     person.sprite.setOrigin(0.5, 94 / 100);
   }
 
-  // Etika jalan tiap frame: menahan langkah di belakang orang searah, menggeser gambar supaya tidak menumpuk.
+  // Etika jalan tiap frame: menunggu kendaraan sebelum menyeberang, menahan langkah di belakang orang searah, menggeser gambar supaya tidak menumpuk.
   queueUp(delta) {
     // Posisi yang terlihat = posisi jalur + geseran.
     const spots = this.people.filter(p => p.sprite.active)
@@ -206,10 +212,12 @@ export class Base extends Phaser.Scene {
       const p = me.p;
       if (p.moving && p.walk) {
         p.pass = Math.max(0, p.pass - delta);
-        const stop = !p.pass && blocked(me, spots);
+        const wait = this.trafficAhead?.(p.sprite.x, p.sprite.y, p.hx, p.hy / 2, p.pace, 0, p.lane) ?? false; // peta pasar induk tanpa kendaraan
+        const stop = !wait && !p.pass && !this.onRoad?.(p.sprite.x, p.sprite.y) && // di aspal tidak berhenti di belakang orang
+          blocked(me, spots);
         p.waited = stop ? p.waited + delta : 0;
         if (p.waited > PATIENCE_MS) p.pass = PASS_MS;
-        const hold = stop && !p.pass;
+        const hold = wait || (stop && !p.pass);
         if (hold !== p.held) {
           p.held = hold;
           p.walk[hold ? 'pause' : 'resume']();

@@ -1,5 +1,7 @@
 // Jalan seperti di pasar: menghindar ke samping, berpapasan di sisi kanan, dan menahan langkah di belakang orang searah.
 // Tanpa Phaser supaya bisa dites.
+import { ROAD } from './routes.js';
+
 export const GAP = 13, SPACE = 14, REACH = 12; // jarak mulai menahan, jarak nyaman, geser terjauh (px lantai)
 export const PATIENCE_MS = 350, PASS_MS = 900; // menahan selama ini, lalu menyelip
 
@@ -15,6 +17,28 @@ export function blocked(me, others) {
     if (far > GAP) return false;
     if (far < 3) return me.id > o.id; // menumpuk (misalnya baru muncul): yang lebih baru menunggu
     return (dx * me.hx + dy * me.hy) / far > 0.7;
+  });
+}
+
+// Menyeberang: tunggu di tepi selama ada kendaraan yang akan melintas sebelum sampai di seberang.
+const CURB = 0.45, CLEAR = 1.6; // jarak tepi tempat menunggu, jarak aman dari titik tengah kendaraan (ubin)
+const ROW_MS = 394, SLACK_MS = 600; // lama melangkahi satu lajur di kecepatan 1, waktu cadangan
+
+// me: { c, r, dr, pace, reach } (dr = bagian arah jalan yang memotong jalan raya, -1..1; reach = langkah satu frame, ubin;
+// lane = berangkat dari aspal, seperti kurir yang turun dari motornya).
+// vehicles: [{ c, r, v }] (v = ubin per ms ke arah timur).
+export function mustWait({ c, r, dr, pace, reach = 0, lane = false }, vehicles) {
+  if (Math.abs(dr) < 0.5) return false; // menyusuri trotoar
+  const lanes = dr > 0 ? ROAD : [...ROAD].reverse(), gap = row => (dr > 0 ? row - r : r - row - 1);
+  const next = lanes.findIndex(row => gap(row) > 0 && gap(row) <= Math.max(CURB, reach));
+  // Dari trotoar kedua lajur harus kosong dengan cadangan, lalu tidak berhenti lagi di tengah jalan.
+  if (next < 0 || (next && !lane)) return false;
+  return lanes.slice(next).some(row => {
+    const until = (gap(row) + 1) * ROW_MS / pace + (next ? 0 : SLACK_MS);
+    return vehicles.some(o => {
+      const now = o.c - c, later = now + o.v * until;
+      return Math.floor(o.r) === row && Math.min(now, later) < CLEAR && Math.max(now, later) > -CLEAR;
+    });
   });
 }
 

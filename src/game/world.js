@@ -323,6 +323,7 @@ export class World extends Base {
 
   update(time, delta) {
     this.moveCouriers(delta);
+    this.trackVehicles(delta);
     this.stallViews.forEach(v => { if (v.open && v.parts.length) this.spin(v, time); });
     this.rideAlong(delta);
     this.chat(delta);
