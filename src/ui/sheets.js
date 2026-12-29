@@ -29,9 +29,11 @@ const el = (tag, className, ...children) => {
 // Pos berpetugas tetap bekerja di level lamanya selama ditingkatkan.
 export const workNote = st => (st.pindah ? 'Tutup sampai selesai dipindahkan.' : !st.next ? 'Belum bisa dipakai.' : st.type === 'pangkalan' ? 'Tetap bekerja selama ditingkatkan.' : GOODS[st.type].aktif ? 'Petugas tetap bertugas, tetapi manfaat malam hari pos ini jeda sampai selesai.' : GOODS[st.type].facility ? 'Ditingkatkan sambil ditutup.' : 'Lapak tutup selama direnovasi.');
 
+const SHORTCUTS = [5, 10, 20, 50, 100]; // jumlah sekali ketuk saat belanja
+
 export const sheetsMethods = {
-  // Satu baris bahan: pintasan jumlah, kolom isian bebas, dan harga yang ikut berubah.
-  shopRow(box, key, shortcuts, price, buy) {
+  // Satu baris bahan: pintasan jumlah, kolom isian bebas (mulai dari start), dan harga yang ikut berubah.
+  shopRow(box, key, start, price, buy) {
     const item = ITEMS[key], row = document.createElement('div');
     row.className = 'shop';
     const name = document.createElement('span');
@@ -42,12 +44,12 @@ export const sheetsMethods = {
     const controls = document.createElement('span'), order = document.createElement('span');
     controls.className = 'shop-controls';
     order.className = 'shop-order';
-    shortcuts.forEach(n => this.button(controls, `+${n}`, () => buy(n)).setAttribute('aria-label', `Beli ${n} ${item.name}`));
+    SHORTCUTS.forEach(n => this.button(controls, `+${n}`, () => buy(n)).setAttribute('aria-label', `Beli ${n} ${item.name}`));
     const input = document.createElement('input');
     input.type = 'number';
     input.min = 1;
     input.max = 999;
-    input.value = this.qty[key] ?? shortcuts[0];
+    input.value = this.qty[key] ?? start;
     input.setAttribute('aria-label', `Jumlah ${item.name}`);
     order.append(input);
     const submit = this.button(order, '', () => buy(Number(input.value)), 'primary');
@@ -252,7 +254,7 @@ export const sheetsMethods = {
       const sold = Object.entries(ITEMS).filter(([key, item]) => item.vendor === sel.id && used.includes(key));
       if (!sold.length) box.append(el('p', 'wide small', 'Belum ada bangunanmu yang memakai bahan dari kios ini.'));
       if (marketOpen(s)) this.restockButton(box, sold.map(([key]) => key), (key, n) => wholesale(s, key) * n, (key, n) => buyMarket(s, key, n), 'Belanjaan masuk gudang.');
-      sold.forEach(([key, item]) => this.shopRow(box, key, [10, 30], n => wholesale(s, key) * n,
+      sold.forEach(([key, item]) => this.shopRow(box, key, 10, n => wholesale(s, key) * n,
         n => this.buyStock(key, n, wholesale(s, key) * n,
           () => this.act(buyMarket(s, key, n), `${n} ${item.name} masuk gudang.`, marketOpen(s) ? 'Uang tidak cukup.' : 'Kios sudah tutup.'))));
       return;
@@ -264,7 +266,7 @@ export const sheetsMethods = {
       this.restockButton(box, Object.keys(ITEMS), (key, n) => deliveryCost(s, key, n), (key, n) => orderDelivery(s, key, n), 'Kurir berangkat membawa belanjaan.');
       const used = neededItems(s);
       if (!used.length) box.append(el('p', 'wide small', 'Belum ada bangunan yang butuh bahan. Bangun lapak dulu.'));
-      Object.entries(ITEMS).filter(([key]) => used.includes(key)).forEach(([key, item]) => this.shopRow(box, key, [20, 50], n => deliveryCost(s, key, n),
+      Object.entries(ITEMS).filter(([key]) => used.includes(key)).forEach(([key, item]) => this.shopRow(box, key, 20, n => deliveryCost(s, key, n),
         n => this.buyStock(key, n, deliveryCost(s, key, n),
           () => this.act(orderDelivery(s, key, n), `Kurir berangkat membawa ${item.name}.`))));
       const days = subscriptionDays(s);
