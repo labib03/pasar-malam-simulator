@@ -140,7 +140,6 @@ export function settleTarget(s, night) {
 }
 
 // ---------- pencapaian ----------
-const nights = (s, key) => s.history.reduce((max, h) => Math.max(max, h[key]), 0);
 const level = (s, min) => s.stalls.filter(st => st && st.level >= min).length;
 const award = (id, name, coins, done, rank = 1) => ({ id, name, coins, done, rank });
 
@@ -150,12 +149,12 @@ export const AWARDS = [
   award('lapak20', 'Pasar penuh', 40, s => s.stalls.filter(isStall).length >= 20),
   award('jenis6', 'Enam rasa', 15, s => variety(s) >= 6),
   award('jenis12', 'Dua belas rasa', 40, s => variety(s) >= 12),
-  award('sold50', 'Malam 50 pembeli', 10, s => nights(s, 'sold') >= 50),
-  award('sold200', 'Malam 200 pembeli', 25, s => nights(s, 'sold') >= 200),
-  award('sold1000', 'Malam 1.000 pembeli', 80, s => nights(s, 'sold') >= 1000, 7),
-  award('omzet1', 'Omzet sejuta semalam', 15, s => nights(s, 'revenue') >= 1e6),
-  award('omzet10', 'Omzet sepuluh juta', 40, s => nights(s, 'revenue') >= 1e7),
-  award('omzet100', 'Omzet seratus juta', 100, s => nights(s, 'revenue') >= 1e8, 7),
+  award('sold50', 'Malam 50 pembeli', 10, s => s.rekor.sold >= 50),
+  award('sold200', 'Malam 200 pembeli', 25, s => s.rekor.sold >= 200),
+  award('sold1000', 'Malam 1.000 pembeli', 80, s => s.rekor.sold >= 1000, 7),
+  award('omzet1', 'Omzet sejuta semalam', 15, s => s.rekor.revenue >= 1e6),
+  award('omzet10', 'Omzet sepuluh juta', 40, s => s.rekor.revenue >= 1e7),
+  award('omzet100', 'Omzet seratus juta', 100, s => s.rekor.revenue >= 1e8, 7),
   award('blok2', 'Meluas', 10, s => s.blocks.filter(Boolean).length >= 2),
   award('blok4', 'Empat blok', 20, s => s.blocks.filter(Boolean).length >= 4),
   award('blok8', 'Delapan blok', 40, s => s.blocks.filter(Boolean).length >= 8),

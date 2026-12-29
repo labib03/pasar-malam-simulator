@@ -125,16 +125,8 @@ export const persistenceMethods = {
     location.reload();
   },
 
-  async showHistory() {
-    const s = this.state;
-    let history = s.history;
-    if (s.run) {
-      try {
-        const { nights } = await store.api(`/nights?run=${s.run}`);
-        if (nights.length) history = nights;
-      } catch {} // pakai catatan di simpanan
-    }
-    this.popup('Riwayat penjualan', historyView({ ...s, history }));
+  showHistory() {
+    this.popup('Riwayat penjualan', historyView(this.state));
   },
 
   exportSave() {

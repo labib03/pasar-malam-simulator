@@ -14,7 +14,7 @@ import { newScenario } from './scenario.js';
 import { DISPATCH } from './officers.js';
 import { GUESTS } from './guests.js';
 import { GRADES } from './legacy.js';
-import { TALLY, emptyDay, emptyNight } from './night.js';
+import { TALLY, emptyDay, emptyNight, recordOf } from './night.js';
 import { BLOCKS, BLOCK_SIZE, BH, BW, CITIES, LAYOUT, MOVE_BALAI, MOVE_REP, OLD_SIZE, PLOTS, WEATHER, cityOf, oldLotPrice } from './places.js';
 import { MAX_STAFF, TRAITS } from './staff.js';
 import { isStall } from './stalls.js';
@@ -69,7 +69,7 @@ export const newState = () => ({
   orders: [], night: emptyNight(), queue: 0, group: 1, lines: {}, traffic: {}, staff: [], help: null, minigame: { last: '', kenal: [] }, legacy: 0, festival: false, ending: null, autoStock: false,
   bersih: 100, warga: 70, lelah: 0, libur: false, promo: false, buzz: 0, izin: IZIN_DAYS, tarif: 'resmi', policy: Object.fromEntries(Object.keys(POLICIES).map(k => [k, false])),
   xp: 0, rank: 1, coins: 0, balai: 1, balaiWork: null, builders: 2, exam: false, examAfter: 0, eventsWon: 0, targets: 0, awards: [], decor: [], ikon: [], megah: [], skenario: null, pesanan: null, motorLv: 1, mobilLv: 0, motorWork: null, mobilWork: null,
-  city: 0, branches: [], saham: {}, recipes: {}, profits: [], ulasan: [], unggah: null, dukung: null, traktir: 0, grosir: { day: 0, qty: 0 }, debt: 0, incident: null, slow: null, history: [], today: emptyDay(250000), last: null,
+  city: 0, branches: [], saham: {}, recipes: {}, profits: [], ulasan: [], unggah: null, dukung: null, traktir: 0, grosir: { day: 0, qty: 0 }, debt: 0, incident: null, slow: null, history: [], rekor: recordOf([]), today: emptyDay(250000), last: null,
 });
 
 export function loadNight(n) {
@@ -206,6 +206,7 @@ export function load(json) { // teks JSON, atau objek yang sudah diurai (Worker:
     const rank = LEVELS.includes(s.rank) ? s.rank : Math.max(1, balai - 1);
     const whole = (v, fallback) => (num(v) ? Math.floor(v) : fallback);
     const ids = (list, known) => [...new Set(Array.isArray(list) ? list : [])].filter(id => known.some(k => k.id === id));
+    const past = (Array.isArray(s.history) ? s.history : []).filter(d => HISTORY_KEYS.every(k => num(d?.[k])) && CITIES[d.city]); // simpanan lama bisa lebih panjang
     return {
       ...fresh,
       xp: Math.min(whole(s.xp, xpFor((rank - 1) * 10)), xpFor(rank * 10)), rank, balai,
@@ -241,7 +242,8 @@ export function load(json) { // teks JSON, atau objek yang sudah diurai (Worker:
       profits: (Array.isArray(s.profits) ? s.profits : []).filter(Number.isFinite).slice(-7),
       incident: Object.hasOwn(INCIDENTS, s.incident?.type) && num(s.incident.until) ? loadIncident(s.incident) : null,
       slow: num(s.slow?.until) && num(s.slow?.factor) ? s.slow : null,
-      history: (Array.isArray(s.history) ? s.history : []).filter(d => HISTORY_KEYS.every(k => num(d?.[k])) && CITIES[d.city])
+      rekor: recordOf(past, { sold: num(s.rekor?.sold) ? s.rekor.sold : 0, revenue: num(s.rekor?.revenue) ? s.rekor.revenue : 0 }),
+      history: past
         .map(d => ({
           ...Object.fromEntries(HISTORY_KEYS.map(k => [k, d[k]])),
           // Catatan lama belum punya rincian ini; dibiarkan kosong, bukan diisi nol.

@@ -16,7 +16,7 @@ function fakeD1() {
       return { run: async () => ({ meta: { changes: Number(call('run').changes) } }), first: async () => call('get') ?? null, all: async () => ({ results: call('all') }) };
     },
   });
-  return { prepare, batch: async list => { for (const s of list) await s.run(); } };
+  return { prepare };
 }
 
 const SECRET = 'x'.repeat(32), CLIENT = 'tes.apps.googleusercontent.com';
@@ -75,7 +75,6 @@ test('worker: simpanan per akun, menolak yang basi atau palsu', async () => {
   assert.equal(await put({ ...s, savedAt: 1500 }, 0), 409, 'tab yang tidak tahu simpanan terbaru ditolak');
   const next = { ...s, day: 3, savedAt: 2000, history: [] };
   assert.equal(await put(next, 1000), 200);
-  assert.equal((await get('/nights?run=7')).nights.length, 1);
   assert.deepEqual((await get('/backups')).backups.map(b => b.day), [3, 2]);
   assert.equal((await get('/backup?run=7&day=2')).save.savedAt, 1000);
   assert.equal((await call('/backup?run=7&day=2', { cookie: other })).status, 404);

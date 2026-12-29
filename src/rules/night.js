@@ -100,6 +100,10 @@ export function nextBuzz(buzz, night) {
   return Math.round((buzz + tonight) * 50) / 100;
 }
 
+export const recordOf = (nights, { sold, revenue } = { sold: 0, revenue: 0 }) => ({
+  sold: Math.max(sold, ...nights.map(d => d.sold)), revenue: Math.max(revenue, ...nights.map(d => d.revenue)),
+});
+
 export const emptyDay = money => ({ start: money, supplies: 0, invest: 0, refund: 0, bills: 0, loan: 0, other: 0, sahamBeli: 0, sahamJual: 0 });
 
 // Saran dari angka malam itu, yang paling banyak merugikan disebut duluan.
@@ -254,6 +258,8 @@ export function closeNight(s, random, events, away = false) {
   report.tips = advice(report);
   report.awards = claimAwards(s).map(a => a.name);
   events.push(report);
+  // Malam terbaik disimpan terpisah: riwayat hanya beberapa malam, pencapaian memakai rekor sepanjang permainan.
+  s.rekor = recordOf([night], s.rekor);
   // Catatan penjualan harian, dipakai halaman Riwayat.
   s.history = [...s.history, {
     day: s.day, city: s.city, visitors: night.visitors, sold: night.sold, revenue: night.revenue, cost: night.cost,

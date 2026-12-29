@@ -233,6 +233,16 @@ test('riwayat penjualan tercatat, bertahan di save, dan data rusak dibuang', () 
   delete old.history[0].browsing;
   const loaded = r.load(JSON.stringify(old)).history[0];
   assert(!('spoiled' in loaded) && !('browsing' in loaded));
+  // Simpanan lama yang riwayatnya panjang: dipotong, tetapi malam terbaiknya tetap jadi rekor.
+  const long = structuredClone(s);
+  long.history = Array.from({ length: 90 }, (_, n) => ({ ...s.history[0], day: n + 1, sold: n ? 5 : 1200, revenue: n ? 20000 : 2e8 }));
+  delete long.rekor;
+  const cut = r.load(JSON.stringify(long));
+  assert.deepEqual(cut.history.map(d => d.day), Array.from({ length: r.HISTORY_DAYS }, (_, n) => 81 + n));
+  assert.deepEqual(cut.rekor, { sold: 1200, revenue: 2e8 });
+  assert.deepEqual(r.load(JSON.stringify(cut)), cut);
+  cut.rank = 7;
+  assert(r.claimAwards(cut).some(a => a.id === 'sold1000'), 'pencapaian dari malam yang sudah terpotong');
   s.history.push({ day: 'x' });
   assert.equal(r.load(JSON.stringify(s)).history.length, 2);
 });

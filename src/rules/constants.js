@@ -4,7 +4,7 @@ import { KHAS, SLOTS } from './khas.js';
 // Aturan game tanpa Phaser, supaya bisa dites dengan Node. Waktu dihitung dalam menit sejak 00.00.
 export const MORNING = 6 * 60, OPEN = 17 * 60, CLOSE = 23 * 60;
 
-export const HISTORY_DAYS = 90, HISTORY_KEYS = ['day', 'city', 'visitors', 'sold', 'revenue', 'cost', 'spent', 'soldOut', 'pricey', 'queued', 'rep', 'money'];
+export const HISTORY_DAYS = 10, HISTORY_KEYS = ['day', 'city', 'visitors', 'sold', 'revenue', 'cost', 'spent', 'soldOut', 'pricey', 'queued', 'rep', 'money'];
 
 export const MARKET_OPEN = 5 * 60, MARKET_CLOSE = 15 * 60, TRIP = 30, DELIVERY_MINUTES = 60, DELIVERY_FEE = 3000, DELIVERY_MARKUP = 1.05;
 

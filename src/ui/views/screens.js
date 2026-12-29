@@ -1,4 +1,5 @@
 // Layar tamat, ringkasan offline, dan panduan.
+import { HISTORY_DAYS } from '../../rules/constants.js';
 import { AWAY_HOURS, MS_PER_MINUTE } from '../../rules/offline.js';
 import { CITIES, cityOf } from '../../rules/places.js';
 import { rp } from '../dom.js';
@@ -28,7 +29,7 @@ export function awayView(away) {
   add('p', away.bought.qty ? `Kurir langganan membeli ${away.bought.qty} bahan seharga ${rp(away.bought.cost)}.`
     : away.subscribed ? 'Langganan jasa antar aktif; stok masih cukup.' : 'Stok tidak dibeli otomatis. Sewa jasa antar di menu "Belanja".', 'small');
   if (days) {
-    add('p', `${days} hari game ditutup (hari ke-${away.reports[0].day} sampai ${away.reports[days - 1].day}). Rinciannya ada di Riwayat.`, 'badge');
+    add('p', `${days} hari game ditutup (hari ke-${away.reports[0].day} sampai ${away.reports[days - 1].day}). ${days > HISTORY_DAYS ? `${HISTORY_DAYS} malam terakhirnya` : 'Rinciannya'} ada di Riwayat.`, 'badge');
     // Peristiwa yang sama cukup disebut sekali.
     [...new Set(away.reports.flatMap(r => r.notes))].slice(0, 6).forEach(t => add('p', t, 'small'));
   }

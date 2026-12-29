@@ -60,13 +60,8 @@ async function store(db, owner, s, base) {
       ON CONFLICT (owner, run, day) DO UPDATE SET saved_at = excluded.saved_at, data = excluded.data`)
     .bind(owner, s.run, s.day, s.savedAt, json, base).run();
   if (!meta.changes) return false;
-  await db.batch([
-    db.prepare('DELETE FROM saves WHERE owner = ?1 AND rowid NOT IN (SELECT rowid FROM saves WHERE owner = ?1 ORDER BY saved_at DESC LIMIT ?2)')
-      .bind(owner, KEEP_BACKUPS),
-    // Catatan malam tidak pernah dihapus, walau save hanya menyimpan 90 terakhir.
-    db.prepare(`INSERT OR IGNORE INTO nights (owner, run, day, data)
-        SELECT ?1, ?2, json_extract(value, '$.day'), value FROM json_each(?3, '$.history')`).bind(owner, s.run, json),
-  ]);
+  await db.prepare('DELETE FROM saves WHERE owner = ?1 AND rowid NOT IN (SELECT rowid FROM saves WHERE owner = ?1 ORDER BY saved_at DESC LIMIT ?2)')
+    .bind(owner, KEEP_BACKUPS).run();
   return true;
 }
 
@@ -100,7 +95,7 @@ async function api(request, env, getKeys) {
       const has = who => db.prepare('SELECT 1 FROM saves WHERE owner = ?1 LIMIT 1').bind(who).first();
       if (await has(owner)) {
         if (await has(sub)) return reply(409, { error: 'akun sudah punya simpanan' });
-        await db.batch(['saves', 'nights'].map(table => db.prepare(`UPDATE ${table} SET owner = ?2 WHERE owner = ?1`).bind(owner, sub)));
+        await db.prepare('UPDATE saves SET owner = ?2 WHERE owner = ?1').bind(owner, sub).run();
       }
     }
     return reply(200, { ok: true }, cookie(await makeSession(sub, env.SESSION_SECRET), SESSION_DAYS * 86400));
@@ -130,9 +125,6 @@ async function api(request, env, getKeys) {
   if (route === 'GET /api/backup' && digits(run) && digits(day)) {
     const save = await one('SELECT data FROM saves WHERE owner = ?1 AND run = ?2 AND day = ?3', Number(run), Number(day));
     return save ? reply(200, { save }) : reply(404, {});
-  }
-  if (route === 'GET /api/nights' && digits(run)) {
-    return reply(200, { nights: (await all('SELECT data FROM nights WHERE owner = ?1 AND run = ?2 ORDER BY day', Number(run))).map(r => JSON.parse(r.data)) });
   }
   return reply(404, {});
 }

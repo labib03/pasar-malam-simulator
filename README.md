@@ -22,7 +22,7 @@ Di versi lama (commit `7bd8b98`): **Kelola → Unduh cadangan**. Di versi online
 Simpanan yang masih ada di browser pada alamat yang sama dipindahkan otomatis saat pertama masuk, kalau akunnya belum punya simpanan.
 
 - Tamu: kuncinya cookie di browser itu (365 hari, diperpanjang tiap game dibuka). Data browser dihapus berarti pasarnya tidak bisa dibuka lagi. **Kelola → Simpan ke akun Google** memindahkannya ke akun yang belum punya pasar.
-- Cadangan: 15 hari game terakhir (Kelola → Cadangan harian). Catatan penjualan semua malam disimpan.
+- Cadangan: 15 hari game terakhir (Kelola → Cadangan harian). Riwayat penjualan: 10 malam terakhir, di dalam simpanan.
 - Pemain masih bisa mengubah simpanannya sendiri; server hanya memeriksa bentuknya.
 
 ## Progres saat game ditutup

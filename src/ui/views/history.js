@@ -1,112 +1,156 @@
-// Halaman Riwayat.
-import { GOODS, ITEMS } from '../../rules/constants.js';
+// Riwayat penjualan: sepuluh malam terakhir sebagai deretan tenda. Ketuk tenda untuk karcis malam itu,
+// ketuk jualan di rak untuk melihat perjalanannya dari malam ke malam.
+import { sfx } from '../../audio.js';
+import { GOODS, HISTORY_DAYS, ITEMS } from '../../rules/constants.js';
+import { WEEKDAYS, dateLabel, dateOf } from '../../rules/calendar.js';
+import { eventOn } from '../../rules/events.js';
 import { CITIES } from '../../rules/places.js';
 import { goodFrame, icon, rp } from '../dom.js';
 
-// Rekap penjualan dari hari-hari sebelumnya.
+const el = (tag, className, ...children) => {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  node.append(...children);
+  return node;
+};
+const count = n => n.toLocaleString('id-ID');
+const people = n => `${count(n)} orang`;
+const upset = v => (v.soldOut ?? 0) + (v.pricey ?? 0) + (v.queued ?? 0);
+
+// of = angka satu malam, atau satu jualan di malam itu. Laba per jualan tidak tercatat.
+const SHOWS = {
+  omzet: { name: 'Omzet', of: v => v.revenue, text: rp },
+  laba: { name: 'Laba', of: v => v.revenue - v.cost, text: rp, wholeOnly: true },
+  beli: { name: 'Terjual', of: v => v.sold, text: count },
+  kecewa: { name: 'Kecewa', of: upset, text: people },
+};
+const OUTCOMES = [['sold', 'Jadi beli', 'ok'], ['soldOut', 'Bahan habis', 'empty'], ['queued', 'Antre lama', 'wait'], ['pricey', 'Kemahalan', 'pricey'], ['browsing', 'Cuma lihat', 'look']];
+
 export function historyView(s) {
-  const el = (tag, className, ...children) => {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    node.append(...children);
-    return node;
+  const nights = s.history;
+  if (!nights.length) return el('p', '', 'Belum ada catatan. Tenda pertama berdiri setelah pasar malam pertamamu tutup.');
+
+  const view = { at: nights.length - 1, show: 'omzet', type: null, why: null };
+  const root = el('div', 'report riwayat');
+  const valueOf = d => { const v = view.type ? d.items[view.type] : d; return v ? Math.max(0, SHOWS[view.show].of(v)) : 0; };
+  const button = (className, onclick, ...children) => Object.assign(el('button', className, ...children), { type: 'button', onclick });
+  const change = patch => { sfx('tap'); Object.assign(view, patch); draw(); };
+
+  // ---------- pilihan ukuran ----------
+  const tabs = el('div', 'riwayat-tabs', ...Object.entries(SHOWS).map(([id, x]) => Object.assign(button('', () => change({ show: id }), x.name), { value: id })));
+  tabs.setAttribute('role', 'group');
+  tabs.setAttribute('aria-label', 'Yang ditampilkan');
+
+  // ---------- deretan tenda ----------
+  const when = el('span'), amount = el('strong'), versus = el('span'), usual = el('span'), average = el('div', 'tenda-rata');
+  const booths = nights.map((d, n) => {
+    const { weekday, date } = dateOf(d.day), tent = el('span', 'tenda-badan');
+    const node = button('tenda', () => n !== view.at && change({ at: n, why: null }), el('span', 'tenda-ruang', tent), el('small', '', WEEKDAYS[weekday].slice(0, 3)), el('b', '', String(date)));
+    if (eventOn(d.day)) node.classList.add('acara');
+    return { node, tent };
+  });
+  const row = el('div', 'tenda-baris', ...booths.map(b => b.node), average);
+  row.setAttribute('role', 'group');
+  row.setAttribute('aria-label', 'Pilih malam');
+  // Geser jari atau tetikus sepanjang deretan untuk menelusuri malam.
+  row.onpointermove = e => {
+    if (!e.buttons) return;
+    const n = booths.findIndex(b => b.node === document.elementFromPoint(e.clientX, e.clientY)?.closest('.tenda'));
+    if (n >= 0 && n !== view.at) change({ at: n, why: null });
   };
-  const days = s.history;
-  if (!days.length) return el('p', '', 'Belum ada catatan. Rekap muncul setelah pasar malam pertama tutup.');
+  row.onkeydown = e => {
+    const n = view.at + ({ ArrowLeft: -1, ArrowRight: 1 }[e.key] ?? 0);
+    if (n === view.at || !nights[n]) return;
+    e.preventDefault();
+    change({ at: n, why: null });
+    booths[n].node.focus();
+  };
+  const scene = el('section', 'lapak-malam', el('header', '', el('p', '', when, amount), el('p', '', versus, usual)), row);
 
-  const sum = key => days.reduce((total, d) => total + d[key], 0);
-  const best = days.reduce((a, d) => (d.revenue > a.revenue ? d : a));
-  const tile = (name, value, note) => el('div', 'tile', el('span', '', name), el('strong', '', value), el('small', '', note));
-  const tiles = el('div', 'tiles',
-    tile('Total omzet', rp(sum('revenue')), `${days.length} malam tercatat`),
-    tile('Rata-rata per malam', rp(Math.round(sum('revenue') / days.length)), `laba kotor ${rp(Math.round((sum('revenue') - sum('cost')) / days.length))}`),
-    tile('Malam terbaik', rp(best.revenue), `hari ke-${best.day}, ${CITIES[best.city].name}`),
-    tile('Total terjual', sum('sold').toLocaleString('id-ID'), `dari ${sum('visitors').toLocaleString('id-ID')} pengunjung`));
-
-  const recent = days.slice(-14), top = Math.max(1, ...recent.map(d => d.revenue));
-  const chart = el('div', 'bars', ...recent.map(d => {
-    const bar = el('span', 'bar-col', el('i', ''), el('small', '', String(d.day)));
-    bar.firstChild.style.height = `${Math.round((d.revenue / top) * 100)}%`;
-    bar.title = `Hari ${d.day}: ${rp(d.revenue)}`;
-    return bar;
-  }));
-  chart.setAttribute('role', 'img');
-  chart.setAttribute('aria-label', `Omzet ${recent.length} malam terakhir, tertinggi ${rp(top)}. Rinciannya ada di tabel.`);
-
-  const sales = {};
-  days.forEach(d => Object.entries(d.items).forEach(([type, v]) => {
-    sales[type] ??= { sold: 0, revenue: 0 };
-    sales[type].sold += v.sold;
-    sales[type].revenue += v.revenue;
-  }));
-  const table = (headers, rows) => {
-    const node = el('table', '');
-    const head = node.createTHead().insertRow();
-    headers.forEach(h => head.append(el('th', '', h)));
-    const body = node.createTBody();
-    rows.forEach(cells => {
-      const row = body.insertRow();
-      cells.forEach(c => row.insertCell().append(c));
+  function drawScene() {
+    const show = SHOWS[view.show], values = nights.map(valueOf), top = Math.max(1, ...values), mean = values.reduce((a, b) => a + b, 0) / values.length;
+    const now = values[view.at], before = values[view.at - 1];
+    [...tabs.children].forEach(b => {
+      b.setAttribute('aria-pressed', b.value === view.show);
+      b.disabled = !!view.type && !!SHOWS[b.value].wholeOnly;
     });
-    return node;
-  };
-  const panel = (title, ...children) => el('section', 'panel', el('h3', '', title), ...children);
+    booths.forEach(({ node, tent }, n) => {
+      tent.style.transform = `translateY(${(1 - values[n] / top) * 100}%)`;
+      node.classList.toggle('kosong', !values[n]);
+      node.setAttribute('aria-pressed', n === view.at);
+      node.setAttribute('aria-label', `${dateLabel(nights[n].day)}: ${show.name} ${show.text(values[n])}`);
+    });
+    when.textContent = `${dateLabel(nights[view.at].day)}${view.type ? `, ${GOODS[view.type].name}` : ''}`;
+    amount.textContent = show.text(now);
+    const p = before ? Math.round(((now - before) / before) * 100) : null;
+    versus.textContent = p === null ? '' : p ? `${p > 0 ? '▲' : '▼'} ${Math.abs(p)}% dari malam sebelumnya` : 'Sama dengan malam sebelumnya';
+    average.style.transform = `translateY(${-(mean / top) * 100}%)`;
+    usual.textContent = `Garis putus: rata-rata ${show.text(Math.round(mean))}`;
+    average.hidden = usual.hidden = nights.length < 2;
+  }
 
-  const REASONS = [['soldOut', 'Bahan habis'], ['pricey', 'Kemahalan'], ['queued', 'Antre terlalu lama'], ['browsing', 'Cuma lihat-lihat']];
-  const left = d => REASONS.reduce((n, [k]) => n + (d[k] ?? 0), 0);
-  const spoiledValue = list => list.reduce((n, x) => n + x.value, 0);
-
-  const everyone = Math.max(1, sum('visitors'));
-  const reasons = table(['Alasan pulang tanpa beli', 'Orang', 'Dari pengunjung'], REASONS.map(([k, name]) => {
-    const n = days.reduce((total, d) => total + (d[k] ?? 0), 0);
-    return [name, n.toLocaleString('id-ID'), `${Math.round((n / everyone) * 100)}%`];
-  }));
-
-  const waste = {};
-  days.forEach(d => (d.spoiled ?? []).forEach(x => {
-    waste[x.item] ??= { qty: 0, value: 0 };
-    waste[x.item].qty += x.qty;
-    waste[x.item].value += x.value;
-  }));
-  const wasteRows = Object.entries(waste);
-  const wasted = wasteRows.length
-    ? table(['Bahan', 'Basi', 'Kerugian'], wasteRows.map(([k, v]) => [el('span', 'stall', icon(`icon_${k}`, 24), ITEMS[k].name), String(v.qty), rp(v.value)]))
-    : el('p', '', 'Belum ada bahan yang basi.');
-
-  const dayDetail = (d, n) => {
-    const missed = d.soldOut + d.pricey + d.queued;
-    const basi = d.spoiled?.reduce((total, x) => total + x.qty, 0);
-    const node = el('details', 'day', el('summary', '', el('strong', '', `Hari ${d.day}, ${CITIES[d.city].name}`),
-      el('span', '', rp(d.revenue)), el('span', missed ? 'down' : '', `${missed} kecewa`), el('span', basi ? 'down' : '', basi === undefined ? '' : `${basi} basi`)));
-    node.open = !n;
-    const facts = el('dl', 'ledger');
-    const fact = (name, value) => facts.append(el('dt', '', name), el('dd', '', value));
-    fact('Pembeli', `${d.sold} dari ${d.visitors}`);
-    fact('Laba kotor', rp(d.revenue - d.cost));
-    fact('Pengeluaran', rp(d.spent));
-    fact('Uang akhir', rp(d.money));
-    fact('Reputasi', `★ ${d.rep}`);
-    node.append(facts);
-
-    node.append(el('h4', '', `Kenapa ${left(d)} orang pulang tanpa beli`), table(['Alasan', 'Orang'], REASONS.filter(([k]) => d[k] !== undefined).map(([k, name]) => [name, String(d[k])])));
-    const stalls = Object.entries(d.items).filter(([, v]) => v.soldOut || v.pricey || v.queued);
-    if (stalls.length) {
-      node.append(el('h4', '', 'Di lapak mana'), table(['Lapak', 'Habis', 'Mahal', 'Antre'],
-        stalls.map(([type, v]) => [GOODS[type].name, String(v.soldOut), String(v.pricey), String(v.queued)])));
+  // ---------- karcis malam terpilih ----------
+  const ticket = el('article', 'karcis');
+  function drawTicket() {
+    const d = nights[view.at], event = eventOn(d.day), outcomes = OUTCOMES.filter(([k]) => d[k]);
+    const reason = ([k, name, kind]) => {
+      const b = button('sebab', () => change({ why: view.why === k ? null : k }), el('i', kind), el('span', '', name), el('strong', '', count(d[k])));
+      b.setAttribute('aria-expanded', view.why === k);
+      const list = Object.entries(d.items).filter(([, v]) => v[k]).sort((a, b) => b[1][k] - a[1][k]);
+      return view.why !== k ? [b] : [b, el('p', 'sebab-rinci', list.length ? list.map(([type, v]) => `${GOODS[type].name} ${count(v[k])}`).join(', ') : 'Rincian per lapak tidak dicatat.')];
+    };
+    const stack = el('div', 'stack', ...outcomes.map(([k, , kind]) => { const part = el('span', kind); part.style.flexGrow = d[k]; return part; }));
+    stack.setAttribute('aria-hidden', 'true');
+    const ledger = el('dl', 'ledger');
+    [['Omzet', rp(d.revenue)], ['Modal bahan', `− ${rp(d.cost)}`], ['Laba kotor', rp(d.revenue - d.cost), 'total'], ['Keluar hari itu', rp(d.spent)], ['Uang saat tutup', rp(d.money)], ['Reputasi', `★ ${d.rep}`]]
+      .forEach(([name, value, kind = '']) => ledger.append(el('dt', kind, name), el('dd', kind, value)));
+    const spoiled = d.spoiled ?? [];
+    ticket.replaceChildren(
+      el('header', '', el('h3', '', dateLabel(d.day)), el('p', 'small', [`Hari ke-${d.day}`, CITIES[d.city].name, event?.name].filter(Boolean).join(' · '))),
+      ...(d.visitors ? [el('p', 'karcis-inti', el('strong', '', people(d.visitors)), ' datang, ', el('strong', '', count(d.sold)), ' jualan laku'), stack, el('div', 'sebab-daftar', ...outcomes.flatMap(reason))]
+        : [el('p', 'karcis-inti', 'Tidak ada pengunjung malam itu.')]),
+      el('hr'), ledger);
+    if (spoiled.length) {
+      ticket.append(el('p', 'basi', el('span', 'down', `Basi ${rp(spoiled.reduce((n, x) => n + x.value, 0))}`),
+        ...spoiled.map(x => { const chip = el('span', 'basi-bahan', icon(`icon_${x.item}`, 20), `${x.qty}`); chip.title = ITEMS[x.item].name; chip.setAttribute('aria-label', `${x.qty} ${ITEMS[x.item].name}`); return chip; })));
     }
-    node.append(el('h4', '', 'Stok basi'));
-    if (!d.spoiled) node.append(el('p', '', 'Rincian hari ini belum tercatat.'));
-    else if (!d.spoiled.length) node.append(el('p', '', 'Tidak ada yang basi.'));
-    else node.append(table(['Bahan', 'Jumlah', 'Kerugian'], d.spoiled.map(x => [ITEMS[x.item].name, String(x.qty), rp(x.value)])),
-      el('p', 'down', `Total kerugian ${rp(spoiledValue(d.spoiled))}`));
-    if (d.tips.length) node.append(el('h4', '', 'Catatan dan saran'), el('ul', 'tips', ...d.tips.map(t => el('li', '', t))));
-    return node;
-  };
+    if (d.tips.length) ticket.append(el('details', '', el('summary', '', `Catatan malam itu (${d.tips.length})`), el('ul', 'tips', ...d.tips.map(t => el('li', '', t)))));
+  }
 
-  return el('div', 'report', tiles,
-    panel(`Omzet ${recent.length} malam terakhir (tertinggi ${rp(top)})`, chart),
-    panel('Jualan terlaris', table(['Lapak', 'Terjual', 'Omzet'], Object.entries(sales).sort((a, b) => b[1].revenue - a[1].revenue)
-      .map(([type, v]) => [el('span', 'stall', icon(goodFrame(type), 24), GOODS[type].name), String(v.sold), rp(v.revenue)]))),
-    el('div', 'columns', panel('Kenapa pelanggan pulang (semua hari)', reasons), panel('Stok basi (semua hari)', wasted)),
-    panel('Catatan per hari (ketuk untuk rincian)', ...[...days].reverse().map(dayDetail)));
+  // ---------- rak jualan ----------
+  const total = {};
+  nights.forEach(d => Object.entries(d.items).forEach(([type, v]) => {
+    const t = (total[type] ??= { sold: 0, revenue: 0, upset: 0 });
+    t.sold += v.sold;
+    t.revenue += v.revenue;
+    t.upset += upset(v);
+  }));
+  const goods = Object.entries(total).sort((a, b) => b[1].revenue - a[1].revenue);
+  const shelf = goods.map(([type, v]) => {
+    const fill = el('i', 'rak-isi');
+    fill.style.transform = `scaleX(${v.revenue / Math.max(1, goods[0][1].revenue)})`;
+    const node = button('rak-baris', () => change(view.type === type ? { type: null } : { type, show: SHOWS[view.show].wholeOnly ? 'omzet' : view.show }),
+      fill, icon(goodFrame(type), 30), el('span', '', GOODS[type].name, el('small', '', `${count(v.sold)} laku${v.upset ? `, ${count(v.upset)} kecewa` : ''}`)), el('strong', '', rp(v.revenue)));
+    return { type, node };
+  });
+  const all = button('rak-semua', () => change({ type: null }), 'Tampilkan semua lapak');
+  const rack = el('section', 'rak', el('h3', '', 'Rak jualan'), el('p', 'small', 'Ketuk satu jualan untuk melihat naik turunnya di deretan tenda.'), ...shelf.map(x => x.node), all);
+
+  // ---------- pembuka ----------
+  const best = nights.reduce((a, d, n) => (d.revenue > nights[a].revenue ? n : a), 0), sum = nights.reduce((n, d) => n + d.revenue, 0);
+  const intro = el('p', 'riwayat-buka', el('strong', '', rp(sum)), ` dari ${nights.length} malam terakhir. Malam terbaik `,
+    button('tautan', () => change({ at: best, show: 'omzet', type: null, why: null }), dateLabel(nights[best].day)),
+    s.rekor.revenue > nights[best].revenue ? `; rekormu ${rp(s.rekor.revenue)} semalam.` : ', sekaligus rekormu.');
+
+  function draw() {
+    drawScene();
+    drawTicket();
+    shelf.forEach(({ type, node }) => node.setAttribute('aria-pressed', type === view.type));
+    all.hidden = !view.type;
+  }
+  draw();
+  root.append(intro, tabs, scene, el('div', 'riwayat-bawah', ticket, rack));
+  const notes = [nights.some(d => eventOn(d.day)) && 'Atap hijau: malam ada acara.', nights.length === HISTORY_DAYS && `Hanya ${HISTORY_DAYS} malam terakhir yang disimpan.`].filter(Boolean);
+  if (notes.length) root.append(el('p', 'small riwayat-kaki', notes.join(' ')));
+  return root;
 }
