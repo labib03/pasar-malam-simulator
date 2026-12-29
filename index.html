@@ -161,6 +161,13 @@
     <form method="dialog"><button value="" autofocus>Batal</button><button value="ya" class="primary">Ya, bayar</button></form>
   </dialog>
 
+  <dialog id="minigame" class="card" aria-labelledby="game-title">
+    <h2 id="game-title"></h2>
+    <p id="game-hint" aria-live="polite"></p>
+    <div id="game-stage"></div>
+    <div id="game-controls"></div>
+  </dialog>
+
   <script type="module" src="/src/main.js"></script>
   <!-- Hanya untuk file sumber; dibuang saat build. -->
   <script data-dev>

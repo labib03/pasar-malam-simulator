@@ -8,10 +8,6 @@ import { GOODS, isRide } from '../rules/constants.js';
 import { INCIDENTS } from '../rules/incidents.js';
 import { ui } from '../ui/core.js';
 
-// Urutan baris di src/assets/cast.png (lihat CAST di art/clay/scene.js).
-export const CAST = ['jual0', 'jual1', 'jual2', 'jual3', 'pengamen', 'kreator', 'turis', 'hajatan', 'medis', 'teknisi', 'damkar', 'maling', 'satpam', 'bersih', 'manajer', 'badut', 'minum'];
-export const CAST_FRAME = [64, 100, 32, 94];
-
 // Di lorong depan blok pertama, tidak tertutup gapura; dan jalur masuknya dari trotoar.
 export const SPOT = [9, BH - 0.5], ENTRY = [[14, ROAD[0] - 0.4], [11, ROAD[0] - 0.4], [11, BH - 0.5]];
 const at = ([c, r]) => iso(c, r);
@@ -24,12 +20,13 @@ const RESPONDER = {
 };
 
 const LABELS = {
+  tantangan: '★  Tantangan juragan',
   rombongan: '★  Rombongan wisata', kreator: '★  Pembuat video', pengamen: '♪  Pengamen', borongan: '★  Pesanan borongan',
   anak: '?  Anak terpisah', copet: '!  Copet', preman: '!  Preman', razia: '!  Razia izin', warga: '!  Warga protes',
   pingsan: '!  Ada yang pingsan', air: '!  Air mati', macet: '!  Wahana macet', palsu: '!  Uang palsu',
   kebakaran: '!  Kebakaran', korsleting: '⚡ Kabel panas', antrean: '!  Antrean mengular',
 };
-const GOOD = ['rombongan', 'kreator', 'pengamen', 'borongan'];
+const GOOD = ['tantangan', 'rombongan', 'kreator', 'pengamen', 'borongan'];
 const CHANCES = Object.values(KHAS).map(city => city.chance[0]);
 for (const { chance, trouble } of Object.values(KHAS)) {
   LABELS[chance[0]] = `★  ${chance[1]}`;
@@ -38,6 +35,7 @@ for (const { chance, trouble } of Object.values(KHAS)) {
 }
 // Wajah di atas label, supaya pelakunya tetap dikenali walau tertutup wahana.
 const FACES = {
+  tantangan: 'cast_badut_4',
   rombongan: 'cast_turis_4', kreator: 'cast_kreator_4', pengamen: 'cast_pengamen_4', borongan: 'cast_hajatan_4', copet: 'cast_maling_4',
   preman: 'npc_preman', razia: 'npc_satpol', warga: 'npc_warga', anak: 'walker3_4', pingsan: 'walker4_4', palsu: 'walker7_4',
 };
@@ -127,7 +125,8 @@ export const sceneMethods = {
         };
         this.idle(p.sprite, 1100, flash);
       });
-    } else if (type === 'borongan' || CHANCES.includes(type)) add('cast_hajatan_', 0, 0, 1.3, p => this.face(p, 1, -1));
+    } else if (type === 'tantangan') add('cast_badut_', 0, 0, 1.3, p => this.face(p, 1, 1));
+    else if (type === 'borongan' || CHANCES.includes(type)) add('cast_hajatan_', 0, 0, 1.3, p => this.face(p, 1, -1));
     else if (type === 'pingsan') {
       add('walker4_', 0, 0, 3, p => p.sprite.setAngle(90).setPosition(p.sprite.x, p.sprite.y - 12));
       add('walker1_', -40, 8, 1.4, look(700), 400);

@@ -11,6 +11,7 @@ import { parkingCrowd } from './parking.js';
 import { promoBoost } from './officers.js';
 import { decorBonus, rankBonus } from './progress.js';
 import { buyChance, clockOf, deliver, wholesale } from './economy.js';
+import { pickGame } from './minigames.js';
 import { INCIDENTS, INCIDENT_MINUTES, pickIncident, planNight, resolve } from './incidents.js';
 import { GUESTS, LURE_CROWD, arrivingGuest } from './guests.js';
 import { closeNight, tally } from './night.js';
@@ -134,6 +135,7 @@ export function tick(s, minutes, random = Math.random, away = false) {
     if (type) {
       s.night.seen.push(type);
       s.incident = { type, until: s.time + INCIDENT_MINUTES };
+      if (type === 'tantangan') s.incident.game = s.minigame.last = pickGame(s, random);
       sendGuard(s);
       events.push({ kind: 'incident', type });
     }

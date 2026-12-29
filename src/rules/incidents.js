@@ -3,6 +3,7 @@ import { KHAS } from './khas.js';
 import { IZIN_DAYS, overload, permitCost, permitDays } from './conditions.js';
 import { CLOSE, GOODS, clamp, isRide } from './constants.js';
 import { pay, wholesale } from './economy.js';
+import { CHALLENGE_ODDS, GAMES, PRIZES, gameOf, gradeOf } from './minigames.js';
 import { tally } from './night.js';
 import { facilityLevel, has, isStall, stallCount } from './stalls.js';
 
@@ -28,6 +29,7 @@ export function planNight(random) {
 
 // Kejadian untuk satu jadwal: sesuai jenisnya, tidak mengulang yang sudah terjadi malam ini.
 export function pickIncident(s, chance, random) {
+  if (chance && !s.night.seen.includes('tantangan') && random() < CHALLENGE_ODDS) return 'tantangan';
   const open = Object.keys(INCIDENTS).filter(k => !s.night.seen.includes(k) && (INCIDENTS[k].when?.(s) ?? true));
   const wanted = open.filter(k => !!INCIDENTS[k].chance === chance);
   const pool = wanted.length ? wanted : open;
@@ -35,6 +37,13 @@ export function pickIncident(s, chance, random) {
 }
 
 export const INCIDENTS = {
+  // Undiannya sendiri di pickIncident; permainannya di incident.game (minigames.js).
+  tantangan: { chance: true, title: 'Badut pasar menantang juragan', when: () => false, options: s => (s.incident?.played
+    ? [{ id: 'hibur', label: 'Ambil hadiah hiburan', cost: 0, rep: 0, ...PRIZES[0], last: true }]
+    : [
+      { id: 'main', label: `Main ${GAMES[gameOf(s)]?.name ?? 'mini game'}`, cost: 0, rep: 0, play: true },
+      { id: 'lewat', label: 'Lewati, sedang sibuk', cost: 0, rep: 0, text: 'Badutnya menghibur pengunjung lain.', last: true },
+    ]) },
   // ---------- peluang ----------
   rombongan: { chance: true, title: 'Rombongan bus wisata mampir', options: s => [
     { id: 'sewa', label: 'Sewa tenaga tambahan', cost: 40000 * (s.city + 1), rep: 0, slow: 1.6, help: { speed: 0.7 }, text: 'Rombongan terlayani cepat dan pasar penuh sejam.' },
@@ -144,8 +153,12 @@ export function resolve(s, id, random = Math.random) {
   if (!s.incident) return null;
   const options = INCIDENTS[s.incident.type].options(s);
   let choice = options.find(o => o.id === id);
-  if (!choice || (choice.order && !sellBulk(s, choice.order)) || !(choice.cost === 0 || pay(s, choice.cost, 'bills'))) return null;
+  if (!choice || choice.play || (choice.order && !sellBulk(s, choice.order)) || !(choice.cost === 0 || pay(s, choice.cost, 'bills'))) return null;
   if (choice.odds && random() >= choice.odds) choice = { ...choice, rep: 0, hot: undefined, text: choice.failText };
+  return settle(s, choice);
+}
+
+function settle(s, choice) {
   if (choice.hot !== undefined) s.night.hot = choice.hot;
   if (choice.fix !== undefined) s.stalls[choice.fix].kondisi = 80;
   if (choice.stock) s.stock[choice.stock.item] += choice.stock.qty;
@@ -153,11 +166,26 @@ export function resolve(s, id, random = Math.random) {
   s.rep = Math.min(5, Math.max(1, s.rep + choice.rep));
   if (choice.slow !== undefined) s.slow = { until: choice.until ?? s.time + 60, factor: choice.slow };
   s.warga = clamp(s.warga + (choice.warga ?? 0));
+  s.coins += choice.coins ?? 0;
   if (choice.help) s.help = { until: s.time + 60, ...choice.help };
   if (choice.izin) s.izin = s.day - 1 + IZIN_DAYS;
   s.night.log = [...s.night.log, choice.text].slice(-6);
   s.incident = null;
   return choice;
+}
+
+// Hasil mini game. Kejadian masalah hanya selesai kalau berhasil; kalau gagal, pilihan biasanya masih ada.
+export function finishGame(s, points) {
+  const game = GAMES[gameOf(s)];
+  if (!game || !s.incident.played) return null;
+  if (!game.incident) return settle(s, { id: 'main', rep: 0, ...PRIZES[gradeOf(points)] });
+  return points >= 1 ? settle(s, { id: 'mandiri', rep: 0, text: game.win }) : null;
+}
+
+for (const { incident, own } of Object.values(GAMES)) {
+  if (!incident) continue;
+  const usual = INCIDENTS[incident].options;
+  INCIDENTS[incident].options = s => [...(s.incident?.played ? [] : [{ id: 'mandiri', label: own, cost: 0, rep: 0, play: true }]), ...usual(s)];
 }
 
 // Dua kejadian khas tiap kota (khas.js): peluang memborong bahan makanan berat, dan gangguan cuaca atau keramaian.

@@ -46,6 +46,7 @@ Disepakati 28 Desember 2026. Dikerjakan bertahap; tiap tahap dicoba dulu sebelum
 ## Kejadian malam dan penambah pembeli
 
 - 1–3 kejadian per malam mulai hari ke-3 (minimal 2 lapak); dua atau lebih selalu memuat satu peluang. Pilihan terakhir selalu gratis dan berlaku bila tidak dijawab dalam 60 menit game.
+- Mini game: jadwal peluang berpeluang 60% menjadi tantangan berhadiah (rata-rata dua malam sekali, paling banyak sekali semalam, tidak mengulang permainan terakhir). Hadiahnya keramaian sejam +5/10/20/30% menurut skor (batas 0,4 / 0,7 / 1) dan 1 Koin Lentera hanya untuk skor sempurna; tanpa uang, biaya, hukuman, atau hitung mundur. Satu percobaan per kejadian, dicatat saat mulai. Kesulitan naik per kota. Lima masalah (anak, copet, listrik, uang palsu, kebakaran) bisa ditangani sendiri: berhasil berarti selesai gratis tanpa bonus, gagal berarti kembali ke pilihan biasa.
 - Promo malam ini: harga dipotong 15%, pengunjung +25%, peluang beli tetap dari harga pasang. Sasaran: laba kira-kira setara, penjualan dan EXP lebih banyak.
 - Kabar mulut ke mulut: −1..1, mengubah pengunjung paling banyak ±12%.
 - Tamu istimewa: hanya untuk pasar yang dirawat, tiap jenis sekali semalam (VIP pangkat 5 di luar itu). Sasaran: tambahan laba sekitar 10% pada pasar prima.

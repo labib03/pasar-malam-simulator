@@ -32,3 +32,4 @@ export * from './pesanan.js';
 export * from './ponsel.js';
 export * from './grup.js';
 export * from './pasar.js';
+export * from './minigames.js';

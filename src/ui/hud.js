@@ -148,7 +148,7 @@ export const hudMethods = {
     const exam = s.rank < 10 && atCap(s) && !s.exam;
     const offer = !open && !s.libur && !s.pesanan ? orderOffer(s) : null, order = s.pesanan;
     const have = order ? s.stock[GOODS[order.type].item] : 0;
-    const shown = JSON.stringify([empty, s.incident?.type, expiring && permitCost(s), kios.map(k => [k.plot, k.st.tenant?.id]), exam, offer, order, have, open]);
+    const shown = JSON.stringify([empty, s.incident?.type, s.incident?.played, expiring && permitCost(s), kios.map(k => [k.plot, k.st.tenant?.id]), exam, offer, order, have, open]);
     if (shown === this.shownAlerts) return;
     this.shownAlerts = shown;
     $('alerts').replaceChildren();
@@ -159,6 +159,7 @@ export const hudMethods = {
       head.textContent = `${info.chance ? 'Peluang: ' : ''}${info.title}`;
       card.append(head);
       info.options(s).forEach(o => this.button(card, `${o.label}${o.cost ? ` (${rp(o.cost)})` : ''}`, () => {
+        if (o.play) return this.playGame();
         const type = s.incident.type, done = resolve(s, o.id);
         if (done) this.world.answer?.(type, o.id);
         this.act(!!done, done?.text);

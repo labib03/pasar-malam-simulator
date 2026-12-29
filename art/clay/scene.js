@@ -206,7 +206,7 @@ if (SET.startsWith('wear_')) {
   LOOKS.forEach((look, n) => [Math.PI / 2 - 0.12, Math.PI + 0.12].forEach((ry, d) => [0, 1, 2, 3, 4].forEach(step =>
     item(`${SET}_${String(n * 10 + d * 5 + step).padStart(2, '0')}`, () => person({ ...outfit(look, n), step: step === 4 ? undefined : step, ry }), [12, 5], [64, 100, 32, 94]))));
 } else if (SET === 'cast') {
-  // Pelaku adegan dan penjual yang berjalan. Urutan CAST dipakai src/game/scenes.js.
+  // Pelaku adegan dan penjual yang berjalan. Urutan CAST dipakai src/game/cast.js.
   const prop = (build) => c => build(c);
   const bag = (color, cross) => prop(c => {
     box(c, 0.34, 0.26, 0.18, color, -0.45, 0.42, 0.14, 0.05);

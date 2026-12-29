@@ -56,7 +56,7 @@ export const ui = {
 
   // Jam berhenti saat dijeda, laporan terbuka, atau tab disembunyikan.
   beat(ms) {
-    if (!this.speed || document.hidden || $('popup').open || $('confirm').open) return;
+    if (!this.speed || document.hidden || $('popup').open || $('confirm').open || $('minigame').open) return;
     this.carry += (ms / MS_PER_MINUTE) * this.speed;
     const minutes = Math.floor(this.carry);
     if (!minutes) return;

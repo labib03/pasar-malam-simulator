@@ -8,7 +8,8 @@ import { careerMethods } from './career.js';
 import { inboxMethods } from './inbox.js';
 import { leaseMethods } from './lease.js';
 import { bursaMethods } from './bursa.js';
+import { minigameMethods } from './minigame.js';
 import { ui } from './core.js';
 
-Object.assign(ui, persistenceMethods, hudMethods, sheetsMethods, panelsMethods, careerMethods, inboxMethods, leaseMethods, bursaMethods);
+Object.assign(ui, persistenceMethods, hudMethods, sheetsMethods, panelsMethods, careerMethods, inboxMethods, leaseMethods, bursaMethods, minigameMethods);
 export { ui };

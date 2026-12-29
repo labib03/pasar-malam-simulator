@@ -1669,3 +1669,110 @@ test('grosir: diskon terbatas; pasar sebelah menekan kerelaan bayar dan saran ha
   const calm = days.find(d => !r.rivalOn(d) && !r.marketEventOn(d));
   assert.ok(r.bestPrice({ ...s, day }, s.stalls[0]) < r.bestPrice({ ...s, day: calm }, s.stalls[0]));
 });
+
+const challenge = (game = 'kaleng') => Object.assign(r.newState(), { time: 1100, incident: { type: 'tantangan', until: 1160, game } });
+
+test('mini game: rata-rata dua malam sekali, sekali semalam, tidak berulang, dan butuh lapaknya', () => {
+  let seed = 0.37, nights = 0, last = '';
+  const random = () => (seed = (seed * 9301 + 0.49297) % 1), seen = new Set();
+  const s = dayOfStalls(['esteh', 'martabak']);
+  for (let n = 0; n < 600; n++) {
+    s.night.seen = [];
+    const got = r.planNight(random).filter(p => {
+      const type = r.pickIncident(s, p.chance, random);
+      if (type) s.night.seen.push(type);
+      return type === 'tantangan';
+    });
+    assert(got.length <= 1);
+    if (!got.length) continue;
+    nights++;
+    const game = s.minigame.last = r.pickGame(s, random);
+    assert.notEqual(game, last);
+    seen.add(last = game);
+  }
+  assert(nights > 240 && nights < 360, String(nights));
+  assert(seen.has('martabak') && seen.has('kaleng') && !seen.has('sate') && !seen.has('bianglala'));
+});
+
+test('mini game: hadiah menurut nilai, satu percobaan, terputus tetap dapat hiburan', () => {
+  assert.deepEqual([0, 0.39, 0.4, 0.7, 0.99, 1].map(r.gradeOf), [0, 0, 1, 2, 2, 3]);
+  for (const [points, factor, coins] of [[0, 1.05, 0], [0.5, 1.1, 0], [0.99, 1.2, 0], [1, 1.3, 1]]) {
+    const s = challenge(), { money, rep } = s;
+    assert.equal(r.finishGame(s, points), null, 'belum dimulai');
+    assert.equal(r.resolve(s, 'main'), null, 'tombol main bukan jawaban');
+    assert(r.startGame(s) && !r.startGame(s));
+    assert(r.finishGame(s, points));
+    assert.deepEqual([s.slow, s.coins, s.money, s.rep, s.incident], [{ until: 1160, factor }, coins, money, rep, null]);
+    assert.equal(r.finishGame(s, 1), null, 'hadiah tidak bisa diambil dua kali');
+  }
+  const cut = challenge();
+  r.startGame(cut);
+  const back = r.load(JSON.stringify(cut));
+  assert(!r.startGame(back), 'memuat ulang tidak memberi percobaan kedua');
+  r.tick(back, 60);
+  assert.equal(back.slow.factor, 1.05);
+  const skipped = challenge();
+  r.resolve(skipped, 'lewat');
+  assert.deepEqual([skipped.slow, skipped.rep], [null, 3]);
+});
+
+test('mini game: masalah selesai gratis bila berhasil, pilihan biasa tersisa bila gagal', () => {
+  for (const [id, game] of Object.entries(r.GAMES).filter(([, g]) => g.incident)) {
+    const make = () => Object.assign(r.newState(), { time: 1100, incident: { type: game.incident, until: 1160 } });
+    const s = make(), { money, coins, rep } = s;
+    assert.equal(r.gameOf(s), id);
+    assert(r.INCIDENTS[game.incident].options(s).some(o => o.play));
+    r.startGame(s);
+    assert.equal(r.finishGame(s, 0), null);
+    const left = r.INCIDENTS[game.incident].options(s);
+    assert(s.incident && left.length && !left.some(o => o.play));
+    const won = make();
+    r.startGame(won);
+    assert.equal(r.finishGame(won, 1).text, game.win);
+    assert.deepEqual([won.incident, won.money, won.coins, won.rep, won.slow], [null, money, coins, rep, null]);
+  }
+});
+
+test('mini game: simpanan utuh, yang rusak dibuang', () => {
+  const s = challenge('gelas');
+  s.minigame = { last: 'gelas', kenal: ['kaleng', 'anak'] };
+  r.startGame(s);
+  assert.deepEqual(r.load(JSON.stringify(s)), s);
+  const { minigame, ...old } = r.newState();
+  assert.deepEqual(r.load(JSON.stringify(old)).minigame, { last: '', kenal: [] });
+  assert.equal(r.load(JSON.stringify(challenge('toString'))).incident, null);
+  assert.deepEqual(r.load(JSON.stringify({ ...s, minigame: { last: 'x', kenal: ['toString', 3, 'kaleng', 'kaleng'] } })).minigame, { last: '', kenal: ['kaleng'] });
+});
+
+test('mini game: kaleng, kembalian, lorong, dan kabel', () => {
+  const cans = [4, 3, 2, 1].flatMap((n, row) => Array.from({ length: n }, (_, col) => ({ row, col, up: true })));
+  const hit = (...cols) => { cans.forEach(c => { if (!c.row && cols.includes(c.col)) c.up = false; }); return r.topple(cans).filter(c => c.up).length; };
+  assert.equal(hit(0, 1), 3);
+  assert.equal(hit(2, 3), 0, 'dua lemparan tepat cukup untuk skor sempurna');
+  assert.deepEqual([500, 1500, 38500, 50000].map(r.fewestNotes), [1, 2, 6, 1]);
+  assert.equal(r.ladderExit([0, 1, 0], 0), 2);
+  assert.equal(r.ladderExit([3], 0), 0);
+  let seed = 0.21;
+  const random = () => (seed = (seed * 9301 + 0.49297) % 1);
+  const step = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+  for (let n = 0; n < 200; n++) {
+    const p = r.makeCables(random, 0);
+    assert(!r.flow(p).done);
+    // Telusuri semua jalur dari colokan; papan yang diputar menurut jalur itu harus menyala dalam jatah putaran.
+    const solve = (col, row, enter, left, path) => {
+      if (col === r.CABLE_COLS && row === p.to) {
+        const tiles = p.tiles.map((t, at) => (path.has(at) ? { ...t, rot: path.get(at) } : t));
+        return r.flow({ ...p, tiles }).done;
+      }
+      const at = row * r.CABLE_COLS + col, t = p.tiles[at];
+      if (col < 0 || col >= r.CABLE_COLS || row < 0 || row >= r.CABLE_ROWS || path.has(at)) return false;
+      return [0, 1, 2, 3].some(k => {
+        const rot = (t.rot + k) % 4, open = t.bend ? [rot, (rot + 1) % 4] : [rot % 2, (rot % 2) + 2];
+        if (k > left || !open.includes(enter)) return false;
+        const out = open.find(d => d !== enter);
+        return solve(col + step[out][0], row + step[out][1], (out + 2) % 4, left - k, new Map([...path, [at, rot]]));
+      });
+    };
+    assert(solve(0, p.from, 3, p.turns, new Map()), 'papan kabel harus bisa diselesaikan');
+  }
+});

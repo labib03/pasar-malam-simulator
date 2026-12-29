@@ -8,7 +8,7 @@ import { $ } from '../ui/dom.js';
 import { progress } from '../ui/loader.js';
 import { FRAMES, SHEETS } from '../assets/frames.js';
 import { FONT, corners, still } from './iso.js';
-import { CAST, CAST_FRAME } from './scenes.js';
+import { CAST, CAST_FRAME } from './cast.js';
 import CAST_SHEET from '../assets/cast.png';
 import SELLER_SHEET from '../assets/penjual.png';
 import { SELLER_FRAME } from './crew.js';

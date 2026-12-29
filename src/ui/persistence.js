@@ -77,7 +77,7 @@ export const persistenceMethods = {
     this.checkWin();
   },
 
-  // Tab disembunyikan: simpan. Tab dibuka lagi: kejar waktu yang terlewat.
+  // Tab disembunyikan: simpan. Tab dibuka lagi: kejar waktu yang terlewat, kecuali sedang bermain mini game (jam berhenti).
   visibility() {
     if (document.hidden) {
       this.save();
@@ -86,7 +86,7 @@ export const persistenceMethods = {
       return;
     }
     if (this.stale) return location.reload();
-    const ms = this.hiddenAt ? Date.now() - this.hiddenAt : 0;
+    const ms = this.hiddenAt && !$('minigame').open ? Date.now() - this.hiddenAt : 0;
     this.hiddenAt = 0;
     const away = this.world && this.catchUp(ms);
     if (!away) return;

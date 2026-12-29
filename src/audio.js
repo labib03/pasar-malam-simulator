@@ -51,6 +51,9 @@ function burst(type, freq, { at = 0, length, level, filter = 900, attack = 0.02,
   osc.start(t);
   osc.stop(t + length);
 }
+// Satu nada, untuk mini game Irama Pengamen.
+export const tone = freq => { if (audible()) burst('triangle', freq, { length: 0.45, level: 0.16, filter: 2200, attack: 0.01 }); };
+
 const audible = () => !muted && audio.state === 'running' && volume.sfx > 0 && !document.hidden;
 
 // Mesin dibuat sebagai deretan letupan: tiap letupan getaran knalpot yang cepat mati ditambah desis,

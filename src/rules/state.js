@@ -8,6 +8,7 @@ import { need } from './events.js';
 import { INCIDENTS } from './incidents.js';
 import { loadPost, loadReviews } from './ponsel.js';
 import { LANDMARKS } from './landmarks.js';
+import { PRIZE_GAMES, loadMinigame } from './minigames.js';
 import { newScenario } from './scenario.js';
 import { DISPATCH } from './officers.js';
 import { GUESTS } from './guests.js';
@@ -64,7 +65,7 @@ export const newState = () => ({
   v: 2, run: 0, savedAt: 0, antar: 0, money: 250000, day: 1, time: MORNING, rep: 3, weather: 'cerah', mission: 0, won: false, parking: false,
   blocks: BLOCKS.map((_, b) => b === 0), land: 2,
   stalls: Array(PLOTS).fill(null), stock: Object.fromEntries(Object.keys(ITEMS).map(k => [k, 0])),
-  orders: [], night: emptyNight(), queue: 0, group: 1, lines: {}, traffic: {}, staff: [], help: null, legacy: 0, festival: false, ending: null, autoStock: false,
+  orders: [], night: emptyNight(), queue: 0, group: 1, lines: {}, traffic: {}, staff: [], help: null, minigame: { last: '', kenal: [] }, legacy: 0, festival: false, ending: null, autoStock: false,
   bersih: 100, warga: 70, lelah: 0, libur: false, promo: false, buzz: 0, izin: IZIN_DAYS, tarif: 'resmi', policy: Object.fromEntries(Object.keys(POLICIES).map(k => [k, false])),
   xp: 0, rank: 1, coins: 0, balai: 1, balaiWork: null, builders: 2, exam: false, examAfter: 0, eventsWon: 0, targets: 0, awards: [], decor: [], ikon: [], megah: [], skenario: null, pesanan: null, motorLv: 1, mobilLv: 0, motorWork: null, mobilWork: null,
   city: 0, branches: [], saham: {}, recipes: {}, profits: [], ulasan: [], unggah: null, traktir: 0, grosir: { day: 0, qty: 0 }, debt: 0, incident: null, slow: null, history: [], today: emptyDay(250000), last: null,
@@ -99,8 +100,11 @@ const isPlot = v => count(v) && v < PLOTS;
 const okJob = j => isPlot(j?.plot) && Object.hasOwn(GOODS, j.type) && [j.trip, j.walk, j.work].every(count) && j.walk <= j.trip;
 
 function loadIncident(incident) {
-  const { guard, ...rest } = incident;
-  return Object.hasOwn(DISPATCH, incident.type) && isPlot(guard?.plot) && count(guard.trip) && count(guard.at) ? incident : rest;
+  const { guard, played, game, ...rest } = incident;
+  if (incident.type === 'tantangan' && !PRIZE_GAMES.includes(game)) return null;
+  if (incident.type === 'tantangan') rest.game = game;
+  if (played === true) rest.played = true;
+  return Object.hasOwn(DISPATCH, incident.type) && isPlot(guard?.plot) && count(guard.trip) && count(guard.at) ? { ...rest, guard } : rest;
 }
 
 function loadStall(st) {
@@ -211,6 +215,7 @@ export function load(json) { // teks JSON, atau objek yang sudah diurai (Worker:
       pesanan: loadOrder(s.pesanan, num),
       ulasan: loadReviews(s.ulasan),
       unggah: loadPost(s.unggah),
+      minigame: loadMinigame(s.minigame),
       traktir: num(s.traktir) ? s.traktir : 0,
       grosir: num(s.grosir?.day) && num(s.grosir.qty) ? { day: s.grosir.day, qty: s.grosir.qty } : fresh.grosir,
       awards: ids(s.awards, AWARDS), decor: ids(s.decor, DECORATIONS), ikon: ids(s.ikon, LANDMARKS), megah: ids(s.megah, LANDMARKS),
