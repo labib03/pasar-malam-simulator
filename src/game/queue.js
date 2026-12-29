@@ -3,6 +3,7 @@
 import { iso, still } from './iso.js';
 import { sfx } from '../audio.js';
 import { queueSpot, routesFor } from './routes.js';
+import { fromField } from './field.js';
 import { MS_PER_MINUTE } from '../rules/offline.js';
 import { GOODS } from '../rules/constants.js';
 import { ui } from '../ui/core.js';
@@ -29,8 +30,8 @@ export const queueMethods = {
     const route = routesFor(ui.state, event.plot, stand), enter = toWorld(route.enter);
     this.extraVisit();
     if (Math.random() < 0.25) this.commute();
-    const [gate, lane] = route.enter[0];
-    enter.unshift(iso(gate + (Math.random() < 0.5 ? -6 : 5), lane)); // datang dari arah mana saja di trotoar
+    const [gate, lane] = route.enter[0], walk = event.acara && fromField(gate, lane);
+    enter.unshift(...(walk || [iso(gate + (Math.random() < 0.5 ? -6 : 5), lane)])); // dari Lapangan Acara, atau dari arah mana saja di trotoar
     const pace = Math.sqrt(speed);
     const person = this.walker(enter, pace, () => this.arrive_(entry));
     if (!event.price) person.looking = event.plot;

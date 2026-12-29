@@ -3,7 +3,7 @@ import { promoCrowd } from './officers.js';
 import { POST, featured } from './ponsel.js';
 import { FACILITY_MIN_STALLS, GOODS, OPEN, PATIENCE, clamp, isRide } from './constants.js';
 import { pay } from './economy.js';
-import { eventCrowd } from './events.js';
+import { eventCrowd } from './lapangan.js';
 import { marketPerk } from './perks.js';
 import { blockOf, cityOf } from './places.js';
 import { freeSlot } from './land.js';
@@ -58,12 +58,12 @@ export function promo(s) {
   return true;
 }
 
-// Semua yang menaik-turunkan jumlah pengunjung pada jam tertentu; dipakai aturan dan panel.
-export function factors(s, hour = 2) {
+// Semua yang menaik-turunkan jumlah pengunjung pada jam tertentu; dipakai aturan dan panel (tanpa jam = rata-rata semalam).
+export function factors(s, hour) {
   const list = [], add = (name, value) => value !== 1 && list.push({ name, value });
   const missing = type => stallCount(s) >= FACILITY_MIN_STALLS && !has(s, type);
   add(cityOf(s).name, cityOf(s).crowd);
-  add('Acara', eventCrowd(s));
+  add('Acara', eventCrowd(s, hour));
   if (s.festival) add('Festival Akbar', 2);
   if (s.promo) add('Promo malam ini', PROMO.crowd);
   if (featured(s) >= 0) add('Unggahan Linimasa', POST.crowd);

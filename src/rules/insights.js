@@ -7,7 +7,7 @@ import { buyChance, wholesale, wageIfSold } from './economy.js';
 import { TASTES, marketEventOn, marketFactor, tasteIdOf, tasteOf } from './market-events.js';
 import { HALL_GAIN, factors, restEase, staffBoost } from './conditions.js';
 import { deliveryFee, deliveryMinutes } from './economy.js';
-import { eventCrowd } from './events.js';
+import { eventCrowd } from './lapangan.js';
 import { HOUR_WEIGHT, WEATHER, cityOf } from './places.js';
 import { freeSlot, spotFor } from './land.js';
 import { paceOf } from './officers.js';
@@ -39,7 +39,7 @@ export function forecast(s) {
 // Ringkasan hari ini: cuaca, tanggal, event, jualan yang dicari, dan semua pengaruh ke jumlah pembeli.
 export function today(s) {
   const weather = WEATHER[s.weather], bazaar = marketEventOn(s.day);
-  const all = factors(s, 2);
+  const all = factors(s);
   const lines = [{ name: weather.name, value: weather.crowd }, { name: bazaar?.name, value: marketFactor(s.day, 'crowd') }, ...all].filter(f => f.value !== 1);
   // Dampak yang berasal dari harinya sendiri, bukan dari keadaan pasar pemain.
   const pay = all.find(f => f.name.startsWith('Tanggal'))?.value ?? 1;

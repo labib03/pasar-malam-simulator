@@ -92,6 +92,7 @@ export function reportView(e) {
 
   if (e.debt) progress.append(el('p', 'between', el('span', '', 'Utang koperasi'), el('strong', 'down', rp(e.debt))));
   if (e.agenda) progress.append(el('p', 'badge', e.agenda.won ? `${e.agenda.name} sukses! +${rp(e.agenda.reward)}` : `${e.agenda.name}: bonus terlewat`));
+  if (e.agenda?.tamu) progress.append(el('p', 'between', el('span', '', 'Mampir dari Lapangan Acara'), el('strong', '', `${e.agenda.tamu} orang`)));
 
   const k = e.kondisi;
   const left = el('div', 'column', panel('Hasil kunjungan', stack, legend));

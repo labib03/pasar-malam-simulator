@@ -3,6 +3,7 @@ export * from './constants.js';
 export * from './places.js';
 export * from './stalls.js';
 export * from './events.js';
+export * from './lapangan.js';
 export * from './calendar.js';
 export * from './conditions.js';
 export * from './economy.js';

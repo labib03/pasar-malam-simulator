@@ -38,7 +38,7 @@ export const panelsMethods = {
     };
     wide('div', meter('Kebersihan', s.bersih), meter('Hubungan warga', s.warga), meter('Tenaga penjual', 100 - s.lelah),
       meter('Sisa daya listrik', Math.max(0, 100 - (powerUse(s) / powerCap(s)) * 100), `${powerUse(s)}/${powerCap(s)} dipakai`));
-    const list = factors(s, 2).map(f => `${f.name} ${f.value > 1 ? '+' : '−'}${Math.round(Math.abs(f.value - 1) * 100)}%`);
+    const list = factors(s).map(f => `${f.name} ${f.value > 1 ? '+' : '−'}${Math.round(Math.abs(f.value - 1) * 100)}%`);
     wide('p', `Pengaruh ke pengunjung: ${list.join(', ') || 'tidak ada'}.`).classList.add('small');
     const w = wargaChange(s), sign = v => (v > 0 ? `+${v}` : String(v).replace('-', '−'));
     wide('p', `Hubungan warga malam ini ${sign(w.total)}: pemulihan +${w.gain}, bising −${w.noise}${w.trash ? `, sampah −${w.trash}` : ''}${w.parking ? `, parkir −${w.parking}` : ''}.${w.total < 0 ? ' Redam bising dengan Taman Peredam di komplek barat, naikkan Genset ke Lv2, atau bangun Balai Warga.' : ''}`).classList.add('small');

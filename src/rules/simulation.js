@@ -4,6 +4,7 @@ import { POST, featured } from './ponsel.js';
 import { rivalWilling } from './pasar.js';
 import { CROWD_WINDOW, PROMO, RAZIA_AT, crowded, factors, patience, permitDays, pull } from './conditions.js';
 import { CLOSE, DELUXE_LEVEL, GOODS, OPEN, clamp } from './constants.js';
+import { SHOW, venue, venueShare } from './lapangan.js';
 import { marketFactor, tasteEffect } from './market-events.js';
 import { marketPerk, perk } from './perks.js';
 import { tenantBonus } from './tenants.js';
@@ -66,7 +67,12 @@ export function visit(s, random) {
   const block = blockOf(plot), stuck = crowded(s, block);
   if (stuck) s.night.sesak++;
   s.traffic[block] = [...(s.traffic[block] ?? []).filter(t => t > s.time - CROWD_WINDOW), s.time];
-  s.night.hours[Math.min(5, Math.max(0, Math.floor((s.time - 1 - OPEN) / 60)))]++;
+  const hour = Math.min(5, Math.max(0, Math.floor((s.time - 1 - OPEN) / 60)));
+  s.night.hours[hour]++;
+  // Bagian yang datang dari Lapangan Acara dicicil, tanpa undian: tiap genap satu orang, orang itulah penontonnya.
+  const guests = Math.floor(s.night.acara);
+  s.night.acara += venueShare(s, hour);
+  if (Math.floor(s.night.acara) > guests) event.acara = true;
   if (!s.stock[item]) { count('soldOut'); event.reason = 'habis'; }
   else if (wait > patience(s) - (stuck ? 10 : 0)) { count('queued'); event.reason = 'antre'; }
   else if (random() < buyChance(st.price, fairPrice(st) * willing)) {
@@ -128,6 +134,7 @@ export function tick(s, minutes, random = Math.random, away = false) {
         s.group = 1 + Math.floor(random() * 3);
       }
     }
+    if (!away && [SHOW.start, SHOW.end].includes(s.time) && venue(s.day)?.phase === 'acara') events.push({ kind: 'lapangan', name: venue(s.day).event.name, mulai: s.time === SHOW.start });
     // 1-3 kejadian per malam; kalau tidak dijawab, pilihan terakhir yang berlaku.
     if (s.time === 18 * 60 && s.day > 2 && !s.libur && stallCount(s) >= 2) s.night.plan = planNight(random);
     const due = !away && !s.incident && s.night.plan.find(p => p.at === s.time);

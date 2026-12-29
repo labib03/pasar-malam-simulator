@@ -1776,3 +1776,74 @@ test('mini game: kaleng, kembalian, lorong, dan kabel', () => {
     assert(solve(0, p.from, 3, p.turns, new Map()), 'papan kabel harus bisa diselesaikan');
   }
 });
+
+test('Lapangan Acara: dibangun sejak H-3, tampil di hari acara, lalu dibongkar', () => {
+  const at = (day, time = 0) => { const v = r.venue(day, time); return v && [v.event.id, v.phase, r.venueStage(v)]; };
+  assert.equal(at(2), null);
+  assert.deepEqual(at(3, 600), ['dangdut', 'siap', 0]);
+  assert.deepEqual(at(5, 600), ['dangdut', 'siap', 2]);
+  assert.deepEqual(at(5, 1020), ['dangdut', 'siap', 3]);
+  assert.deepEqual(at(6), ['dangdut', 'acara', 3]);
+  assert.deepEqual(at(7), ['dangdut', 'bongkar', 1]);
+  assert.equal(at(9), null, 'pasar saingan tidak memakai lapangan');
+  for (let day = 1; day < 400; day++) {
+    let last = -1;
+    for (let t = 360; t <= 1380; t += 60) {
+      const v = r.venue(day, t);
+      if (v?.phase !== 'siap') continue;
+      assert(v.progress >= last && v.progress <= 1, `kemajuan mundur hari ${day}`);
+      last = v.progress;
+    }
+    const event = r.eventOn(day);
+    if (event && !event.rival) assert(r.venue(day).start <= day && r.venue(day).start > day - event.days);
+  }
+  assert.equal(r.nextVenue(7).event.id, 'liburan');
+  assert.equal(r.audience(6, r.OPEN - 1), 0);
+  assert.equal(r.audience(6, r.SHOW.start), 1);
+  assert.equal(r.audience(6, r.CLOSE - 1), 0);
+});
+
+test('penonton menonton dulu lalu bubar ke pasar, total semalam tetap', () => {
+  const s = dayOfStalls(['esteh', 'esteh'], { day: 6 });
+  const total = of => r.HOUR_WEIGHT.reduce((sum, w, h) => sum + w * of(h), 0);
+  assert(r.eventCrowd(s, 4) > r.eventCrowd(s, 2));
+  assert(Math.abs(total(h => r.eventCrowd(s, h)) - total(() => r.eventCrowd(s))) < 1e-9);
+  assert.equal(r.eventCrowd(s), 1.4);
+  s.dukung = { hari: 6, id: 'arus' };
+  assert.equal(r.eventCrowd(s, 4), r.eventCrowd(s, 2));
+  assert.equal(r.venueShare({ ...s, day: 12 }, 2), 0, 'pasar saingan bukan sumber penonton');
+});
+
+test('dukungan acara: dibayar sekali, hanya untuk acara itu, tersimpan', () => {
+  const s = dayOfStalls(['esteh', 'nasgor'], { day: 2, money: 1e6 });
+  assert(!r.support(s, 'sponsor'), 'belum ada acara');
+  s.day = 4;
+  const cost = r.supportCost(s, 'sponsor'), before = s.money;
+  assert(!r.support(s, 'ngawur'));
+  assert(r.support(s, 'sponsor'));
+  assert.equal(s.money, before - cost);
+  assert.equal(s.today.bills, cost);
+  assert(!r.support(s, 'spanduk'), 'satu per acara');
+  assert.deepEqual(r.load(JSON.stringify(s)), s);
+  s.day = 6;
+  assert.equal(r.eventCrowd(s), 1 + 0.4 * 1.35);
+  s.day = 18;
+  assert.equal(r.supportOf(s), null, 'tidak terbawa ke acara berikutnya');
+  assert(r.supportCost(s, 'arus') >= 3 * 5000 && r.supportCost({ ...s, day: 20 }, 'arus') < r.supportCost(s, 'arus'), 'dibayar per malam yang tersisa');
+  s.time = r.OPEN;
+  assert(!r.support(s, 'arus'), 'terlambat');
+  assert.equal(r.load(JSON.stringify({ ...s, dukung: { hari: 6, id: 'x' } })).dukung, null);
+});
+
+test('laporan menyebut penonton yang mampir, dan simpanan di tengah acara utuh', () => {
+  const s = dayOfStalls(['esteh', 'esteh'], { day: 6, izin: 60 });
+  s.stock.teh = 900;
+  s.time = r.OPEN;
+  const events = r.tick(s, 250, () => 0.3);
+  assert.deepEqual(events.filter(e => e.kind === 'lapangan').map(e => e.mulai), [true, false]);
+  assert.equal(r.load(JSON.stringify(s)).night.acara, s.night.acara);
+  const count = list => list.filter(e => e.kind === 'visit' && e.acara).length;
+  const rest = r.tick(s, 1000, () => 0.3), close = rest.find(e => e.kind === 'close');
+  assert.equal(close.agenda.tamu, count(events) + count(rest));
+  assert(close.agenda.tamu > 0 && close.agenda.tamu < close.visitors);
+});

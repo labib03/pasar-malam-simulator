@@ -245,6 +245,7 @@ export const sheetsMethods = {
       return sel.kind === 'advice' ? this.adviceSheet(box, title, note) : this.manageSheet(box, title, note);
     }
     if (sel.kind === 'bursa') return this.bursaSheet(box, title, note);
+    if (sel.kind === 'lapangan') return this.fieldSheet(box, title, note);
     if (sel.kind === 'staff') return this.staffSheet(box, title, note);
 
     if (sel.kind === 'vendor') {

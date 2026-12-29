@@ -1,5 +1,6 @@
 // Koran Pagi: seluruhnya diturunkan dari keadaan dan nomor hari, tidak ada yang disimpan.
 import { eventOn, upcoming } from './events.js';
+import { venue } from './lapangan.js';
 import { marketEventOn } from './market-events.js';
 import { tasteHint } from './insights.js';
 import { RIVAL_WILLING, rivalOn } from './pasar.js';
@@ -23,6 +24,9 @@ export function morningNews(s) {
   const event = eventOn(s.day), next = upcoming(s.day);
   if (event) out.push({ title: `Acara hari ini: ${event.name}`, text: event.tip });
   else if (next) out.push({ title: `${next.event.name} ${next.ahead} hari lagi`, text: next.event.tip });
+  const field = venue(s.day, s.time);
+  if (field && field.phase !== 'acara') out.push({ title: 'Lapangan Acara', text: field.phase === 'bongkar' ? `Panitia membongkar sisa ${field.event.name}.`
+    : `${['', 'Sentuhan terakhir', 'Rangka utama berdiri', 'Truk bahan berdatangan'][field.ahead]}: panitia menyiapkan ${field.event.name}. Pasar bisa ikut mendukung.` });
   if (s.rank >= BURSA_RANK) {
     const [top] = STOCKS.map(x => ({ x, v: change(x.id, s.day) })).sort((a, b) => Math.abs(b.v) - Math.abs(a.v));
     out.push({ title: 'Bursa Pasar', text: `${top.x.name} ${percent(top.v)} hari ini.` });

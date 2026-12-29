@@ -4,7 +4,7 @@ import { Base, frameOf } from './base.js';
 import { effectsMethods } from './effects.js';
 import { groundMethods } from './ground.js';
 import { TH, TW, center, corners, inRect, iso, still, tileAt } from './iso.js';
-import { BH, GATE, BLOCK_AT, BW, ICON_PARK, LOOK, LOTS, RIVER, ROAD, blockRect, plotRect } from './layout.js';
+import { BH, GATE, BLOCK_AT, BW, FIELD, ICON_PARK, LOOK, LOTS, RIVER, ROAD, blockRect, plotRect } from './layout.js';
 import { GATE_HALF, gatesOf } from './routes.js';
 import { lightMethods } from './lights.js';
 import { crewMethods } from './crew.js';
@@ -15,6 +15,7 @@ import { queueMethods } from './queue.js';
 import { lotMethods } from './lot.js';
 import { rideMethods } from './riders.js';
 import { chatterMethods } from './chatter.js';
+import { fieldMethods } from './field.js';
 import { landmarkMethods } from './landmark-park.js';
 import { stallViewsMethods } from './stall-views.js';
 import { crowded } from '../rules/conditions.js';
@@ -41,6 +42,7 @@ export class World extends Base {
     this.arriving = new Set(); // lapak yang penjualnya masih di jalan
     this.stallCrew = new Map(); // isi tiap lapak, disembunyikan sampai penjualnya sampai
     this.cast = null;
+    this.crowd = null;
     this.incidentType = null;
     this.wasOpen = undefined;
     this.stallLights = [];
@@ -171,6 +173,7 @@ export class World extends Base {
     const blackout = s.incident?.type === 'listrik';
     const raining = s.weather === 'gerimis' || s.incident?.type === 'hujan';
     this.weatherFx(raining);
+    this.syncAudience(s);
     this.incidentFx(s.incident);
     this.clouds.forEach(c => c.setVisible(s.time < 1020));
     this.trackCouriers(s);
@@ -180,7 +183,7 @@ export class World extends Base {
     if (open && this.wasOpen === false && !still) this.callSellers(s);
     this.wasOpen = open;
     const packed = s.blocks.map((own, b) => own && crowded(s, b));
-    const signature = JSON.stringify([s.legacy, s.balai, !!s.balaiWork, s.decor, s.ikon, s.megah, s.rank >= LANDMARK_RANK, s.festival, s.blocks, ui.placing, s.parking, s.motorLv, s.mobilLv, selected, open, s.day, litter, packed, s.staff.map(p => p.plot),
+    const signature = JSON.stringify([s.legacy, s.balai, !!s.balaiWork, s.decor, s.ikon, s.megah, s.rank >= LANDMARK_RANK, s.festival, s.blocks, ui.placing, s.parking, s.motorLv, s.mobilLv, selected, open, s.day, this.fieldKey(s), litter, packed, s.staff.map(p => p.plot),
       s.stalls.map(st => st && [st.c, st.r, st.dir, st.type, st.level, !!st.work, !!s.stock[GOODS[st.type].item], st.kondisi < 45, st.kondisi <= 0])]);
     if (signature !== this.signature) {
       this.signature = signature;
@@ -254,6 +257,7 @@ export class World extends Base {
       add(this.art(spot.x, spot.y, d.frame).setDepth(spot.y));
     });
     this.drawLandmarks(s, add);
+    this.drawField(s, add);
     LEGACY.slice(0, s.legacy).forEach((stage, n) => {
       const p = iso(8 + n * 11, -5.5);
       add(this.art(p.x, p.y, stage.id).setDepth(p.y), this.label(p.x, p.y + 26, stage.name, '#3a2a10', '#ffd35c', 13));
@@ -348,6 +352,12 @@ export class World extends Base {
     cam.pan(p.x, p.y - (narrow ? 420 : 90), still ? 0 : 450, 'Sine.easeInOut');
   }
 
+  focusField() {
+    const p = center(FIELD), cam = this.cameras.main;
+    cam.setZoom(Phaser.Math.Clamp(this.scale.width / 1000, 0.45, 1.1));
+    cam.pan(p.x, p.y - (this.scale.width <= 900 ? 60 : 20), still ? 0 : 450, 'Sine.easeInOut');
+  }
+
   // Kamera ke bayangan bangunan; di layar sempit digeser ke atas karena panel menutupi bagian bawah.
   showPlacing() {
     const { type, block, c, r } = ui.placing, n = GOODS[type].size, cam = this.cameras.main;
@@ -392,6 +402,7 @@ export class World extends Base {
       return ui.movePlacing(block, Math.round(t.c - at.c - n / 2), Math.round(t.r - at.r - n / 2));
     }
     if (ui.state.rank >= LANDMARK_RANK && inRect(t, ICON_PARK)) return ui.select({ kind: 'player' });
+    if (inRect(t, FIELD)) return ui.select({ kind: 'lapangan' });
     if (this.hall?.some(o => o.getBounds().contains(x, y))) return ui.select({ kind: 'player' });
     // Atap menjorok ke belakang, jadi gambar lapak diperiksa dulu (yang terdepan menang).
     const hit = [...this.stallViews].sort((a, b) => b.p.y - a.p.y)
@@ -405,4 +416,4 @@ export class World extends Base {
   }
 }
 
-Object.assign(World.prototype, crewMethods, patrolMethods, sceneMethods, groundMethods, lightMethods, movementMethods, effectsMethods, stallViewsMethods, queueMethods, lotMethods, landmarkMethods, rideMethods, chatterMethods);
+Object.assign(World.prototype, crewMethods, patrolMethods, sceneMethods, groundMethods, lightMethods, movementMethods, effectsMethods, stallViewsMethods, queueMethods, lotMethods, landmarkMethods, fieldMethods, rideMethods, chatterMethods);

@@ -160,3 +160,9 @@ Keluhan pemilik: uang dan bangunan terlalu cepat terkumpul, permainan monoton.
 - Atas permintaan pemilik: PostgreSQL dan simpanan di browser diganti Cloudflare Worker + D1 dengan login Google. Akibat yang diterima: wajib online, main tanpa internet hilang.
 - Server hanya menyimpan `sub` akun Google (bukan email atau nama). 15 cadangan per akun. Pengaturan suara tetap di browser.
 - Main sebagai tamu (atas permintaan pemilik): sesi anonim di server, bukan simpanan di browser, supaya cadangan, progres offline, dan validasinya satu sistem dengan akun Google. Pasar tamu bisa dipindah ke akun Google yang belum punya pasar; pasar yang sudah ada tidak pernah ditimpa. Akibat yang diterima: data browser dihapus berarti pasar tamu hilang.
+
+## Lapangan Acara (29 Desember 2026)
+
+- Atas permintaan pemilik: acara terjadwal punya tempat, dibangun dicicil, dan penontonnya mampir ke pasar. Tidak ada jadwal kedua: semuanya diturunkan dari `events.js`.
+- Total pengunjung semalam tidak berubah; hanya jamnya bergeser (lengang 19.00–21.00, ramai sesudah bubar). Pasar yang siap melayani antrean lebih untung.
+- Dukungan (umbul-umbul, sponsor, pengatur arus) satu per acara. Biayanya mengikuti ramalan omzet: kira-kira impas kalau persiapan acara belum lengkap, sekitar 2–3 kali lipat kalau lengkap. Tidak mendukung tidak merugikan.

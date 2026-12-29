@@ -53,11 +53,3 @@ export function upcoming(day) {
 }
 
 export const ready = (s, event) => event.needs(s).every(n => n.ok);
-
-export function eventCrowd(s) {
-  const event = eventOn(s.day);
-  if (!event) return 1;
-  if (!event.rival) return ready(s, event) ? 1.9 : 1.4;
-  const met = event.needs(s).filter(n => n.ok).length;
-  return [0.6, 0.75, 0.9, 1.1][met];
-}

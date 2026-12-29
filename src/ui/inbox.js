@@ -139,7 +139,10 @@ export const inboxMethods = {
     if (kind === 'grup') return this.groupApp(wrap);
     if (kind === 'grosir') return this.supplierApp(wrap);
 
-    if (kind === 'agenda') return wrap.append(calendarView(s, this.calendar));
+    if (kind === 'agenda') {
+      this.button(wrap, 'Buka Lapangan Acara', () => this.select({ kind: 'lapangan' }));
+      return wrap.append(calendarView(s, this.calendar));
+    }
     if (kind === 'hari') return wrap.append(...todayView(s));
     if (kind === 'koran') {
       const news = morningNews(s);

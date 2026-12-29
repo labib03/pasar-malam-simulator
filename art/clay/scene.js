@@ -15,8 +15,9 @@ import { EXTRA_SETS } from './extras.js';
 import { LANDMARK_SETS } from './landmarks.js';
 import { PARKING_SETS } from './parking.js';
 import { SUPPORT_SETS } from './support.js';
+import { EVENT_SETS } from './acara.js';
 import { applyTheme } from './theme.js';
-Object.assign(TIER_SETS, EXTRA_SETS, LANDMARK_SETS, PARKING_SETS, SUPPORT_SETS);
+Object.assign(TIER_SETS, EXTRA_SETS, LANDMARK_SETS, PARKING_SETS, SUPPORT_SETS, EVENT_SETS);
 
 const query = new URLSearchParams(location.search);
 const THEME = query.get('theme');

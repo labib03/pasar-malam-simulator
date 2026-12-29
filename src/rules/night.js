@@ -88,8 +88,9 @@ export const TALLY = ['visitors', 'sold', 'revenue', 'soldOut', 'pricey', 'brows
 export const tally = () => Object.fromEntries(TALLY.map(k => [k, 0]));
 
 // plan = jadwal kejadian, seen = yang sudah muncul, log = hasilnya, hot = lapak yang sedang diliput,
+// acara = penonton Lapangan Acara yang mampir (pecahan, dicicil tiap kunjungan),
 // lure = sampai menit ke berapa seorang tamu menarik pembeli, guests = tamu istimewa yang sudah datang.
-export const emptyNight = () => ({ ...tally(), sesak: 0, forecast: 0, hours: [0, 0, 0, 0, 0, 0], stalls: {},
+export const emptyNight = () => ({ ...tally(), sesak: 0, acara: 0, forecast: 0, hours: [0, 0, 0, 0, 0, 0], stalls: {},
   plan: [], seen: [], log: [], hot: -1, lure: 0, guests: [] });
 
 // Kabar dari mulut ke mulut: -1..1, separuh sisa kemarin dan separuh dari malam ini.
@@ -182,6 +183,7 @@ export function closeNight(s, random, events, away = false) {
       agenda = { name: event.name, won, reward };
     } else agenda = { name: event.name, won, reward: 0 };
   }
+  if (agenda) agenda.tamu = Math.floor(night.acara);
   const { notes, fine, rep, other } = settle(s, night, random, away);
   if (story) notes.push(story);
   if (order) notes.push(order);

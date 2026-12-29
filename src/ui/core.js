@@ -120,6 +120,9 @@ export const ui = {
         this.render();
       } else if (e.kind === 'reorder') {
         this.notify(`Manajer stok memesan ${e.qty} ${ITEMS[e.item].name} (${rp(e.cost)}).`);
+      } else if (e.kind === 'lapangan') {
+        this.notify(e.mulai ? `${e.name} dimulai di Lapangan Acara. Pasar agak lengang sampai jam 21.00.` : `${e.name} bubar! Penonton menuju pasar.`);
+        sfx('fanfare');
       } else if (e.kind === 'expired') {
         this.notify(e.text);
       } else if (e.kind === 'open') {
@@ -262,13 +265,14 @@ export const ui = {
   step(delta) {
     if (this.place !== 'world' || this.placing) return;
     const s = this.state;
-    const list = s.blocks.flatMap((own, b) => (own ? [
+    const list = [...s.blocks.flatMap((own, b) => (own ? [
       ...s.stalls.map((st, id) => (st && blockOf(id) === b ? { kind: 'plot', id } : null)).filter(Boolean),
       { kind: 'tile', id: b, c: 7, r: 5 },
-    ] : []));
+    ] : [])), { kind: 'lapangan' }];
     const at = list.findIndex(t => t.kind === this.selected?.kind && t.id === this.selected.id);
     const next = list[(at < 0 ? (delta > 0 ? 0 : list.length - 1) : at + delta + list.length) % list.length];
     this.select(next);
+    if (next.kind === 'lapangan') return this.world.focusField();
     this.world.focus(next.kind === 'tile' ? next.id : blockOf(next.id));
   },
 

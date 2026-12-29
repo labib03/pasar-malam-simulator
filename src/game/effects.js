@@ -1,18 +1,21 @@
 // Cuaca, acara, dan kembang api. Adegan kejadian ada di scenes.js.
 import * as Phaser from 'phaser';
-import { iso, still } from './iso.js';
-import { GATE, RIVER } from './layout.js';
+import { center, iso, still } from './iso.js';
+import { FIELD, GATE, RIVER } from './layout.js';
 import { OPEN } from '../rules/constants.js';
 import { eventOn } from '../rules/events.js';
+import { SHOW } from '../rules/lapangan.js';
 import { ui } from '../ui/core.js';
 
 export const effectsMethods = {
-  // Letusan kembang api selama Festival Akbar.
+  // Letusan kembang api selama Festival Akbar dan sesudah hitung mundur Malam Tahun Baru.
   firework() {
     const s = ui.state;
-    if (!s.festival || s.time < OPEN || ui.speed === 0) return;
-    const view = this.cameras.main.worldView;
-    const x = view.x + Math.random() * view.width, y = view.y + Math.random() * view.height * 0.5;
+    const newYear = eventOn(s.day)?.id === 'tahunbaru' && s.time >= SHOW.end; // di atas Lapangan Acara
+    if (!(s.festival && s.time >= OPEN) && !newYear || ui.speed === 0) return;
+    const view = this.cameras.main.worldView, field = center(FIELD);
+    const x = newYear ? field.x + (Math.random() - 0.5) * 700 : view.x + Math.random() * view.width;
+    const y = newYear ? field.y - 330 - Math.random() * 220 : view.y + Math.random() * view.height * 0.5;
     const color = Phaser.Utils.Array.GetRandom([0xffd35c, 0xff6a5a, 0x6ad8ff, 0xb9ff8a, 0xff9ee0]);
     // Tanah di bawah letusan ikut terang sesaat.
     const flash = this.add.image(x, y + 90, 'glow').setDisplaySize(300, 170).setTint(color).setBlendMode('ADD').setDepth(9001).setAlpha(0.35);

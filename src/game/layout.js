@@ -14,6 +14,9 @@ export const ICON_PARK = { c: -29, r: -1, w: 18, h: 13 };
 // Parkiran di barat daya, seberang jalan dari Balai.
 export const LOTS = { motor: { c: -13, r: ROAD[1] + 3, w: 11, h: 6 }, mobil: { c: -13, r: ROAD[1] + 11, w: 11, h: 7 } };
 
+// Lapangan Acara di barat daya, seberang jalan dari Komplek Ikon Dunia.
+export const FIELD = { c: -29, r: ROAD[1] + 3, w: 14, h: 13 };
+
 // Warna tanah dan hiasan tiap kota.
 export const LOOK = [
   { grass: [0xb0db6a, 0xb4de70, 0xacd866, 0xb8e076], lot: [0xf6dcc0, 0xf9e2c8, 0xf3d6b8], water: 0x7fd0ee, shore: 0xbfe9f5, deco: ['tree0', 'tree0', 'tree1'] },
