@@ -1,0 +1,2 @@
+# Salin jadi .dev.vars untuk pengembangan lokal. Minimal 32 karakter acak.
+SESSION_SECRET=

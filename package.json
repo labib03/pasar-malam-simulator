@@ -5,9 +5,10 @@
     "dev": "node scripts/dev.mjs",
     "dev:web": "vite",
     "build": "vite build",
-    "prestart": "vite build",
-    "start": "node server.js",
-    "server": "node --watch server.js",
+    "start": "vite build && npm run db:local && npx --yes wrangler@4 dev",
+    "server": "npx --yes wrangler@4 dev",
+    "db:local": "npx --yes wrangler@4 d1 execute lentera-malam --local --file worker/schema.sql",
+    "deploy": "vite build && npx --yes wrangler@4 d1 execute lentera-malam --remote --file worker/schema.sql && npx --yes wrangler@4 deploy",
     "test": "node --test",
     "art": "node art/sheet.cjs && python art/render.py && node art/pack.cjs",
     "art:clay": "python art/clay/render.py && npm run art"
@@ -17,7 +18,6 @@
   },
   "dependencies": {
     "@fontsource/baloo-2": "^6.0.1",
-    "pg": "^8.23.1",
     "phaser": "^4.3.0",
     "zzfx": "^1.4.0"
   },

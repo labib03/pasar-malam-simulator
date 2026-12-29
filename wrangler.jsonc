@@ -1,0 +1,20 @@
+{
+	"name": "lentera-malam",
+	"main": "worker/index.js",
+	"compatibility_date": "2026-12-01",
+	"assets": {
+		"directory": "./dist"
+	},
+	// database_id: hasil `npx wrangler@4 d1 create lentera-malam`
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "lentera-malam",
+			"database_id": "e9df8c66-9176-432a-a0a1-b48a0d31a9e6"
+		}
+	],
+	// Client ID OAuth "Web application" dari Google Cloud Console (bukan rahasia).
+	"vars": {
+		"GOOGLE_CLIENT_ID": "602002123914-0j5qla2o9epnk4nbqgh761nqsvce3eja.apps.googleusercontent.com"
+	}
+}

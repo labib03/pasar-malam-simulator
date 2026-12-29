@@ -1,6 +1,6 @@
 # Lentera Malam
 
-Game simulasi mengelola pasar malam di browser, berbahasa Indonesia. JavaScript ESM murni (tanpa React, tanpa TypeScript), Phaser 4 untuk peta, HTML/CSS biasa untuk panel, Vite, `node --test`, PostgreSQL opsional.
+Game simulasi mengelola pasar malam di browser, berbahasa Indonesia. JavaScript ESM murni (tanpa React, tanpa TypeScript), Phaser 4 untuk peta, HTML/CSS biasa untuk panel, Vite, `node --test`. Simpanan online: Cloudflare Worker + D1 dengan login Google (`worker/`).
 
 ## Wajib sebelum menambah atau mengubah fitur
 
@@ -15,16 +15,17 @@ Game simulasi mengelola pasar malam di browser, berbahasa Indonesia. JavaScript 
 
 | Perintah | Guna |
 | --- | --- |
-| `npm test` | semua tes; harus lulus sebelum pekerjaan dianggap selesai (satu tes server boleh dilewati tanpa database) |
-| `npm run dev` | API + Vite sekaligus, muat ulang otomatis; game di port 5173 (memakai database asli dari `.env`) |
-| `npm run dev:web` | Vite saja (proxy `/api` ke port `PORT`, bawaan 3000) |
-| `npm run server` | hanya API dan database; mulai ulang sendiri kalau `server.js` atau `src/rules/` berubah |
-| `npm start` | build lalu jalankan `server.js` dengan PostgreSQL (`.env`, contoh di `.env.example`) |
+| `npm test` | semua tes; harus lulus sebelum pekerjaan dianggap selesai |
+| `npm run dev` | Worker lokal (D1 lokal) + Vite, muat ulang otomatis; game di port 5173 |
+| `npm run dev:web` | Vite saja (proxy `/api` ke port `PORT`, bawaan 8787) |
+| `npm run server` | hanya Worker lokal |
+| `npm start` | build lalu Worker lokal (`.dev.vars`, contoh di `.dev.vars.example`) |
+| `npm run deploy` | build, pasang skema, dan unggah ke Cloudflare |
 | `npm run build` | hasil di `dist/` |
 
 ## Susunan kode
 
-- `src/rules/` aturan game murni: **tanpa Phaser, tanpa DOM**, bisa dijalankan Node. `index.js` mengekspor semuanya; dipakai UI, server, dan tes.
+- `src/rules/` aturan game murni: **tanpa Phaser, tanpa DOM**, bisa dijalankan Node. `index.js` mengekspor semuanya; dipakai UI, Worker, dan tes.
 - `src/game/` peta Phaser. Logika yang bisa dites (`routes.js`, `crowd.js`) dipisah dari Phaser.
 - `src/ui/` panel HTML. Satu objek `ui`; metode ditempel dari berkas lain lewat `index.js`.
 - `art/` pembuat aset; `src/assets/` hasilnya. `src/assets/frames.js` dibuat otomatis, jangan diedit.
@@ -43,8 +44,8 @@ Game simulasi mengelola pasar malam di browser, berbahasa Indonesia. JavaScript 
 - State ada di `newState()` dan divalidasi `load()` di `src/rules/state.js`. **Setiap field baru harus ditambahkan di keduanya**, kalau tidak hilang saat dimuat.
 - `load()` yang menolak simpanan mengembalikan permainan baru. Perubahan bentuk data wajib punya migrasi dan tes; yang sudah dimiliki pemain tidak boleh turun, terkunci, atau hilang.
 - `load(JSON.stringify(s))` harus sama dengan `s`.
-- Server memakai aturan yang sama untuk memvalidasi: setelah mengubah bentuk data, server lama harus dijalankan ulang.
-- **Jangan** membuka game untuk pengujian saat proxy `/api` mengarah ke server dengan data asli: game langsung menyimpan. Pakai `PORT=59999 npx vite`.
+- Worker memakai aturan yang sama untuk memvalidasi: setelah mengubah bentuk data, Worker harus di-deploy ulang.
+- Untuk pengujian pakai Worker lokal (D1 lokal), jangan akun dan alamat produksi: game langsung menyimpan.
 
 ## Keputusan desain pemilik
 
@@ -67,7 +68,7 @@ Game simulasi mengelola pasar malam di browser, berbahasa Indonesia. JavaScript 
 ## Git
 
 - Jangan bekerja langsung di `main`; buat branch. Commit atau push hanya kalau diminta.
-- Jangan commit `.env` atau `dist/`.
+- Jangan commit `.env`, `.dev.vars`, atau `dist/`.
 
 ## Selesai berarti
 

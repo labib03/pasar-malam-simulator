@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite';
 
-// Hasil build berupa skrip biasa (bukan modul) supaya dist/index.html tetap bisa dibuka langsung dari file.
+// Hasil build berupa satu skrip biasa (bukan modul). Gambar tetap berkas terpisah: Cloudflare membatasi 25 MiB per berkas.
 const classicScript = {
   name: 'classic-script',
   transformIndexHtml: {
@@ -16,10 +16,9 @@ const classicScript = {
 export default defineConfig({
   base: './',
   plugins: [classicScript],
-  // PORT harus sama dengan yang dipakai server.js (bawaan 3000).
-  server: { proxy: { '/api': `http://localhost:${process.env.PORT || 3000}` } },
+  // PORT harus sama dengan port `wrangler dev` (bawaan 8787).
+  server: { proxy: { '/api': `http://localhost:${process.env.PORT || 8787}` } },
   build: {
-    assetsInlineLimit: () => true, // gambar dan font ditanam: file:// tidak bisa memuatnya lewat XHR
     modulePreload: false,
     chunkSizeWarningLimit: 8000,
     rolldownOptions: { output: { format: 'iife' } },

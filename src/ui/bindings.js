@@ -1,9 +1,10 @@
 // Menyambungkan tombol HTML.
 import { toggleMusic, toggleMute } from '../audio.js';
 import { ui } from './index.js';
-import { $, SAVE } from './dom.js';
+import { $ } from './dom.js';
 import { art, svg } from './icons.js';
 import { savePage } from './persistence.js';
+import { store } from '../store.js';
 
 document.querySelectorAll('[data-icon]').forEach(b => b.prepend(svg(b.dataset.icon)));
 document.querySelectorAll('[data-art]').forEach(b => b.prepend(art(b.dataset.art, b.closest('#dock') ? 36 : 30)));
@@ -32,7 +33,7 @@ $('zoom-out').onclick = () => current().zoom(1 / 1.2);
 $('mute').onclick = () => { toggleMute(); ui.render(); };
 $('music').onclick = () => { toggleMusic(); ui.render(); };
 document.addEventListener('visibilitychange', () => ui.visibility());
-window.addEventListener('storage', e => { if (e.key === SAVE && document.hidden) ui.stale = true; });
+window.addEventListener('beforeunload', e => { if (store.unsaved && !ui.stale) e.preventDefault(); });
 window.addEventListener('pagehide', savePage);
 ui.ready = ui.boot();
 $('popup').addEventListener('close', () => {

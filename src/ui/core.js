@@ -12,15 +12,15 @@ import { claim } from '../rules/missions.js';
 import { BH, BW, blockOf } from '../rules/places.js';
 import { freeSlot, sizeOfType } from '../rules/land.js';
 import { tick } from '../rules/simulation.js';
-import { load } from '../rules/state.js';
-import { $, SAVE, icon, neededItems, rp } from './dom.js';
+import { newState } from '../rules/state.js';
+import { $, icon, neededItems, rp } from './dom.js';
 import { tasteHint } from '../rules/insights.js';
 import { art, svg } from './icons.js';
 import { reportView } from './views/report.js';
 import { endingView } from './views/screens.js';
 
 export const ui = {
-  state: load(localStorage.getItem(SAVE)),
+  state: newState(), // diganti boot() sebelum peta dibuat
 
   qty: {},
 

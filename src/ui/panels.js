@@ -75,14 +75,14 @@ export const panelsMethods = {
     }));
     this.button(box, 'Panduan juragan (hasil riset)', () => this.popup('Panduan juragan', guideView()), 'wide');
     this.button(box, 'Mulai permainan baru', () => {
-      if (window.confirm(store.online ? 'Mulai permainan baru? Cadangan lama tetap ada di database.' : 'Hapus semua kemajuan?')) this.replace(newState());
+      if (window.confirm('Mulai permainan baru? Cadangan lama tetap ada.')) this.replace(newState());
     }, 'wide danger').id = 'reset';
-    const where = Object.assign(document.createElement('p'), { className: 'wide small', textContent: store.online
-      ? 'Penyimpanan: database PostgreSQL dan browser ini.' : 'Penyimpanan: hanya browser ini. Unduh cadangan sesekali; menghapus data browser ikut menghapus permainanmu.' });
+    const where = Object.assign(document.createElement('p'), { className: 'wide small', textContent: 'Penyimpanan: online, di akun Google-mu.' });
     box.append(where);
     this.button(box, 'Unduh cadangan', () => this.exportSave());
     this.button(box, 'Muat dari file', () => this.importSave());
-    if (store.online) this.button(box, 'Cadangan database', () => this.showBackups(), 'wide');
+    this.button(box, 'Cadangan harian', () => this.showBackups());
+    this.button(box, 'Keluar akun', () => this.logout());
   },
 
   staffSheet(box, title, note) {

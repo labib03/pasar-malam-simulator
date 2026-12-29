@@ -5,6 +5,7 @@ import { catchUp, subscriptionDays } from '../rules/offline.js';
 import { CITIES } from '../rules/places.js';
 import { load } from '../rules/state.js';
 import { store } from '../store.js';
+import { retry, signIn } from './login.js';
 import { ui } from './core.js';
 import { SAVE, rp } from './dom.js';
 import { historyView } from './views/history.js';
@@ -12,24 +13,53 @@ import { awayView, endingView } from './views/screens.js';
 
 export const persistenceMethods = {
   save() {
-    if (this.stale) return; // tab lain lebih baru
+    if (this.stale || !store.online) return; // perangkat lain lebih baru, atau belum selesai memuat
     const s = this.state;
     s.run ||= Date.now();
-    s.savedAt = Date.now();
-    localStorage.setItem(SAVE, JSON.stringify(s));
+    s.savedAt = Math.max(Date.now(), store.base + 1); // jam perangkat lain bisa lebih maju
     store.push(s);
   },
 
-  // Sebelum peta dibuat: pakai simpanan yang paling baru, dari browser atau database.
+  // Sebelum peta dibuat: masuk akun, lalu muat simpanannya. Tidak pernah mulai dengan permainan kosong karena jaringan mati.
   async boot() {
-    const remote = await store.connect();
-    if (remote && remote.savedAt > this.state.savedAt) {
-      this.state = load(JSON.stringify(remote));
-      localStorage.setItem(SAVE, JSON.stringify(this.state));
+    let remote;
+    for (;;) {
+      try {
+        await signIn();
+        remote = await store.connect();
+        break;
+      } catch { await retry(); }
     }
+    // Sekali saja: simpanan lama di browser ini dipindahkan ke akun yang belum punya simpanan.
+    const legacy = !remote && localStorage.getItem(SAVE);
+    if (remote || legacy) this.state = load(remote ? JSON.stringify(remote) : legacy);
+    store.onError = e => this.saveFailed(e);
     this.away = this.state.savedAt ? this.catchUp(Date.now() - this.state.savedAt) : null;
-    if (this.away || (store.online && (this.state.savedAt || this.state.day > 1 || this.state.stalls.some(Boolean)))) this.save();
-    store.onError = e => this.say(e.status === 409 ? 'Ada simpanan lebih baru dari tab lain. Muat ulang halaman ini.' : 'Database tidak terjangkau; progres tersimpan di browser.');
+    if (this.away || this.state.savedAt || this.state.day > 1 || this.state.stalls.some(Boolean)) this.save();
+    // Dihapus hanya setelah benar-benar sampai di server.
+    if (legacy && this.state.savedAt && await store.drain()) localStorage.removeItem(SAVE);
+  },
+
+  async saveFailed(e) {
+    if (e.status === 409) {
+      this.stale = true;
+      return this.say('Ada simpanan lebih baru dari perangkat lain. Muat ulang halaman ini.');
+    }
+    if (e.status === 401) {
+      if (this.signingIn) return;
+      this.signingIn = true;
+      try { await signIn(true); await store.flush(); } catch {} finally { this.signingIn = false; }
+      return;
+    }
+    this.say(e.status === 400 ? 'Server menolak simpanan ini. Unduh cadangan di Kelola.' : 'Belum tersimpan: server tidak terjangkau. Dicoba lagi otomatis.');
+  },
+
+  async logout() {
+    this.save();
+    if (!await store.drain()) return this.say('Belum tersimpan, jadi belum bisa keluar. Coba lagi sebentar.');
+    try { await store.api('/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); } catch { return this.say('Server tidak terjangkau.'); }
+    store.online = false;
+    location.reload();
   },
 
   // Jalankan waktu yang terlewat. Jeda pendek (di bawah satu jam game) diabaikan.
@@ -51,6 +81,7 @@ export const persistenceMethods = {
   visibility() {
     if (document.hidden) {
       this.save();
+      store.flush();
       this.hiddenAt = Date.now();
       return;
     }
@@ -79,18 +110,18 @@ export const persistenceMethods = {
     this.speed = 0;
     this.state = state;
     this.save();
-    while (store.busy) await new Promise(r => setTimeout(r, 50));
+    while (!await store.drain()) await new Promise(r => setTimeout(r, 3000));
     location.reload();
   },
 
   async showHistory() {
     const s = this.state;
     let history = s.history;
-    if (store.online && s.run) {
+    if (s.run) {
       try {
         const { nights } = await store.api(`/nights?run=${s.run}`);
         if (nights.length) history = nights;
-      } catch {} // pakai catatan di browser
+      } catch {} // pakai catatan di simpanan
     }
     this.popup('Riwayat penjualan', historyView({ ...s, history }));
   },
@@ -121,7 +152,7 @@ export const persistenceMethods = {
 
   async showBackups() {
     let backups;
-    try { ({ backups } = await store.api('/backups')); } catch { return this.say('Database tidak terjangkau.'); }
+    try { ({ backups } = await store.api('/backups')); } catch { return this.say('Server tidak terjangkau.'); }
     const list = document.createElement('div');
     list.className = 'report';
     if (!backups.length) list.textContent = 'Belum ada cadangan.';
@@ -132,9 +163,9 @@ export const persistenceMethods = {
         this.replace(load(JSON.stringify(save)));
       } catch { this.say('Cadangan itu tidak bisa dibuka.'); }
     }));
-    this.popup('Cadangan database', list);
+    this.popup('Cadangan', list);
   },
 };
 
 // Tab tersembunyi sudah disimpan saat disembunyikan; jangan majukan jamnya saat ditutup.
-export const savePage = () => { if (!ui.hiddenAt) ui.save(); };
+export const savePage = () => { if (!ui.hiddenAt) ui.save(); store.flush(); };

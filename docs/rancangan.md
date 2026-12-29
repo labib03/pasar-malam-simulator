@@ -38,6 +38,11 @@ Disepakati 28 Desember 2026. Dikerjakan bertahap; tiap tahap dicoba dulu sebelum
 - Grup Lapak (setelah punya karyawan): keluhan diturunkan dari keadaan. Traktir sekali sehari sebelum buka, Rp5.000 per karyawan × kota, tenaga +15.
 - Grosir (hari ke-4, ±3 hari sekali): satu bahan 25% di bawah harga pasar induk, maksimal 50 porsi, sebelum buka. Pasar sebelah (±5 hari sekali): kerelaan bayar satu golongan ×0,9.
 
+## Ponsel Juragan (29 Desember 2026)
+
+- Lonceng menjadi ponsel berisi aplikasi. Tahap 1: ulasan yang bisa dibalas. Tahap berikutnya (Linimasa, Grup Lapak, Grosir dan pasar sebelah): `docs/superpowers/specs/2026-12-29-ponsel-juragan-design.md`.
+- Balasan hanya untuk ulasan semalam, sebelum buka. Kabar +0,03 (balas), +0,10 (voucher Rp10.000 × kota), janji +0,15 bila ditepati, -0,10 bila tidak. Tidak dibalas tidak berakibat.
+
 ## Kejadian malam dan penambah pembeli
 
 - 1–3 kejadian per malam mulai hari ke-3 (minimal 2 lapak); dua atau lebih selalu memuat satu peluang. Pilihan terakhir selalu gratis dan berlaku bila tidak dijawab dalam 60 menit game.
@@ -148,3 +153,8 @@ Keluhan pemilik: uang dan bangunan terlalu cepat terkumpul, permainan monoton.
 - Sekitar tiap tiga hari ada tawaran porsi satu jenis lapak makanan (80% penjualan jenis itu semalam, paling sedikit 15).
 - Bayaran 1,25× harga wajar per porsi dan 5 Koin Lentera. Sengaja sedang: keluhan awalnya uang terlalu cepat terkumpul.
 - Gagal hanya menghanguskan bahan yang ada di gudang untuk pesanan. Libur atau game ditutup tidak merugikan.
+
+## Simpanan online (29 Desember 2026)
+
+- Atas permintaan pemilik: PostgreSQL dan simpanan di browser diganti Cloudflare Worker + D1 dengan login Google. Akibat yang diterima: wajib online, main tanpa internet hilang.
+- Server hanya menyimpan `sub` akun Google (bukan email atau nama). 15 cadangan per akun. Pengaturan suara tetap di browser.

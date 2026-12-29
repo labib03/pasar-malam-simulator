@@ -1,23 +1,28 @@
 # Lentera Malam
 
-## Menjalankan dengan database
+## Menjalankan di komputer
 
-1. Isi `PGPASSWORD` di file `.env` (contoh: `.env.example`). Port PostgreSQL di komputer ini 5433.
-2. `npm install`, lalu `npm start` (build otomatis, lalu server menyala).
-3. Buka <http://localhost:3000>.
+Progres disimpan online per akun Google (Cloudflare Worker + D1). Game tidak bisa dimainkan tanpa internet.
 
-Database `lentera_malam` dan tabelnya dibuat otomatis. Server hanya bisa diakses dari komputer ini dan tidak memakai login.
+1. Di Google Cloud Console buat **OAuth client ID** jenis *Web application*, dengan *Authorized JavaScript origins* `http://localhost`, `http://localhost:5173`, `http://localhost:8787`.
+2. Isi `GOOGLE_CLIENT_ID` di `wrangler.jsonc`.
+3. Salin `.dev.vars.example` menjadi `.dev.vars` dan isi `SESSION_SECRET` (minimal 32 karakter acak).
+4. `npm install`, lalu `npm run dev` dan buka <http://localhost:5173>. Database lokal terpisah dari yang online.
 
-- Satu cadangan per hari game (Kelola → Cadangan database). Memulihkan hari lama akan menimpa cadangan hari sesudahnya begitu hari itu dimainkan lagi.
-- Catatan penjualan semua malam disimpan tanpa batas.
-- Kalau database mati, progres tetap tersimpan di browser.
+## Deploy
 
-## Tanpa database
+1. `npx wrangler@4 login`
+2. `npx wrangler@4 d1 create lentera-malam`, salin `database_id` ke `wrangler.jsonc`.
+3. `npx wrangler@4 secret put SESSION_SECRET` (nilai acak yang lain dari lokal).
+4. `npm run deploy`, lalu tambahkan alamat `https://….workers.dev` ke *Authorized JavaScript origins*.
 
-Jalankan `npm run build` sekali, lalu buka `dist/index.html` langsung. Progres hanya ada di browser.
-`index.html` di folder utama adalah sumbernya dan tidak bisa dibuka langsung.
+## Memindahkan permainan lama
 
-Browser memisahkan simpanan file dan `localhost`. Untuk memindahkan permainan lama: buka lewat file, **Kelola → Unduh cadangan**, lalu di `localhost` pilih **Muat dari file**.
+Di versi lama (commit `7bd8b98`): **Kelola → Unduh cadangan**. Di versi online: masuk, lalu **Kelola → Muat dari file**.
+Simpanan yang masih ada di browser pada alamat yang sama dipindahkan otomatis saat pertama masuk, kalau akunnya belum punya simpanan.
+
+- Cadangan: 15 hari game terakhir (Kelola → Cadangan harian). Catatan penjualan semua malam disimpan.
+- Pemain masih bisa mengubah simpanannya sendiri; server hanya memeriksa bentuknya.
 
 ## Progres saat game ditutup
 
@@ -25,13 +30,13 @@ Dihitung saat game dibuka lagi: 1 menit game untuk tiap setengah detik nyata, pa
 
 ## Mengembangkan
 
-- `npm run server` di satu terminal (untuk `/api`), `npm run dev` di terminal lain. Keduanya memakai variabel `PORT` yang sama (bawaan 3000), jadi dev server **memakai database yang sama dengan permainanmu**. Untuk mencoba-coba, set `PGDATABASE` lain.
+- `npm run dev` menjalankan Worker lokal (port 8787) dan Vite (port 5173).
 - `npm run art` membuat ulang lembar sprite (butuh Python dengan `playwright` dan `pillow`, serta Chrome).
 - `npm run art:clay` merender ulang sprite 3D (`art/clay/scene.js`) dengan path tracing, lalu menyusun lembarnya. Butuh GPU dan `numpy`; sekitar 12 menit. Bisa per kelompok: `python art/clay/render.py 64 rides`, lalu `npm run art`. PNG di `art/clay/out/` menimpa gambar vektor yang namanya sama.
 
 | Folder | Isi |
 |---|---|
-| `src/rules/` | Aturan game tanpa DOM, dipakai juga oleh server dan tes |
+| `src/rules/` | Aturan game tanpa DOM, dipakai juga oleh Worker dan tes |
 | `src/ui/` | Panel HTML, simpan dan muat |
 | `src/game/` | Peta Phaser |
 | `src/assets/` | Hasil `npm run art` |
@@ -39,7 +44,7 @@ Dihitung saat game dibuka lagi: 1 menit game untuk tiap setengah detik nyata, pa
 
 ## Tes
 
-`npm test`. Tes server dilewati kecuali `PGTEST=1`; tes itu **mengosongkan** tabel, jadi arahkan `PGDATABASE` ke database khusus tes.
+`npm test`.
 
 ## Progresi
 
