@@ -2,7 +2,7 @@
 
 ## Menjalankan di komputer
 
-Progres disimpan online per akun Google (Cloudflare Worker + D1). Game tidak bisa dimainkan tanpa internet.
+Progres disimpan online per akun Google atau per tamu (Cloudflare Worker + D1). Game tidak bisa dimainkan tanpa internet.
 
 1. Di Google Cloud Console buat **OAuth client ID** jenis *Web application*, dengan *Authorized JavaScript origins* `http://localhost`, `http://localhost:5173`, `http://localhost:8787`.
 2. Isi `GOOGLE_CLIENT_ID` di `wrangler.jsonc`.
@@ -21,6 +21,7 @@ Progres disimpan online per akun Google (Cloudflare Worker + D1). Game tidak bis
 Di versi lama (commit `7bd8b98`): **Kelola → Unduh cadangan**. Di versi online: masuk, lalu **Kelola → Muat dari file**.
 Simpanan yang masih ada di browser pada alamat yang sama dipindahkan otomatis saat pertama masuk, kalau akunnya belum punya simpanan.
 
+- Tamu: kuncinya cookie di browser itu (365 hari, diperpanjang tiap game dibuka). Data browser dihapus berarti pasarnya tidak bisa dibuka lagi. **Kelola → Simpan ke akun Google** memindahkannya ke akun yang belum punya pasar.
 - Cadangan: 15 hari game terakhir (Kelola → Cadangan harian). Catatan penjualan semua malam disimpan.
 - Pemain masih bisa mengubah simpanannya sendiri; server hanya memeriksa bentuknya.
 

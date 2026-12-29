@@ -43,6 +43,7 @@ test('token Google dan sesi palsu ditolak', async () => {
   assert.equal(await readSession(session.replace('111', '222'), SECRET), null);
   assert.equal(await readSession(session, 'y'.repeat(32)), null);
   assert.equal(await readSession(session, SECRET, Date.now() + 31 * 864e5), null);
+  assert.equal(await readSession(session.replace('111', 'tamu-1'), SECRET), null);
 });
 
 test('worker: simpanan per akun, menolak yang basi atau palsu', async () => {
@@ -60,7 +61,7 @@ test('worker: simpanan per akun, menolak yang basi atau palsu', async () => {
   const put = async (s, base, cookie = me) => (await call('/save', { cookie, method: 'PUT', body: JSON.stringify(s), base })).status;
 
   assert.equal((await call('/save')).status, 401);
-  assert.deepEqual(await get('/config'), { clientId: CLIENT, signedIn: true });
+  assert.deepEqual(await get('/config'), { clientId: CLIENT, signedIn: true, guest: false });
   assert.equal((await get('/save')).save, null);
   const s = Object.assign(rules.newState(), { run: 7, savedAt: 1000 });
   rules.build(s, 0, 'esteh');
@@ -85,4 +86,46 @@ test('worker: simpanan per akun, menolak yang basi atau palsu', async () => {
   for (let day = 4, base = 2000; day < 4 + KEEP_BACKUPS; day++, base++) assert.equal(await put({ ...next, day, savedAt: base + 1 }, base), 200);
   assert.equal((await get('/backups')).backups.length, KEEP_BACKUPS);
   assert.equal((await worker.fetch(new Request('https://game.test/api/config'), { ...env, SESSION_SECRET: 'pendek' })).status, 500);
+});
+
+test('tamu: main tanpa akun, lalu pindah ke akun Google tanpa menimpa', async () => {
+  const { keys, token } = await google();
+  let allowed = true;
+  const env = { DB: fakeD1(), SESSION_SECRET: SECRET, GOOGLE_CLIENT_ID: CLIENT, GUEST_LIMIT: { limit: async () => ({ success: allowed }) } };
+  const worker = createWorker(async () => keys);
+  const call = (path, cookie, method = 'GET', body = method === 'GET' ? undefined : '{}', base = 0) => worker.fetch(new Request(`https://game.test/api${path}`, {
+    method, body, headers: { ...(cookie && { cookie }), 'Content-Type': 'application/json', 'X-Base': String(base) },
+  }), env);
+  const cookieOf = res => res.headers.get('set-cookie')?.split(';')[0];
+  const login = async (sub, cookie) => call('/login', cookie, 'POST', JSON.stringify({ credential: await token({ sub }) }));
+  const latest = async cookie => (await (await call('/save', cookie)).json()).save;
+  const s = Object.assign(rules.newState(), { run: 7, savedAt: 1000, history: [] });
+  const save = async (cookie, extra = {}, base = 0) => assert.equal((await call('/save', cookie, 'PUT', JSON.stringify({ ...s, ...extra }), base)).status, 200);
+
+  const a = cookieOf(await call('/guest', '', 'POST')), b = cookieOf(await call('/guest', '', 'POST'));
+  assert.notEqual(a.split('.')[0], b.split('.')[0]);
+  const config = await call('/config', a);
+  assert.deepEqual(await config.json(), { clientId: CLIENT, signedIn: true, guest: true });
+  assert.match(config.headers.get('set-cookie'), /Max-Age=31536000; HttpOnly/, 'diperpanjang tiap dibuka');
+  assert.equal(cookieOf(await call('/guest', a, 'POST')), undefined, 'sesi yang ada tidak ditimpa');
+
+  await save(a);
+  await save(a, { day: 2, savedAt: 2000 }, 1000);
+  assert.equal(await latest(b), null, 'tamu lain tidak melihatnya');
+  const mine = cookieOf(await login('111', a));
+  assert.equal((await latest(mine)).savedAt, 2000);
+  assert.equal((await (await call('/backups', mine)).json()).backups.length, 2, 'cadangan ikut pindah');
+  assert.equal(await latest(a), null);
+  assert.equal((await (await call('/config', mine)).json()).guest, false);
+
+  await save(b, { run: 8, savedAt: 3000 });
+  const refused = await login('111', b);
+  assert.equal(refused.status, 409);
+  assert.equal(cookieOf(refused), undefined);
+  assert.equal((await latest(mine)).run, 7, 'pasar akun tidak ditimpa');
+  assert.equal((await latest(b)).run, 8, 'pasar tamu tetap ada');
+  const empty = cookieOf(await call('/guest', '', 'POST'));
+  assert.equal((await latest(cookieOf(await login('111', empty)))).run, 7, 'tamu tanpa pasar langsung masuk');
+  allowed = false;
+  assert.equal((await call('/guest', '', 'POST')).status, 429);
 });

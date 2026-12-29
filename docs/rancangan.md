@@ -159,3 +159,4 @@ Keluhan pemilik: uang dan bangunan terlalu cepat terkumpul, permainan monoton.
 
 - Atas permintaan pemilik: PostgreSQL dan simpanan di browser diganti Cloudflare Worker + D1 dengan login Google. Akibat yang diterima: wajib online, main tanpa internet hilang.
 - Server hanya menyimpan `sub` akun Google (bukan email atau nama). 15 cadangan per akun. Pengaturan suara tetap di browser.
+- Main sebagai tamu (atas permintaan pemilik): sesi anonim di server, bukan simpanan di browser, supaya cadangan, progres offline, dan validasinya satu sistem dengan akun Google. Pasar tamu bisa dipindah ke akun Google yang belum punya pasar; pasar yang sudah ada tidak pernah ditimpa. Akibat yang diterima: data browser dihapus berarti pasar tamu hilang.

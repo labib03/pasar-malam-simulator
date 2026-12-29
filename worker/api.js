@@ -1,8 +1,10 @@
-// API Cloudflare: login Google dan simpanan per akun di D1. Game statisnya disajikan Cloudflare dari dist/.
+// API Cloudflare: login Google atau tamu, dan simpanan per akun di D1. Game statisnya disajikan Cloudflare dari dist/.
 import * as rules from '../src/rules/index.js';
 
 const MAX_BODY = 2 * 1024 * 1024;
 export const KEEP_BACKUPS = 15, SESSION_DAYS = 30;
+// Cookie adalah satu-satunya kunci pasar tamu, jadi berlaku lama dan diperpanjang tiap game dibuka.
+const GUEST = 'tamu-', GUEST_DAYS = 365;
 const CERTS = 'https://www.googleapis.com/oauth2/v3/certs';
 
 const b64 = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -11,9 +13,9 @@ const utf8 = text => new TextEncoder().encode(text);
 
 const hmacKey = secret => crypto.subtle.importKey('raw', utf8(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
 
-// Sesi = sub Google + kedaluwarsa, ditandatangani. Email dan nama tidak disimpan.
-export async function makeSession(sub, secret, now = Date.now()) {
-  const body = `${sub}.${now + SESSION_DAYS * 864e5}`;
+// Sesi = pemilik (sub Google, atau tamu-<uuid>) + kedaluwarsa, ditandatangani. Email dan nama tidak disimpan.
+export async function makeSession(sub, secret, days = SESSION_DAYS) {
+  const body = `${sub}.${Date.now() + days * 864e5}`;
   return `${body}.${b64(await crypto.subtle.sign('HMAC', await hmacKey(secret), utf8(body)))}`;
 }
 
@@ -74,10 +76,13 @@ const reply = (status, body, headers = {}) => new Response(JSON.stringify(body),
 
 const cookie = (value, maxAge) => ({ 'Set-Cookie': `lm=${value}; Path=/; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Lax` });
 
+const guestCookie = async (owner, env) => cookie(await makeSession(owner, env.SESSION_SECRET, GUEST_DAYS), GUEST_DAYS * 86400);
+
 async function api(request, env, getKeys) {
   const url = new URL(request.url), route = `${request.method} ${url.pathname}`, db = env.DB;
   const owner = await readSession(/(?:^|;\s*)lm=([^;]+)/.exec(request.headers.get('cookie') ?? '')?.[1], env.SESSION_SECRET);
-  if (route === 'GET /api/config') return reply(200, { clientId: env.GOOGLE_CLIENT_ID, signedIn: !!owner });
+  const guest = !!owner?.startsWith(GUEST);
+  if (route === 'GET /api/config') return reply(200, { clientId: env.GOOGLE_CLIENT_ID, signedIn: !!owner, guest }, guest ? await guestCookie(owner, env) : {});
   let body = '';
   if (request.method !== 'GET') {
     // Wajib JSON: halaman asing tidak bisa mengirimnya tanpa preflight, dan CORS tidak dibuka.
@@ -89,7 +94,21 @@ async function api(request, env, getKeys) {
     let credential;
     try { ({ credential } = JSON.parse(body)); } catch {}
     const sub = credential && await verifyGoogle(credential, env.GOOGLE_CLIENT_ID, await getKeys());
-    return sub ? reply(200, { ok: true }, cookie(await makeSession(sub, env.SESSION_SECRET), SESSION_DAYS * 86400)) : reply(401, {});
+    if (!sub) return reply(401, {});
+    if (guest) {
+      // Pasar tamu pindah ke akun Google-nya; pasar yang sudah ada di akun itu tidak pernah ditimpa.
+      const has = who => db.prepare('SELECT 1 FROM saves WHERE owner = ?1 LIMIT 1').bind(who).first();
+      if (await has(owner)) {
+        if (await has(sub)) return reply(409, { error: 'akun sudah punya simpanan' });
+        await db.batch(['saves', 'nights'].map(table => db.prepare(`UPDATE ${table} SET owner = ?2 WHERE owner = ?1`).bind(owner, sub)));
+      }
+    }
+    return reply(200, { ok: true }, cookie(await makeSession(sub, env.SESSION_SECRET), SESSION_DAYS * 86400));
+  }
+  if (route === 'POST /api/guest') {
+    if (owner) return reply(200, { ok: true }); // sesi yang ada tidak ditimpa
+    if (!(await env.GUEST_LIMIT.limit({ key: request.headers.get('cf-connecting-ip') ?? '' })).success) return reply(429, {});
+    return reply(200, { ok: true }, await guestCookie(GUEST + crypto.randomUUID(), env));
   }
   if (route === 'POST /api/logout') return reply(200, { ok: true }, cookie('', 0));
   if (!owner) return reply(401, {});

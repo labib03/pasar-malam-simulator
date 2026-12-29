@@ -496,6 +496,7 @@ td.bad { color: #a52a22; font-weight: 800; }
 .msg strong { color: var(--mint); font-size: .78rem; }
 [data-app="grosir"] { --app: #7a6a1f; }
 .login div { display: flex; justify-content: center; min-height: 44px; }
+.login > div { flex-direction: column; align-items: center; gap: 10px; }
 
 /* ---------- mini game ---------- */
 #minigame { width: min(420px, calc(100% - 16px)); padding: 22px 14px 14px; }

@@ -1,6 +1,6 @@
 # Lentera Malam
 
-Game simulasi mengelola pasar malam di browser, berbahasa Indonesia. JavaScript ESM murni (tanpa React, tanpa TypeScript), Phaser 4 untuk peta, HTML/CSS biasa untuk panel, Vite, `node --test`. Simpanan online: Cloudflare Worker + D1 dengan login Google (`worker/`).
+Game simulasi mengelola pasar malam di browser, berbahasa Indonesia. JavaScript ESM murni (tanpa React, tanpa TypeScript), Phaser 4 untuk peta, HTML/CSS biasa untuk panel, Vite, `node --test`. Simpanan online: Cloudflare Worker + D1 dengan login Google atau sebagai tamu (`worker/`).
 
 ## Wajib sebelum menambah atau mengubah fitur
 

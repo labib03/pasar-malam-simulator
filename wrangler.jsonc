@@ -13,6 +13,17 @@
 			"database_id": "e9df8c66-9176-432a-a0a1-b48a0d31a9e6"
 		}
 	],
+	// Sesi tamu baru per alamat IP per menit (longgar: satu IP operator seluler dipakai banyak orang).
+	"ratelimits": [
+		{
+			"name": "GUEST_LIMIT",
+			"namespace_id": "1001",
+			"simple": {
+				"limit": 20,
+				"period": 60
+			}
+		}
+	],
 	// Client ID OAuth "Web application" dari Google Cloud Console (bukan rahasia).
 	"vars": {
 		"GOOGLE_CLIENT_ID": "602002123914-0j5qla2o9epnk4nbqgh761nqsvce3eja.apps.googleusercontent.com"

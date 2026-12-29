@@ -4,6 +4,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 export const store = {
   online: false,
+  guest: false, // main tanpa akun Google
   base: 0, // cap waktu simpanan server yang terakhir diketahui tab ini
   pending: null,
   busy: false,
@@ -15,6 +16,10 @@ export const store = {
     const res = await fetch(`/api${path}`, { signal: AbortSignal.timeout(15000), ...options });
     if (!res.ok) throw Object.assign(new Error(`server ${res.status}`), { status: res.status });
     return res.json();
+  },
+
+  post(path, data = {}) {
+    return this.api(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
   },
 
   // Mengembalikan simpanan terbaru, atau null kalau akun ini belum punya.

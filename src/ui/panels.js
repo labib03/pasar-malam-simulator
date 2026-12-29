@@ -77,12 +77,14 @@ export const panelsMethods = {
     this.button(box, 'Mulai permainan baru', () => {
       if (window.confirm('Mulai permainan baru? Cadangan lama tetap ada.')) this.replace(newState());
     }, 'wide danger').id = 'reset';
-    const where = Object.assign(document.createElement('p'), { className: 'wide small', textContent: 'Penyimpanan: online, di akun Google-mu.' });
+    const where = Object.assign(document.createElement('p'), { className: 'wide small', textContent: store.guest
+      ? 'Kamu main sebagai tamu. Pasar ini hanya bisa dibuka di browser ini dan hilang kalau data browser dihapus.' : 'Penyimpanan: online, di akun Google-mu.' });
     box.append(where);
+    if (store.guest) this.button(box, 'Simpan ke akun Google', () => this.linkAccount(), 'wide primary');
     this.button(box, 'Unduh cadangan', () => this.exportSave());
     this.button(box, 'Muat dari file', () => this.importSave());
     this.button(box, 'Cadangan harian', () => this.showBackups());
-    this.button(box, 'Keluar akun', () => this.logout());
+    this.button(box, store.guest ? 'Keluar dari pasar tamu' : 'Keluar akun', () => this.logout());
   },
 
   staffSheet(box, title, note) {

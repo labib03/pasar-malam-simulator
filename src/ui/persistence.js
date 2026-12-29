@@ -5,7 +5,7 @@ import { catchUp, subscriptionDays } from '../rules/offline.js';
 import { CITIES } from '../rules/places.js';
 import { load } from '../rules/state.js';
 import { store } from '../store.js';
-import { retry, signIn } from './login.js';
+import { linkGoogle, retry, signIn } from './login.js';
 import { ui } from './core.js';
 import { SAVE, rp } from './dom.js';
 import { historyView } from './views/history.js';
@@ -54,10 +54,21 @@ export const persistenceMethods = {
     this.say(e.status === 400 ? 'Server menolak simpanan ini. Unduh cadangan di Kelola.' : 'Belum tersimpan: server tidak terjangkau. Dicoba lagi otomatis.');
   },
 
+  async linkAccount() {
+    try {
+      const linked = await linkGoogle(async () => {
+        if (this.state.savedAt) this.save();
+        if (this.stale || !await store.drain()) throw new Error('belum tersimpan');
+      });
+      if (linked) location.reload();
+    } catch { this.say('Server tidak terjangkau.'); }
+  },
+
   async logout() {
+    if (store.guest && !window.confirm('Keluar dari pasar tamu? Pasar ini tidak bisa dibuka lagi, kecuali dari file cadangan yang kamu unduh.')) return;
     this.save();
     if (!await store.drain()) return this.say('Belum tersimpan, jadi belum bisa keluar. Coba lagi sebentar.');
-    try { await store.api('/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); } catch { return this.say('Server tidak terjangkau.'); }
+    try { await store.post('/logout'); } catch { return this.say('Server tidak terjangkau.'); }
     store.online = false;
     location.reload();
   },
