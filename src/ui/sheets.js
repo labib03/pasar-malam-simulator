@@ -273,7 +273,7 @@ export const sheetsMethods = {
       const days = subscriptionDays(s);
       box.append(Object.assign(document.createElement('p'), { className: 'wide agenda-title', textContent: days
         ? `Langganan aktif sampai hari ke-${s.antar} (${days} hari lagi).` : 'Langganan belum aktif.' }));
-      box.append(Object.assign(document.createElement('p'), { className: 'wide small', textContent: `Selama langganan aktif, ongkir pesananmu setengah harga, dan stok dibeli otomatis saat kamu offline tanpa ongkir. Membeli lagi memperpanjang. Satu hari game sekitar 9 menit nyata, jadi ${AWAY_HOURS} jam offline sekitar 56 hari.` }));
+      box.append(Object.assign(document.createElement('p'), { className: 'wide small', textContent: `Selama langganan aktif, ongkir pesananmu setengah harga, dan stok dibeli otomatis saat kamu offline tanpa ongkir. Membeli lagi memperpanjang. Saat offline 1 jam nyata = 1 hari pasar, paling banyak ${AWAY_HOURS} hari.` }));
       PLANS.forEach(plan => this.button(box, `+${plan.name} ${rp(planPrice(s, plan))}`,
         () => this.ask(`Langganan ${plan.name}?`, planPrice(s, plan),
           () => this.act(subscribe(s, plan.id), `Langganan diperpanjang ${plan.name}.`))));

@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert';
 import * as rules from './src/rules/index.js';
+import { store } from './src/store.js';
 
 // Sebagian besar tes menguji hal lain daripada progresi: Balai dan tukang dibuka penuh.
 const r = { ...rules, newState: () => ({ ...rules.newState(), balai: 10, rank: 1, builders: 5 }) };
@@ -492,16 +493,35 @@ test('warisan hanya bisa dibangun di kota terakhir', () => {
   assert(!r.fundLegacy(s));
 });
 
-test('progres offline: dibatasi 8 jam nyata, tanpa kejadian mendadak, lewat tutup lanjut ke pagi', () => {
-  const s = dayOfStalls(['esteh']);
-  s.time = 8 * 60;
-  const away = r.catchUp(s, 1e9, () => 0);
-  assert.equal(away.minutes, r.AWAY_MAX);
-  assert(away.capped);
-  assert.equal(r.AWAY_MAX * r.MS_PER_MINUTE, 8 * 3600 * 1000);
-  assert(away.reports.length >= 50, '8 jam nyata = puluhan hari game');
-  assert.equal(r.catchUp(dayOfStalls(['esteh']), 120).capped, false);
+test('progres offline: 1 jam nyata = 1 hari pasar, di bawah, tepat, dan di atas batas 4 jam', () => {
+  const HOUR = 3600 * 1000, away = ms => r.catchUp(dayOfStalls(['esteh']), r.awayMinutes(ms), () => 0);
+  const below = away(2 * HOUR);
+  assert.deepEqual([below.reports.length, below.capped], [2, false]);
+  const exact = away(r.AWAY_HOURS * HOUR);
+  assert.deepEqual([exact.minutes, exact.reports.length, exact.capped], [r.AWAY_MAX, 4, false]);
+  const over = away(24 * HOUR);
+  assert.deepEqual([over.minutes, over.reports.length, over.capped], [r.AWAY_MAX, 4, true]);
+});
 
+test('progres offline: waktu nol, mundur, atau rusak tidak mengubah apa pun', () => {
+  for (const ms of [0, -5 * 3600 * 1000, NaN]) {
+    const s = dayOfStalls(['esteh']), before = JSON.stringify(s);
+    const away = r.catchUp(s, r.awayMinutes(ms));
+    assert.deepEqual([away.minutes, away.money, away.capped], [0, 0, false]);
+    assert.equal(JSON.stringify(s), before);
+  }
+});
+
+test('jam perangkat dimajukan tidak menambah waktu offline: yang dipakai jam server', async () => {
+  const real = globalThis.fetch, server = Date.now() - 8 * 3600 * 1000;
+  globalThis.fetch = async () => new Response('{}', { headers: { date: new Date(server).toUTCString() } });
+  try {
+    await store.api('/save');
+    assert(Math.abs(store.now() - server) < 2000);
+  } finally { globalThis.fetch = real; store.skew = 0; }
+});
+
+test('progres offline: tanpa kejadian mendadak, lewat tutup lanjut ke pagi', () => {
   const t = dayOfStalls(['esteh'], { day: 11 }); // izin habis: razia biasanya muncul jam 20.00
   t.time = 19 * 60;
   const night = r.catchUp(t, 8 * 60, () => 0);

@@ -31,7 +31,7 @@
 | Loop harian | Dave, Mineko: siapkan lalu jual | Belanja, bangun, harga, buka, laporan. Lebih kaya: ramalan, saran, kejadian malam |
 | Menengah | Mineko: grind | Pangkat, Malam Ujian, Balai, kota, penyewa, bursa. Tempo belum diuji pada orang lain |
 | Panjang | Hay Day: sosial dan acara | Skenario kota, Ikon Dunia, Festival; tanpa fitur sosial (memang di luar tahap ini) |
-| Kembali | Hay Day: tidak ada kerugian berarti | Dikejar sampai 8 jam nyata, dengan ringkasan; sewa dan upah ikut berjalan |
+| Kembali | Hay Day: tidak ada kerugian berarti | Dikejar sampai 4 jam nyata (paling banyak 4 malam), dengan ringkasan; sewa dan upah ikut berjalan |
 
 ## Temuan di layar pertama
 

@@ -1,6 +1,6 @@
 // Layar tamat, ringkasan offline, dan panduan.
 import { HISTORY_DAYS } from '../../rules/constants.js';
-import { AWAY_HOURS, MS_PER_MINUTE } from '../../rules/offline.js';
+import { AWAY_HOURS, DAY_MINUTES } from '../../rules/offline.js';
 import { CITIES, cityOf } from '../../rules/places.js';
 import { rp } from '../dom.js';
 
@@ -16,14 +16,20 @@ export function endingView(s) {
   return node;
 }
 
+const span = ms => {
+  const real = Math.floor(ms / 60000), hours = Math.floor(real / 60), mins = real % 60;
+  return [hours && `${hours} jam`, (mins || !hours) && `${mins} menit`].filter(Boolean).join(' ');
+};
+
 export function awayView(away) {
   const node = document.createElement('div');
   node.className = 'report';
   const add = (tag, text, className = '') => node.append(Object.assign(document.createElement(tag), { textContent: text, className }));
-  const real = Math.round((away.minutes * MS_PER_MINUTE) / 60000), hours = Math.floor(real / 60), mins = real % 60;
   const days = away.reports.length;
-  add('h3', `Pasar berjalan ${hours ? `${hours} jam ` : ''}${mins || !hours ? `${mins} menit ` : ''}selama kamu pergi`);
-  if (away.capped) add('p', `Batas offline ${AWAY_HOURS} jam; sisa waktunya tidak dihitung.`, 'small');
+  add('h3', `Kamu pergi ${span(away.elapsed)}`);
+  add('p', away.capped ? `Yang dihitung ${AWAY_HOURS} jam: batas offline tercapai, sisanya tidak dihitung.`
+    : `Yang dihitung ${span((away.minutes * 3600000) / DAY_MINUTES)} (batas ${AWAY_HOURS} jam).`, 'small');
+  add('p', 'Saat offline pasar berjalan pelan: 1 jam nyata = 1 hari pasar.', 'small');
   add('p', `${away.sold} pembeli dilayani, omzet ${rp(away.revenue)}.`);
   add('p', `Uang ${away.money < 0 ? 'berkurang' : 'bertambah'} ${rp(Math.abs(away.money))}.`);
   add('p', away.bought.qty ? `Kurir langganan membeli ${away.bought.qty} bahan seharga ${rp(away.bought.cost)}.`

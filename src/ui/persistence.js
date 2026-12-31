@@ -1,13 +1,12 @@
 // Simpan, muat, cadangan, dan progres offline.
-import { MS_PER_MINUTE } from '../rules/offline.js';
 import { sfx } from '../audio.js';
-import { catchUp, subscriptionDays } from '../rules/offline.js';
+import { awayMinutes, catchUp, subscriptionDays } from '../rules/offline.js';
 import { CITIES } from '../rules/places.js';
 import { load } from '../rules/state.js';
 import { store } from '../store.js';
 import { linkGoogle, retry, signIn } from './login.js';
 import { ui } from './core.js';
-import { SAVE, rp } from './dom.js';
+import { $, SAVE, rp } from './dom.js';
 import { historyView } from './views/history.js';
 import { awayView, endingView } from './views/screens.js';
 
@@ -15,8 +14,8 @@ export const persistenceMethods = {
   save() {
     if (this.stale || !store.online) return; // perangkat lain lebih baru, atau belum selesai memuat
     const s = this.state;
-    s.run ||= Date.now();
-    s.savedAt = Math.max(Date.now(), store.base + 1); // jam perangkat lain bisa lebih maju
+    s.run ||= store.now();
+    s.savedAt = Math.max(store.now(), store.base + 1); // jam perangkat lain bisa lebih maju
     store.push(s);
   },
 
@@ -34,7 +33,7 @@ export const persistenceMethods = {
     const legacy = !remote && localStorage.getItem(SAVE);
     if (remote || legacy) this.state = load(remote ? JSON.stringify(remote) : legacy);
     store.onError = e => this.saveFailed(e);
-    this.away = this.state.savedAt ? this.catchUp(Date.now() - this.state.savedAt) : null;
+    this.away = this.state.savedAt ? this.catchUp(store.now() - this.state.savedAt) : null;
     if (this.away || this.state.savedAt || this.state.day > 1 || this.state.stalls.some(Boolean)) this.save();
     // Dihapus hanya setelah benar-benar sampai di server.
     if (legacy && this.state.savedAt && await store.drain()) localStorage.removeItem(SAVE);
@@ -75,10 +74,10 @@ export const persistenceMethods = {
 
   // Jalankan waktu yang terlewat. Jeda pendek (di bawah satu jam game) diabaikan.
   catchUp(ms) {
-    const minutes = ms / MS_PER_MINUTE;
+    const minutes = awayMinutes(ms);
     if (minutes < 60) return null;
     const subscribed = subscriptionDays(this.state) > 0;
-    return { subscribed, ...catchUp(this.state, minutes) };
+    return { subscribed, elapsed: ms, ...catchUp(this.state, minutes) };
   },
 
   welcomeBack(away) {
@@ -89,15 +88,20 @@ export const persistenceMethods = {
   },
 
   // Tab disembunyikan: simpan. Tab dibuka lagi: kejar waktu yang terlewat, kecuali sedang bermain mini game (jam berhenti).
-  visibility() {
+  async visibility() {
     if (document.hidden) {
       this.save();
       store.flush();
-      this.hiddenAt = Date.now();
+      this.hiddenAt ||= store.now();
       return;
     }
     if (this.stale) return location.reload();
-    const ms = this.hiddenAt && !$('minigame').open ? Date.now() - this.hiddenAt : 0;
+    const since = this.hiddenAt;
+    if (!since) return;
+    // Jam perangkat bisa diubah selagi tab tersembunyi; tanpa jaringan dipakai selisih jam yang lama.
+    try { await store.api('/config'); } catch {}
+    if (document.hidden || this.hiddenAt !== since) return;
+    const ms = $('minigame').open ? 0 : store.now() - since;
     this.hiddenAt = 0;
     const away = this.world && this.catchUp(ms);
     if (!away) return;

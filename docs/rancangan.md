@@ -162,6 +162,13 @@ Keluhan pemilik: uang dan bangunan terlalu cepat terkumpul, permainan monoton.
 - Server hanya menyimpan `sub` akun Google (bukan email atau nama). 15 cadangan per akun. Pengaturan suara tetap di browser.
 - Main sebagai tamu (atas permintaan pemilik): sesi anonim di server, bukan simpanan di browser, supaya cadangan, progres offline, dan validasinya satu sistem dengan akun Google. Pasar tamu bisa dipindah ke akun Google yang belum punya pasar; pasar yang sudah ada tidak pernah ditimpa. Akibat yang diterima: data browser dihapus berarti pasar tamu hilang.
 
+## Penghasilan offline dibatasi (31 Desember 2026)
+
+- Atas permintaan pemilik: uang dari offline terlalu cepat terkumpul. Dulu offline secepat main 1× selama 8 jam (56 malam); sekarang 1 jam nyata = 1 hari pasar, paling banyak 4 jam (4 malam, setara ±34 menit main aktif di 1×).
+- Hanya waktunya yang dikurangi, bukan uangnya dipotong: sewa, upah, stok, dan dividen tetap satu aturan dengan main aktif.
+- Lama pergi diukur dengan jam server, supaya jam perangkat yang dimajukan tidak menghasilkan uang.
+- Akibat yang diterima: bangun dan peningkatan yang ditinggal offline juga lebih lambat.
+
 ## Lapangan Acara (29 Desember 2026)
 
 - Atas permintaan pemilik: acara terjadwal punya tempat, dibangun dicicil, dan penontonnya mampir ke pasar. Tidak ada jadwal kedua: semuanya diturunkan dari `events.js`.

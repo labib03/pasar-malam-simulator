@@ -1,5 +1,5 @@
 // Langganan jasa antar dan progres saat game tidak dibuka.
-import { CLOSE, GOODS } from './constants.js';
+import { CLOSE, GOODS, MORNING } from './constants.js';
 import { clockOf, marketPrice, pay, deliveryMinutes, cityCost } from './economy.js';
 import { tick } from './simulation.js';
 import { isOpen } from './stalls.js';
@@ -56,12 +56,15 @@ export function restock(s) {
   return bought;
 }
 
-// Waktu selama game tidak dibuka, paling banyak 8 jam nyata. Kejadian mendadak tidak muncul
-// karena pemain tidak bisa menjawabnya. Stok dibeli otomatis hanya kalau langganan jasa antar aktif.
-// Batas 8 jam waktu nyata, dijalankan secepat kecepatan 1x (sekitar 56 hari game).
+// Waktu selama game tidak dibuka. Kejadian mendadak tidak muncul karena pemain tidak bisa menjawabnya.
+// Stok dibeli otomatis hanya kalau langganan jasa antar aktif.
+// Jauh lebih lambat daripada main aktif (1 hari pasar ±8,5 menit di 1x): 1 jam nyata = 1 hari pasar,
+// paling banyak 4 jam, jadi sekali pulang paling banyak 4 malam.
 export const MS_PER_MINUTE = 500; // di kecepatan 1x: satu menit game = setengah detik
-export const AWAY_HOURS = 8;
-export const AWAY_MAX = (AWAY_HOURS * 3600 * 1000) / MS_PER_MINUTE;
+export const AWAY_HOURS = 4;
+export const DAY_MINUTES = CLOSE - MORNING; // satu hari pasar; malam di luarnya dilompati
+export const AWAY_MAX = AWAY_HOURS * DAY_MINUTES;
+export const awayMinutes = ms => Math.max(0, Math.floor((ms * DAY_MINUTES) / 3600000) || 0);
 
 export function catchUp(s, minutes, random = Math.random) {
   const total = Math.min(AWAY_MAX, Math.max(0, Math.floor(minutes) || 0));

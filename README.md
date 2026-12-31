@@ -27,7 +27,7 @@ Simpanan yang masih ada di browser pada alamat yang sama dipindahkan otomatis sa
 
 ## Progres saat game ditutup
 
-Dihitung saat game dibuka lagi: 1 menit game untuk tiap setengah detik nyata, paling banyak **8 jam nyata**, yaitu sekitar 56 hari game (`AWAY_HOURS` di `src/rules/offline.js`). Sewa, upah, izin, dan keausan ikut berjalan selama itu. Kejadian mendadak tidak muncul. Stok dibeli otomatis hanya kalau **langganan jasa antar** aktif (menu Jasa antar: 1 hari, 1 minggu, 1 bulan, atau 3 bulan waktu game; membeli lagi memperpanjang).
+Dihitung saat game dibuka lagi: **1 jam nyata = 1 hari pasar**, paling banyak **4 jam**, jadi sekali pulang paling banyak 4 malam (`AWAY_HOURS` dan `awayMinutes` di `src/rules/offline.js`). Lama pergi diukur dengan jam server, bukan jam perangkat. Jeda di bawah sekitar 4 menit diabaikan; bangun dan peningkatan juga berjalan selambat ini selama pergi. Sewa, upah, izin, dan keausan ikut berjalan selama itu. Kejadian mendadak tidak muncul. Stok dibeli otomatis hanya kalau **langganan jasa antar** aktif (menu Jasa antar: 1 hari, 1 minggu, 1 bulan, atau 3 bulan waktu game; membeli lagi memperpanjang).
 
 ## Mengembangkan
 

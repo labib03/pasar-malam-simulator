@@ -11,9 +11,14 @@ export const store = {
   sentAt: 0,
   timer: 0,
   onError: () => {},
+  skew: 0, // jam server dikurangi jam perangkat: memajukan jam perangkat tidak boleh menghasilkan uang offline
+
+  now() { return Date.now() + this.skew; },
 
   async api(path, options = {}) {
     const res = await fetch(`/api${path}`, { signal: AbortSignal.timeout(15000), ...options });
+    const date = Date.parse(res.headers.get('date'));
+    if (date) this.skew = date - Date.now();
     if (!res.ok) throw Object.assign(new Error(`server ${res.status}`), { status: res.status });
     return res.json();
   },
